@@ -195,7 +195,7 @@ namespace UnDFight
             _superFlashTicksRemaining = 0;
             _superFlashCaster = null;
             ResetUltimateSequenceState();
-            fightCamera?.EndUltimateCamera();
+            fightCamera?.ResetUltimateCameraRotationImmediate();
             ClearProjectiles();
             if (fighter1 != null) fighter1.InitializeSimulation(this, 0);
             if (fighter2 != null) fighter2.InitializeSimulation(this, 1);
@@ -240,7 +240,7 @@ namespace UnDFight
             _superFlashTicksRemaining = 0;
             _superFlashCaster = null;
             ResetUltimateSequenceState();
-            fightCamera?.EndUltimateCamera();
+            fightCamera?.ResetUltimateCameraRotationImmediate();
             ClearProjectiles();
         }
 
@@ -268,7 +268,7 @@ namespace UnDFight
             _superFlashCaster = caster;
             if (fightCamera != null && caster != null)
             {
-                fightCamera.TriggerUltimateIntroFocus(caster.transform, freezeTicks * TickDeltaTime);
+                fightCamera.TriggerUltimateIntroFocus(caster.transform, freezeTicks * TickDeltaTime, caster.FacingSign);
             }
             OnUltimateFlashTriggered?.Invoke(caster, moveName ?? string.Empty, freezeTicks);
         }
@@ -732,48 +732,85 @@ namespace UnDFight
             attacker.BeginChoreographedTick();
             defender.BeginChoreographedTick();
 
+            float minSafeX = stageMinX + 0.9f;
+            float maxSafeX = stageMaxX - 0.9f;
+
             if (_ultimateStepTick == 1)
             {
-                float minSafeX = stageMinX + 0.9f;
-                float maxSafeX = stageMaxX - 0.9f;
-                const float combatSpacing = 1.05f;
-                float halfSpan = combatSpacing * 0.5f;
-                float midX = (attacker.SimPosition.x + defender.SimPosition.x) * 0.5f;
-                float clampedMidX = Mathf.Clamp(midX, minSafeX + halfSpan, maxSafeX - halfSpan);
-                float attackerX = clampedMidX - _ultimateFacingSign * halfSpan;
-                float defenderX = clampedMidX + _ultimateFacingSign * halfSpan;
+                // Safe framing placement ONLY on Step 0 — Steps 1..3 keep continuous motion with zero teleport
+                if (_ultimateStepIndex == 0)
+                {
+                    const float combatSpacing = 1.05f;
+                    float halfSpan = combatSpacing * 0.5f;
+                    float midX = (attacker.SimPosition.x + defender.SimPosition.x) * 0.5f;
+                    float clampedMidX = Mathf.Clamp(midX, minSafeX + halfSpan, maxSafeX - halfSpan);
+                    float attackerX = clampedMidX - _ultimateFacingSign * halfSpan;
+                    float defenderX = clampedMidX + _ultimateFacingSign * halfSpan;
 
-                attacker.SetChoreographedPosition(new Vector2(attackerX, groundY), _ultimateFacingSign);
-                defender.SetChoreographedPosition(new Vector2(defenderX, groundY), -_ultimateFacingSign);
-                attacker.PlayChoreographedAttackAnim(step.animationAttack, durationTicks);
+                    attacker.SetChoreographedPosition(new Vector2(attackerX, groundY), _ultimateFacingSign);
+                    defender.SetChoreographedPosition(new Vector2(defenderX, groundY), -_ultimateFacingSign);
+                }
+                else
+                {
+                    attacker.SetFacing(_ultimateFacingSign, immediate: true);
+                    defender.SetFacing(-_ultimateFacingSign, immediate: true);
+                }
+
+                attacker.PlayChoreographedAttackAnim(step.animationAttack, durationTicks, impactTick);
                 fightCamera?.TriggerUltimateStepShot(
                     attacker.transform,
                     defender.transform,
                     step.cameraDistance,
-                    step.cameraSideOffset * attacker.FacingSign,
+                    step.cameraSideOffset * _ultimateFacingSign,
                     step.cameraHeightBias,
-                    (durationTicks + step.hitstopTicks + 6) * TickDeltaTime);
+                    (durationTicks + step.hitstopTicks + 6) * TickDeltaTime,
+                    step.cameraYawDegrees * _ultimateFacingSign,
+                    2.5f);
             }
 
-            if (_ultimateStepTick <= impactTick && Mathf.Abs(step.attackerAdvanceX) > 0.0001f)
+            bool isSlowMoFinisher = step.isFinisher &&
+                                    _ultimateStepTick >= (impactTick - 6) &&
+                                    _ultimateStepTick <= (impactTick + 4);
+
+            // Smooth attacker advance closing distance to defender (no teleports between steps)
+            if (_ultimateStepTick <= impactTick)
             {
-                float stepDx = (_ultimateFacingSign * step.attackerAdvanceX) / impactTick;
-                float nextAttackerX = Mathf.Clamp(attacker.SimPosition.x + stepDx, stageMinX + 0.9f, stageMaxX - 0.9f);
                 float minSep = attacker.PushboxRadius + defender.PushboxRadius;
-                if (_ultimateFacingSign > 0)
+                float currentGap = (defender.SimPosition.x - attacker.SimPosition.x) * _ultimateFacingSign;
+                float desiredSpacing = Mathf.Max(minSep + 0.08f, 0.94f);
+                float gapToClose = _ultimateStepIndex > 0 ? Mathf.Max(0f, currentGap - desiredSpacing) : 0f;
+                float totalAdvance = Mathf.Max(0f, step.attackerAdvanceX) + gapToClose;
+
+                if (totalAdvance > 0.0001f)
                 {
-                    nextAttackerX = Mathf.Min(nextAttackerX, defender.SimPosition.x - minSep);
+                    int remainingTicksToImpact = Mathf.Max(1, impactTick - _ultimateStepTick + 1);
+                    float perTickAdvance = _ultimateStepIndex > 0
+                        ? (gapToClose / remainingTicksToImpact) + (Mathf.Max(0f, step.attackerAdvanceX) / impactTick)
+                        : (step.attackerAdvanceX / impactTick);
+                    float nextAttackerX = Mathf.Clamp(
+                        attacker.SimPosition.x + _ultimateFacingSign * perTickAdvance,
+                        minSafeX,
+                        maxSafeX);
+                    if (_ultimateFacingSign > 0)
+                    {
+                        nextAttackerX = Mathf.Min(nextAttackerX, defender.SimPosition.x - minSep);
+                    }
+                    else
+                    {
+                        nextAttackerX = Mathf.Max(nextAttackerX, defender.SimPosition.x + minSep);
+                    }
+                    attacker.SetSimPositionX(nextAttackerX);
                 }
-                else
-                {
-                    nextAttackerX = Mathf.Max(nextAttackerX, defender.SimPosition.x + minSep);
-                }
-                attacker.SetSimPositionX(nextAttackerX);
             }
 
+            // Integrate defender aerial juggle arc (Step 3 launch -> Step 4 catch) or post-finisher knockback
             if (_ultimateStepTick > impactTick && step.isFinisher)
             {
                 defender.StepChoreographedKnockbackTick(dt);
+            }
+            else if (!defender.IsGrounded)
+            {
+                defender.StepChoreographedAirTick(dt, isSlowMoFinisher ? 0.55f : 0.92f);
             }
 
             if (_ultimateStepTick == impactTick)
@@ -782,8 +819,8 @@ namespace UnDFight
                 {
                     float pushedX = Mathf.Clamp(
                         defender.SimPosition.x + _ultimateFacingSign * step.defenderPushX,
-                        stageMinX + 0.9f,
-                        stageMaxX - 0.9f);
+                        minSafeX,
+                        maxSafeX);
                     defender.SetSimPositionX(pushedX);
                 }
 
@@ -797,10 +834,11 @@ namespace UnDFight
                     out HitOutcomeType hitOutcome,
                     out int comboCount,
                     out int comboDmg,
-                    damageScaleOverride: _ultimateDamageScale);
+                    damageScaleOverride: _ultimateDamageScale,
+                    launchVelocityY: step.defenderLaunchVelocityY);
 
                 float contactX = Mathf.Lerp(attacker.SimPosition.x, defender.SimPosition.x, 0.65f);
-                float contactY = groundY + defender.CurrentHurtboxHeight * 0.62f;
+                float contactY = Mathf.Max(groundY, defender.SimPosition.y) + defender.CurrentHurtboxHeight * 0.62f;
                 Vector2 contactPt = new Vector2(contactX, contactY);
 
                 if (step.hitstopTicks > 0)
@@ -848,8 +886,8 @@ namespace UnDFight
                 }
             }
 
-            attacker.StepChoreographedVisualTick(dt);
-            defender.StepChoreographedVisualTick(dt);
+            attacker.StepChoreographedVisualTick(dt, _ultimateStepTick, impactTick, durationTicks, isSlowMoFinisher);
+            defender.StepChoreographedVisualTick(isSlowMoFinisher && !defender.IsGrounded ? dt * 0.55f : dt);
 
             if (_ultimateStepTick >= durationTicks)
             {

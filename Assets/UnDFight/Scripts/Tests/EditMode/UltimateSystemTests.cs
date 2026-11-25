@@ -238,11 +238,12 @@ namespace UnDFight.Tests.EditMode
 
             Assert.IsTrue(flashTriggered, $"{attackerName} should trigger OnUltimateFlashTriggered.");
             Assert.AreEqual(expectedName, flashMoveName);
-            Assert.AreEqual(22, flashFreezeTicks);
+            Assert.AreEqual(20, flashFreezeTicks);
             Assert.AreEqual(0, rig.P1.SuperGauge);
 
             bool observedActive = false;
-            for (int i = 0; i < 240; i++)
+            float maxDefenderAirY = 0f;
+            for (int i = 0; i < 260; i++)
             {
                 rig.Sim.StepSimulationTicks(1);
                 if (rig.Sim.IsUltimateSequenceActive)
@@ -250,6 +251,10 @@ namespace UnDFight.Tests.EditMode
                     observedActive = true;
                     Assert.AreEqual(0, rig.P1.SuperGauge, "Attacker must gain 0 meter during Ultimate sequence.");
                     Assert.AreEqual(0, rig.P2.SuperGauge, "Defender must gain 0 meter during Ultimate sequence.");
+                    if (rig.P2.SimPosition.y > maxDefenderAirY)
+                    {
+                        maxDefenderAirY = rig.P2.SimPosition.y;
+                    }
                 }
                 Assert.AreEqual(0f, rig.P1.transform.position.z, 0.0001f, "Attacker Z must remain locked at 0.");
                 Assert.AreEqual(0f, rig.P2.transform.position.z, 0.0001f, "Defender Z must remain locked at 0.");
@@ -265,6 +270,8 @@ namespace UnDFight.Tests.EditMode
             Assert.IsFalse(rig.Sim.IsUltimateSequenceActive);
             Assert.AreEqual(4, impactCount, "Ultimate sequence must execute exactly 4 choreographed hits.");
             Assert.IsTrue(finisherSeen, "Final step must be marked as finisher.");
+            Assert.Greater(maxDefenderAirY, rig.Sim.GroundY + 0.15f, $"{attackerName} Step 3 must launch defender vertically above groundY.");
+            Assert.AreEqual(rig.Sim.GroundY, rig.P2.SimPosition.y, 0.01f, $"{attackerName} defender must land cleanly on groundY at sequence end.");
             Assert.AreEqual(expectedTotalDamage, p2StartHp - rig.P2.CurrentHealth, $"{attackerName} raw Ultimate must deal exact total damage.");
             Assert.AreEqual(expectedTotalDamage, totalDealtFromEvents);
             Assert.AreEqual(FighterState.Idle, rig.P1.State, "Attacker must return to Idle at sequence end.");
@@ -314,7 +321,7 @@ namespace UnDFight.Tests.EditMode
 
             rig.P1.InputHandler.BufferUltimateInput(rig.Sim.CurrentTick + 1);
 
-            for (int i = 0; i < 240; i++)
+            for (int i = 0; i < 260; i++)
             {
                 rig.Sim.StepSimulationTicks(1);
                 if (rig.Sim.IsUltimateSequenceActive)
@@ -384,7 +391,7 @@ namespace UnDFight.Tests.EditMode
             Assert.AreEqual(AttackType.Ultimate, rig.P1.CurrentAttack, "LightPunch must cancel into Ultimate on hit.");
 
             // 3. Step through flash + starter + 4-hit choreography
-            for (int i = 0; i < 240 && !sequenceEnded; i++)
+            for (int i = 0; i < 260 && !sequenceEnded; i++)
             {
                 rig.Sim.StepSimulationTicks(1);
             }
@@ -416,10 +423,12 @@ namespace UnDFight.Tests.EditMode
                 Assert.IsNotNull(data.ultimateStarter, $"{fighterName} missing ultimateStarter.");
                 Assert.AreEqual(AttackType.Ultimate, data.ultimateStarter.attackType);
                 Assert.AreEqual(FighterData.UltimateSuperCost, data.ultimateStarter.superCost);
-                Assert.AreEqual(22, data.ultimateStarter.superFreezeTicks);
+                Assert.AreEqual(20, data.ultimateStarter.superFreezeTicks);
                 Assert.AreEqual(25, data.ultimateStarter.chipDamage);
-                Assert.AreEqual(2, data.ultimateStarter.armorStartTick);
-                Assert.AreEqual(12, data.ultimateStarter.armorEndTick);
+                Assert.AreEqual(6, data.ultimateStarter.activeTicks);
+                Assert.AreEqual(6.4f, data.ultimateStarter.lungeSpeed, 0.01f);
+                Assert.AreEqual(1, data.ultimateStarter.armorStartTick);
+                Assert.AreEqual(data.ultimateStarter.startupTicks + data.ultimateStarter.activeTicks, data.ultimateStarter.armorEndTick);
                 Assert.AreEqual(data.ultimateStarter, data.GetMoveData(AttackType.Ultimate));
 
                 Assert.IsNotNull(data.ultimateMove, $"{fighterName} missing ultimateMove.");
@@ -427,6 +436,8 @@ namespace UnDFight.Tests.EditMode
                 Assert.IsTrue(uniqueNames.Add(data.ultimateMove.ultimateName), $"Duplicate ultimateName '{data.ultimateMove.ultimateName}' on {fighterName}.");
                 Assert.IsNotNull(data.ultimateMove.steps);
                 Assert.AreEqual(4, data.ultimateMove.steps.Length, $"{fighterName} ultimateMove must have exactly 4 steps.");
+                Assert.Greater(data.ultimateMove.steps[2].defenderLaunchVelocityY, 0f, $"{fighterName} Step 3 must define mini-launch velocity.");
+                Assert.IsTrue(data.ultimateMove.steps[2].triggerStageShockwave, $"{fighterName} Step 3 must trigger medium stage shockwave.");
                 Assert.IsTrue(data.ultimateMove.steps[3].isFinisher, $"{fighterName} last ultimate step must have isFinisher == true.");
                 Assert.IsTrue(data.ultimateMove.steps[3].triggerStageShockwave, $"{fighterName} finisher step must trigger stage shockwave.");
 
@@ -481,16 +492,26 @@ namespace UnDFight.Tests.EditMode
             Assert.IsTrue(cam.IsUltimateCameraActive, "Camera must activate Ultimate cinematic mode during Ultimate flash.");
 
             float minObservedDistance = float.MaxValue;
+            float maxObservedYaw = float.MinValue;
+            float minObservedYaw = float.MaxValue;
             bool observedDuringSequence = false;
             float minAllowedMidX = cam.StageMinX + 1.5f;
             float maxAllowedMidX = cam.StageMaxX - 1.5f;
 
-            for (int i = 0; i < 240; i++)
+            for (int i = 0; i < 260; i++)
             {
                 rig.Sim.StepSimulationTicks(1);
                 if (cam.CurrentDistance < minObservedDistance)
                 {
                     minObservedDistance = cam.CurrentDistance;
+                }
+                if (cam.CurrentUltimateYawOffset > maxObservedYaw)
+                {
+                    maxObservedYaw = cam.CurrentUltimateYawOffset;
+                }
+                if (cam.CurrentUltimateYawOffset < minObservedYaw)
+                {
+                    minObservedYaw = cam.CurrentUltimateYawOffset;
                 }
                 if (rig.Sim.IsUltimateSequenceActive && cam.IsUltimateCameraActive)
                 {
@@ -509,7 +530,13 @@ namespace UnDFight.Tests.EditMode
             Assert.IsTrue(observedDuringSequence, "Camera must remain active during Ultimate choreography steps.");
             Assert.IsTrue(sequenceEnded);
             Assert.Less(minObservedDistance, cam.MinDistance, "Ultimate camera must zoom closer than standard MinDistance.");
+            Assert.Greater(maxObservedYaw, 2.0f, "Ultimate camera must dynamically swing to positive yaw angles.");
+            Assert.Less(minObservedYaw, -2.0f, "Ultimate camera must dynamically swing to negative yaw angles.");
             Assert.IsFalse(cam.IsUltimateCameraActive, "Camera must cleanly exit Ultimate mode when sequence ends.");
+
+            // Step post-sequence ticks to confirm camera yaw returns smoothly back to 0 deg
+            rig.Sim.StepSimulationTicks(40);
+            Assert.AreEqual(0f, cam.CurrentUltimateYawOffset, 0.05f, "Camera yaw must smoothly return to 0f after Ultimate ends.");
         }
 
         [Test]
@@ -552,8 +579,32 @@ namespace UnDFight.Tests.EditMode
             hud.RefreshImmediate();
             StringAssert.Contains("DEFINITIVO", hud.P1SuperStatusText);
 
-            // Trigger Ultimate flash -> HUD banner displays Ultimate move name + fighter subtitle
+            // Trigger Ultimate flash -> center BannerPanel stays OFF; Ultimate name appears in attacker's side combo widget
             bool sequenceEnded = false;
+            string hit1LabelObserved = string.Empty;
+            string hit4NumberObserved = string.Empty;
+            string hit4LabelObserved = string.Empty;
+            string hit4DetailObserved = string.Empty;
+            bool letterboxActivated = false;
+
+            rig.Sim.OnUltimateSequenceStarted += (_, _, _) =>
+            {
+                letterboxActivated = hud.IsUltimateLetterboxTargetVisible;
+            };
+            rig.Sim.OnUltimateSequenceStepImpact += (_, _, stepIndex, _, _, _, _, _) =>
+            {
+                Assert.IsFalse(hud.IsBannerVisible, "Center BannerPanel must remain hidden throughout Ultimate sequence.");
+                if (stepIndex == 0)
+                {
+                    hit1LabelObserved = hud.P1ComboHitsLabel;
+                }
+                else if (stepIndex == 3)
+                {
+                    hit4NumberObserved = hud.P1ComboNumberText;
+                    hit4LabelObserved = hud.P1ComboHitsLabel;
+                    hit4DetailObserved = hud.P1ComboDetailText;
+                }
+            };
             rig.Sim.OnUltimateSequenceEnded += (_, _) => sequenceEnded = true;
 
             rig.P1.SetSimPositionX(-0.75f);
@@ -562,19 +613,29 @@ namespace UnDFight.Tests.EditMode
             rig.P1.InputHandler.BufferUltimateInput(rig.Sim.CurrentTick + 1);
             rig.Sim.StepSimulationTicks(1);
 
-            Assert.IsTrue(hud.IsBannerVisible, "HUD must show Ultimate banner during flash.");
-            Assert.AreEqual("COLAPSO DO ASFALTO", hud.CurrentBannerTitle);
-            StringAssert.Contains("GOLPE DEFINITIVO", hud.CurrentBannerSubtitle);
-            StringAssert.Contains("LUCAS", hud.CurrentBannerSubtitle);
+            Assert.IsFalse(hud.IsBannerVisible, "Center BannerPanel must NOT display Ultimate name.");
+            Assert.IsTrue(hud.IsP1ComboVisible, "Attacker side combo widget must display immediately on Ultimate flash.");
+            Assert.AreEqual("ULT", hud.P1ComboNumberText);
+            Assert.AreEqual("DEFINITIVO", hud.P1ComboHitsLabel);
+            StringAssert.Contains("COLAPSO DO ASFALTO", hud.P1ComboDetailText);
 
-            // Step to sequence completion -> banner clears cleanly (MatchManager stays in Fighting since defender survives 355/1000)
-            for (int i = 0; i < 240 && !sequenceEnded; i++)
+            // Step to sequence completion
+            for (int i = 0; i < 260 && !sequenceEnded; i++)
             {
                 rig.Sim.StepSimulationTicks(1);
+                Assert.IsFalse(hud.IsBannerVisible, "Center BannerPanel must stay hidden during Ultimate choreography.");
             }
 
             Assert.IsTrue(sequenceEnded);
-            Assert.IsFalse(hud.IsBannerVisible, "Ultimate banner must clear cleanly once the choreography ends.");
+            Assert.IsTrue(letterboxActivated, "Cinematic letterbox must activate when Ultimate sequence starts.");
+            Assert.IsFalse(hud.IsUltimateLetterboxTargetVisible, "Cinematic letterbox must close when Ultimate sequence ends.");
+            Assert.AreEqual("HIT", hit1LabelObserved, "1-hit combo label must use singular 'HIT'.");
+            Assert.AreEqual("4", hit4NumberObserved);
+            Assert.AreEqual("HITS", hit4LabelObserved, "Multi-hit combo label must use plural 'HITS'.");
+            StringAssert.Contains("COLAPSO DO ASFALTO", hit4DetailObserved);
+            StringAssert.Contains("355 DANO", hit4DetailObserved);
+            Assert.IsTrue(hud.IsP1ComboVisible, "Combo widget remains visible briefly after finisher.");
+            Assert.IsFalse(hud.IsBannerVisible, "Center BannerPanel remains clear when defender survives.");
         }
 
         [Test]
@@ -606,6 +667,8 @@ namespace UnDFight.Tests.EditMode
                     Assert.AreEqual(2, foundHud.GetMeterDividerCount(1), $"P2 energy meter must have 2 dividers in {scenePath}");
                     Assert.AreEqual(3, foundHud.GetMeterMedallionCount(0), $"P1 energy meter must have 3 medallions (EX/S/ULT) in {scenePath}");
                     Assert.AreEqual(3, foundHud.GetMeterMedallionCount(1), $"P2 energy meter must have 3 medallions (EX/S/ULT) in {scenePath}");
+                    Assert.IsNotNull(foundHud.UltimateLetterboxTop, $"UltimateLetterboxTop must be serialized in {scenePath}");
+                    Assert.IsNotNull(foundHud.UltimateLetterboxBottom, $"UltimateLetterboxBottom must be serialized in {scenePath}");
                 }
                 finally
                 {

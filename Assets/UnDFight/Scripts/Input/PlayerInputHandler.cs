@@ -570,7 +570,7 @@ namespace UnDFight
 
             return TryGetValidExpireTick(FighterInputButton.Block, currentTick, out int blockExpire) &&
                    TryGetValidExpireTick(FighterInputButton.Special, currentTick, out int spExpire) &&
-                   Mathf.Abs(blockExpire - spExpire) <= 3;
+                   Mathf.Abs(blockExpire - spExpire) <= 5;
         }
 
         private bool TryConsumeUltimateCombo(int currentTick)

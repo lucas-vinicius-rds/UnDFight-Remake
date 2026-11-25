@@ -85,13 +85,23 @@ namespace UnDFight
 
         [Header("Combo / String Counter")]
         [SerializeField] private GameObject p1ComboContainer;
+        [SerializeField] private UnityEngine.UI.Image p1ComboAccentBar;
         [SerializeField] private TextMeshProUGUI p1ComboNumberText;
+        [SerializeField] private TextMeshProUGUI p1ComboHitsLabel;
         [SerializeField] private TextMeshProUGUI p1ComboDetailText;
+        [SerializeField] private TextMeshProUGUI p1ComboDetailShadow;
         [SerializeField] private TextMeshProUGUI p1ComboText;
         [SerializeField] private GameObject p2ComboContainer;
+        [SerializeField] private UnityEngine.UI.Image p2ComboAccentBar;
         [SerializeField] private TextMeshProUGUI p2ComboNumberText;
+        [SerializeField] private TextMeshProUGUI p2ComboHitsLabel;
         [SerializeField] private TextMeshProUGUI p2ComboDetailText;
+        [SerializeField] private TextMeshProUGUI p2ComboDetailShadow;
         [SerializeField] private TextMeshProUGUI p2ComboText;
+
+        [Header("Cinematic Ultimate Letterbox")]
+        [SerializeField] private RectTransform ultimateLetterboxTop;
+        [SerializeField] private RectTransform ultimateLetterboxBottom;
 
         [Header("Center Timer, Emblem & Banner")]
         [SerializeField] private TextMeshProUGUI timerText;
@@ -149,10 +159,21 @@ namespace UnDFight
         private UnityEngine.UI.Image _p1MeterBorder;
         private UnityEngine.UI.Image _p2MeterBorder;
 
-        private bool _ultimateBannerActive;
-        private string _ultimateBannerTitle = string.Empty;
-        private string _ultimateBannerSubtitle = string.Empty;
-        private float _ultimateFlashFallbackTimer;
+        private static readonly Color BossUltimateGold = new Color(0.980f, 0.800f, 0.082f, 1.0f); // #FACC15
+        private static readonly Color LetterboxMatteColor = new Color(0.043f, 0.055f, 0.078f, 0.96f); // #0B0E14
+        private const float LetterboxTargetHeight = 46f;
+        private const float LetterboxEnterDuration = 0.14f;
+        private const float LetterboxExitDuration = 0.24f;
+        private const float UltimatePostSequenceComboDuration = 2.2f;
+
+        private bool _p1UltimateComboActive;
+        private bool _p2UltimateComboActive;
+        private string _p1ActiveUltimateName = string.Empty;
+        private string _p2ActiveUltimateName = string.Empty;
+        private bool _p1UltimateIsBoss;
+        private bool _p2UltimateIsBoss;
+        private bool _letterboxTargetVisible;
+        private float _letterboxProgress;
 
         public bool IsTowerBadgeVisible => _towerBadgeRoot != null && _towerBadgeRoot.gameObject.activeSelf;
         public string TowerBadgeText => _towerBadgeLabel != null ? _towerBadgeLabel.text : string.Empty;
@@ -165,6 +186,17 @@ namespace UnDFight
         public string CurrentBannerSubtitle => subtitleText != null ? subtitleText.text : string.Empty;
         public string P1SuperStatusText => p1SuperText != null ? p1SuperText.text : string.Empty;
         public string P2SuperStatusText => p2SuperText != null ? p2SuperText.text : string.Empty;
+        public bool IsP1ComboVisible => p1ComboContainer != null && p1ComboContainer.activeSelf;
+        public bool IsP2ComboVisible => p2ComboContainer != null && p2ComboContainer.activeSelf;
+        public string P1ComboNumberText => p1ComboNumberText != null ? p1ComboNumberText.text : string.Empty;
+        public string P2ComboNumberText => p2ComboNumberText != null ? p2ComboNumberText.text : string.Empty;
+        public string P1ComboDetailText => p1ComboDetailText != null ? p1ComboDetailText.text : string.Empty;
+        public string P2ComboDetailText => p2ComboDetailText != null ? p2ComboDetailText.text : string.Empty;
+        public string P1ComboHitsLabel => GetComboHitsLabelText(isP1: true);
+        public string P2ComboHitsLabel => GetComboHitsLabelText(isP1: false);
+        public RectTransform UltimateLetterboxTop => ultimateLetterboxTop;
+        public RectTransform UltimateLetterboxBottom => ultimateLetterboxBottom;
+        public bool IsUltimateLetterboxTargetVisible => _letterboxTargetVisible;
 
         public void SetFightMenuController(FightMenuController controller)
         {
@@ -240,22 +272,14 @@ namespace UnDFight
 
         public void Configure(FightSimulation sim, MatchManager manager = null)
         {
-            if (simulation != null)
-            {
-                simulation.OnCombatHit -= HandleCombatHit;
-                simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
-                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
-                simulation.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
-            }
+            UnsubscribeSimulationEvents(simulation);
             simulation = sim;
             matchManager = manager;
-            if (simulation != null && isActiveAndEnabled)
+            if (isActiveAndEnabled)
             {
-                simulation.OnCombatHit += HandleCombatHit;
-                simulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
-                simulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
-                simulation.OnUltimateSequenceEnded += HandleUltimateSequenceEnded;
+                SubscribeSimulationEvents(simulation);
             }
+            EnsureUltimateLetterbox();
             EnsureSuperAndComboWidgets();
             EnsureStagePromptWidgets();
             EnsureTowerBadgeWidget();
@@ -280,13 +304,7 @@ namespace UnDFight
             TextMeshProUGUI banner,
             TextMeshProUGUI subtitle)
         {
-            if (simulation != null)
-            {
-                simulation.OnCombatHit -= HandleCombatHit;
-                simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
-                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
-                simulation.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
-            }
+            UnsubscribeSimulationEvents(simulation);
 
             simulation = sim;
             matchManager = manager;
@@ -305,17 +323,43 @@ namespace UnDFight
             bannerText = banner;
             subtitleText = subtitle;
 
-            if (simulation != null && isActiveAndEnabled)
+            if (isActiveAndEnabled)
             {
-                simulation.OnCombatHit += HandleCombatHit;
-                simulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
-                simulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
-                simulation.OnUltimateSequenceEnded += HandleUltimateSequenceEnded;
+                SubscribeSimulationEvents(simulation);
             }
+            EnsureUltimateLetterbox();
             EnsureSuperAndComboWidgets();
             EnsureStagePromptWidgets();
             EnsureTowerBadgeWidget();
             RefreshImmediate();
+        }
+
+        private void SubscribeSimulationEvents(FightSimulation sim)
+        {
+            if (sim == null) return;
+            sim.OnCombatHit -= HandleCombatHit;
+            sim.OnCombatHit += HandleCombatHit;
+            sim.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
+            sim.OnSuperFlashTriggered += HandleSuperFlashTriggered;
+            sim.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+            sim.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
+            sim.OnUltimateSequenceStarted -= HandleUltimateSequenceStarted;
+            sim.OnUltimateSequenceStarted += HandleUltimateSequenceStarted;
+            sim.OnUltimateSequenceStepImpact -= HandleUltimateSequenceStepImpact;
+            sim.OnUltimateSequenceStepImpact += HandleUltimateSequenceStepImpact;
+            sim.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
+            sim.OnUltimateSequenceEnded += HandleUltimateSequenceEnded;
+        }
+
+        private void UnsubscribeSimulationEvents(FightSimulation sim)
+        {
+            if (sim == null) return;
+            sim.OnCombatHit -= HandleCombatHit;
+            sim.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
+            sim.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+            sim.OnUltimateSequenceStarted -= HandleUltimateSequenceStarted;
+            sim.OnUltimateSequenceStepImpact -= HandleUltimateSequenceStepImpact;
+            sim.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
         }
 
         public void ApplyDefaultMkxUnDFPalette()
@@ -352,6 +396,8 @@ namespace UnDFight
             _towerBadgeRoot = null;
             p1EnergyMeterRoot = null;
             p2EnergyMeterRoot = null;
+            ultimateLetterboxTop = null;
+            ultimateLetterboxBottom = null;
             _p1Medallions.Clear();
             _p2Medallions.Clear();
 
@@ -359,6 +405,9 @@ namespace UnDFight
             Sprite bladeLeft = bladeBarLeftSprite != null ? bladeBarLeftSprite : solid;
             Sprite bladeRight = bladeBarRightSprite != null ? bladeBarRightSprite : solid;
             Sprite diamond = diamondSprite != null ? diamondSprite : solid;
+
+            // 0. CINEMATIC ULTIMATE LETTERBOX (subtle matte #0B0E14 bars behind all HUD elements)
+            BuildUltimateLetterboxBars(canvasRoot, solid);
 
             // 1. TOP COMBAT BAR (ultra-clean, no heavy container boxes)
             var topBarGo = new GameObject("TopCombatBar", typeof(RectTransform));
@@ -426,8 +475,11 @@ namespace UnDFight
                 out p1RoundPips,
                 out p1CalloutText,
                 out p1ComboContainer,
+                out p1ComboAccentBar,
                 out p1ComboNumberText,
+                out p1ComboHitsLabel,
                 out p1ComboDetailText,
+                out p1ComboDetailShadow,
                 out p1ComboText);
 
             BuildTopFighterSide(
@@ -446,8 +498,11 @@ namespace UnDFight
                 out p2RoundPips,
                 out p2CalloutText,
                 out p2ComboContainer,
+                out p2ComboAccentBar,
                 out p2ComboNumberText,
+                out p2ComboHitsLabel,
                 out p2ComboDetailText,
+                out p2ComboDetailShadow,
                 out p2ComboText);
 
             // 2. BOTTOM-CORNER EX / SUPER ENERGY METERS (Data-Driven)
@@ -562,8 +617,11 @@ namespace UnDFight
             out UnityEngine.UI.Image[] roundPips,
             out TextMeshProUGUI calloutTxt,
             out GameObject comboContainer,
+            out UnityEngine.UI.Image comboAccentBar,
             out TextMeshProUGUI comboNumberTxt,
+            out TextMeshProUGUI comboHitsLabelTxt,
             out TextMeshProUGUI comboDetailTxt,
+            out TextMeshProUGUI comboDetailShd,
             out TextMeshProUGUI comboSummaryTxt)
         {
             string prefix = isLeft ? "P1" : "P2";
@@ -715,7 +773,7 @@ namespace UnDFight
             calloutTxt.rectTransform.anchoredPosition = new Vector2(isLeft ? 20f : -20f, -112f);
             calloutTxt.rectTransform.sizeDelta = new Vector2(-40f, 34f);
 
-            // MKX Combo / String Counter Widget (vertical #8BC9EE bar + bold pop number + HITS + STRING • X DANO)
+            // MKX Combo / String / Ultimate Counter Widget (vertical #8BC9EE bar + bold pop number + HITS/DEFINITIVO + detail with shadow)
             var comboGo = new GameObject($"{prefix}_ComboWidget", typeof(RectTransform));
             comboGo.transform.SetParent(groupRt, false);
             var comboRt = (RectTransform)comboGo.transform;
@@ -723,7 +781,7 @@ namespace UnDFight
             comboRt.anchorMax = new Vector2(isLeft ? 0f : 1f, 1f);
             comboRt.pivot = new Vector2(isLeft ? 0f : 1f, 1f);
             comboRt.anchoredPosition = new Vector2(isLeft ? 18f : -18f, -162f);
-            comboRt.sizeDelta = new Vector2(360f, 76f);
+            comboRt.sizeDelta = new Vector2(430f, 80f);
             comboContainer = comboGo;
 
             RectTransform vBar = MenuUiFactory.CreatePanel("ComboAccentBar", comboRt, MenuUiFactory.UnDFSky, solidSprite);
@@ -732,22 +790,27 @@ namespace UnDFight
             vBar.pivot = new Vector2(isLeft ? 0f : 1f, 0.5f);
             vBar.anchoredPosition = Vector2.zero;
             vBar.sizeDelta = new Vector2(4f, -8f);
+            comboAccentBar = vBar.GetComponent<UnityEngine.UI.Image>();
 
             comboNumberTxt = MenuUiFactory.CreateText(
                 "ComboNumber",
                 comboRt,
                 "3",
-                46f,
+                44f,
                 FontStyles.Bold,
                 isLeft ? TextAlignmentOptions.BottomLeft : TextAlignmentOptions.BottomRight,
                 MenuUiFactory.TextActive,
                 characterSpacing: 2f);
+            comboNumberTxt.enableAutoSizing = true;
+            comboNumberTxt.fontSizeMin = 22f;
+            comboNumberTxt.fontSizeMax = 44f;
+            comboNumberTxt.textWrappingMode = TextWrappingModes.NoWrap;
             comboNumberTxt.rectTransform.anchorMin = new Vector2(0f, 0.34f);
             comboNumberTxt.rectTransform.anchorMax = new Vector2(1f, 1f);
             comboNumberTxt.rectTransform.offsetMin = new Vector2(isLeft ? 16f : 0f, 0f);
             comboNumberTxt.rectTransform.offsetMax = new Vector2(isLeft ? 0f : -16f, 0f);
 
-            TextMeshProUGUI hitsTag = MenuUiFactory.CreateText(
+            comboHitsLabelTxt = MenuUiFactory.CreateText(
                 "HitsLabel",
                 comboRt,
                 "HITS",
@@ -756,23 +819,41 @@ namespace UnDFight
                 isLeft ? TextAlignmentOptions.BottomLeft : TextAlignmentOptions.BottomRight,
                 MenuUiFactory.UnDFSky,
                 characterSpacing: 4f);
-            hitsTag.rectTransform.anchorMin = new Vector2(0f, 0.36f);
-            hitsTag.rectTransform.anchorMax = new Vector2(1f, 0.85f);
-            hitsTag.rectTransform.offsetMin = new Vector2(isLeft ? 64f : 0f, 2f);
-            hitsTag.rectTransform.offsetMax = new Vector2(isLeft ? 0f : -64f, 0f);
+            comboHitsLabelTxt.rectTransform.anchorMin = new Vector2(0f, 0.36f);
+            comboHitsLabelTxt.rectTransform.anchorMax = new Vector2(1f, 0.85f);
+            comboHitsLabelTxt.rectTransform.offsetMin = new Vector2(isLeft ? 64f : 0f, 2f);
+            comboHitsLabelTxt.rectTransform.offsetMax = new Vector2(isLeft ? 0f : -64f, 0f);
+
+            comboDetailShd = MenuUiFactory.CreateText(
+                "ComboDetail_Shadow",
+                comboRt,
+                string.Empty,
+                14.5f,
+                FontStyles.Bold,
+                isLeft ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight,
+                new Color(0.015f, 0.022f, 0.035f, 0.94f),
+                characterSpacing: 2.5f);
+            comboDetailShd.enableAutoSizing = true;
+            comboDetailShd.fontSizeMin = 10.5f;
+            comboDetailShd.fontSizeMax = 14.5f;
+            comboDetailShd.textWrappingMode = TextWrappingModes.NoWrap;
+            comboDetailShd.rectTransform.anchorMin = new Vector2(0f, 0f);
+            comboDetailShd.rectTransform.anchorMax = new Vector2(1f, 0.34f);
+            comboDetailShd.rectTransform.offsetMin = new Vector2((isLeft ? 16f : 0f) + 1.5f, -1.5f);
+            comboDetailShd.rectTransform.offsetMax = new Vector2((isLeft ? 0f : -16f) + 1.5f, -1.5f);
 
             comboDetailTxt = MenuUiFactory.CreateText(
                 "ComboDetail",
                 comboRt,
                 string.Empty,
-                14f,
+                14.5f,
                 FontStyles.Bold,
                 isLeft ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.TopRight,
-                MenuUiFactory.TextSubtitle,
+                MenuUiFactory.TextActive,
                 characterSpacing: 2.5f);
             comboDetailTxt.enableAutoSizing = true;
             comboDetailTxt.fontSizeMin = 10.5f;
-            comboDetailTxt.fontSizeMax = 14f;
+            comboDetailTxt.fontSizeMax = 14.5f;
             comboDetailTxt.textWrappingMode = TextWrappingModes.NoWrap;
             comboDetailTxt.rectTransform.anchorMin = new Vector2(0f, 0f);
             comboDetailTxt.rectTransform.anchorMax = new Vector2(1f, 0.34f);
@@ -1068,6 +1149,7 @@ namespace UnDFight
                 fightMenuController = FindAnyObjectByType<FightMenuController>();
                 _searchedFightMenu = true;
             }
+            EnsureUltimateLetterbox();
             EnsureSuperAndComboWidgets();
             EnsureStagePromptWidgets();
             EnsureTowerBadgeWidget();
@@ -1075,17 +1157,8 @@ namespace UnDFight
 
         private void OnEnable()
         {
-            if (simulation != null)
-            {
-                simulation.OnCombatHit -= HandleCombatHit;
-                simulation.OnCombatHit += HandleCombatHit;
-                simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
-                simulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
-                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
-                simulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
-                simulation.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
-                simulation.OnUltimateSequenceEnded += HandleUltimateSequenceEnded;
-            }
+            SubscribeSimulationEvents(simulation);
+            EnsureUltimateLetterbox();
             EnsureSuperAndComboWidgets();
             EnsureStagePromptWidgets();
             EnsureTowerBadgeWidget();
@@ -1094,33 +1167,17 @@ namespace UnDFight
 
         private void OnDisable()
         {
-            if (simulation != null)
-            {
-                simulation.OnCombatHit -= HandleCombatHit;
-                simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
-                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
-                simulation.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
-            }
+            UnsubscribeSimulationEvents(simulation);
         }
 
         private void Update()
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             float unscaledDt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-            if (_ultimateFlashFallbackTimer > 0f &&
-                (simulation == null || (!simulation.IsUltimateSequenceActive && simulation.SuperFlashTicksRemaining <= 0)))
-            {
-                _ultimateFlashFallbackTimer = Mathf.Max(0f, _ultimateFlashFallbackTimer - unscaledDt);
-                if (_ultimateFlashFallbackTimer <= 0f)
-                {
-                    _ultimateBannerActive = false;
-                    _ultimateBannerTitle = string.Empty;
-                    _ultimateBannerSubtitle = string.Empty;
-                }
-            }
             UpdateFighterBars(dt);
             UpdateRoundAndTimerUI();
             UpdateCallouts(dt, unscaledDt);
+            UpdateUltimateLetterbox(unscaledDt);
             UpdateStageInteractionPrompts();
         }
 
@@ -1153,6 +1210,16 @@ namespace UnDFight
             _p1TrailHoldTimer = 0f;
             _p2TrailHoldTimer = 0f;
 
+            _p1UltimateComboActive = false;
+            _p2UltimateComboActive = false;
+            _p1ActiveUltimateName = string.Empty;
+            _p2ActiveUltimateName = string.Empty;
+            _p1UltimateIsBoss = false;
+            _p2UltimateIsBoss = false;
+            _letterboxTargetVisible = false;
+            _letterboxProgress = 0f;
+            ApplyUltimateLetterboxHeight(0f);
+
             UpdateFighterIdentity();
             ApplyHealthWidgets(p1HealthFill, p1DamageTrailFill, _p1PrevRatio, _p1TrailRatio);
             ApplyHealthWidgets(p2HealthFill, p2DamageTrailFill, _p2PrevRatio, _p2TrailRatio);
@@ -1164,14 +1231,27 @@ namespace UnDFight
             if (p2CalloutText != null) p2CalloutText.text = string.Empty;
             if (p1ComboText != null) p1ComboText.text = string.Empty;
             if (p2ComboText != null) p2ComboText.text = string.Empty;
+            if (p1ComboDetailText != null) p1ComboDetailText.text = string.Empty;
+            if (p1ComboDetailShadow != null) p1ComboDetailShadow.text = string.Empty;
+            if (p2ComboDetailText != null) p2ComboDetailText.text = string.Empty;
+            if (p2ComboDetailShadow != null) p2ComboDetailShadow.text = string.Empty;
             if (p1ComboContainer != null) p1ComboContainer.SetActive(false);
             if (p2ComboContainer != null) p2ComboContainer.SetActive(false);
             _p1ComboTimer = 0f;
             _p2ComboTimer = 0f;
+            _p1ComboPopTimer = 0f;
+            _p2ComboPopTimer = 0f;
             _p1ComboDamageAccum = 0;
             _p2ComboDamageAccum = 0;
             UpdateStageInteractionPrompts();
             UpdateTowerBadgeUI();
+        }
+
+        private static bool IsBossExecutiveFighter(FighterController fighter)
+        {
+            return fighter != null &&
+                   fighter.Data != null &&
+                   (fighter.Data.isSecretBoss || fighter.Data.archetype == FightingArchetype.BossExecutive);
         }
 
         private void HandleSuperFlashTriggered(FighterController caster, int freezeTicks)
@@ -1194,39 +1274,169 @@ namespace UnDFight
 
         private void HandleUltimateFlashTriggered(FighterController caster, string moveName, int freezeTicks)
         {
-            _ultimateBannerActive = true;
-            _ultimateBannerTitle = !string.IsNullOrWhiteSpace(moveName)
-                ? moveName.ToUpperInvariant()
-                : "GOLPE DEFINITIVO";
-            string casterName = caster != null && caster.Data != null && !string.IsNullOrWhiteSpace(caster.Data.fighterName)
-                ? caster.Data.fighterName.ToUpperInvariant()
-                : "LUTADOR";
-            _ultimateBannerSubtitle = $"GOLPE DEFINITIVO \u2022 {casterName}";
-            _ultimateFlashFallbackTimer = Mathf.Max(0.45f, (freezeTicks + 14) * FightSimulation.TickDeltaTime);
-
-            if (simulation != null && caster != null)
+            if (simulation == null || caster == null)
             {
-                bool casterIsP1 = caster == simulation.Fighter1;
-                TextMeshProUGUI targetCallout = casterIsP1 ? p1CalloutText : p2CalloutText;
-                if (targetCallout != null)
-                {
-                    targetCallout.text = "DEFINITIVO!";
-                    targetCallout.color = MenuUiFactory.UnDFSky;
-                    if (casterIsP1) _p1CalloutTimer = calloutDurationSeconds;
-                    else _p2CalloutTimer = calloutDurationSeconds;
-                }
+                return;
             }
 
-            UpdateBannerUI();
+            EnsureSuperAndComboWidgets();
+
+            bool casterIsP1 = caster == simulation.Fighter1;
+            bool isBoss = IsBossExecutiveFighter(caster);
+            string upperName = !string.IsNullOrWhiteSpace(moveName)
+                ? moveName.ToUpperInvariant()
+                : "GOLPE DEFINITIVO";
+
+            // Clear attacker callout so no duplicate dark text sits above the combo widget
+            TextMeshProUGUI attackerCallout = casterIsP1 ? p1CalloutText : p2CalloutText;
+            if (attackerCallout != null)
+            {
+                attackerCallout.text = string.Empty;
+            }
+            if (casterIsP1)
+            {
+                _p1CalloutTimer = 0f;
+                _p1UltimateComboActive = true;
+                _p1ActiveUltimateName = upperName;
+                _p1UltimateIsBoss = isBoss;
+            }
+            else
+            {
+                _p2CalloutTimer = 0f;
+                _p2UltimateComboActive = true;
+                _p2ActiveUltimateName = upperName;
+                _p2UltimateIsBoss = isBoss;
+            }
+
+            Color accent = isBoss ? BossUltimateGold : MenuUiFactory.UnDFSky;
+            ApplyComboWidgetVisuals(
+                isP1: casterIsP1,
+                numberText: "ULT",
+                hitsLabelText: "DEFINITIVO",
+                detailText: upperName,
+                legacySummary: $"ULT DEFINITIVO \u2022 {upperName}",
+                accentColor: accent,
+                numberColor: accent,
+                hitsColor: accent,
+                detailColor: MenuUiFactory.TextActive,
+                displayDuration: 1.0f,
+                popDuration: 0.20f);
+        }
+
+        private void HandleUltimateSequenceStarted(FighterController attacker, FighterController defender, string moveName)
+        {
+            _letterboxTargetVisible = true;
+            if (simulation == null || attacker == null)
+            {
+                return;
+            }
+
+            bool attackerIsP1 = attacker == simulation.Fighter1;
+            bool isBoss = IsBossExecutiveFighter(attacker);
+            string upperName = !string.IsNullOrWhiteSpace(moveName)
+                ? moveName.ToUpperInvariant()
+                : (attackerIsP1 ? _p1ActiveUltimateName : _p2ActiveUltimateName);
+            if (string.IsNullOrWhiteSpace(upperName))
+            {
+                upperName = "GOLPE DEFINITIVO";
+            }
+
+            if (attackerIsP1)
+            {
+                _p1UltimateComboActive = true;
+                _p1ActiveUltimateName = upperName;
+                _p1UltimateIsBoss = isBoss;
+                _p1ComboTimer = Mathf.Max(_p1ComboTimer, UltimatePostSequenceComboDuration);
+            }
+            else
+            {
+                _p2UltimateComboActive = true;
+                _p2ActiveUltimateName = upperName;
+                _p2UltimateIsBoss = isBoss;
+                _p2ComboTimer = Mathf.Max(_p2ComboTimer, UltimatePostSequenceComboDuration);
+            }
+        }
+
+        private void HandleUltimateSequenceStepImpact(
+            FighterController attacker,
+            FighterController defender,
+            int stepIndex,
+            int totalSteps,
+            Vector2 contactPoint,
+            int damageDealt,
+            bool isFinisher,
+            UltimateChoreographyStep step)
+        {
+            if (simulation == null || attacker == null)
+            {
+                return;
+            }
+
+            bool attackerIsP1 = attacker == simulation.Fighter1;
+            bool isBoss = IsBossExecutiveFighter(attacker);
+            string ultName = attackerIsP1 ? _p1ActiveUltimateName : _p2ActiveUltimateName;
+            if (string.IsNullOrWhiteSpace(ultName) && !string.IsNullOrWhiteSpace(simulation.UltimateActiveMoveName))
+            {
+                ultName = simulation.UltimateActiveMoveName.ToUpperInvariant();
+            }
+            if (string.IsNullOrWhiteSpace(ultName))
+            {
+                ultName = "GOLPE DEFINITIVO";
+            }
+
+            int hitCount = defender != null && defender.ReceivedComboHits > 0
+                ? defender.ReceivedComboHits
+                : (stepIndex + 1);
+            int totalDmg = defender != null && defender.ReceivedComboDamage > 0
+                ? defender.ReceivedComboDamage
+                : (attackerIsP1 ? _p1ComboDamageAccum : _p2ComboDamageAccum);
+
+            string hitsWord = hitCount == 1 ? "HIT" : "HITS";
+            Color accent = isBoss ? BossUltimateGold : MenuUiFactory.UnDFSky;
+
+            ApplyComboWidgetVisuals(
+                isP1: attackerIsP1,
+                numberText: hitCount.ToString(),
+                hitsLabelText: hitsWord,
+                detailText: $"{ultName} \u2022 {totalDmg} DANO",
+                legacySummary: $"{hitCount} {hitsWord} \u2022 {ultName} \u2022 {totalDmg} DANO",
+                accentColor: accent,
+                numberColor: isBoss ? BossUltimateGold : MenuUiFactory.TextActive,
+                hitsColor: accent,
+                detailColor: MenuUiFactory.TextActive,
+                displayDuration: UltimatePostSequenceComboDuration,
+                popDuration: 0.20f);
         }
 
         private void HandleUltimateSequenceEnded(FighterController attacker, FighterController defender)
         {
-            _ultimateBannerActive = false;
-            _ultimateBannerTitle = string.Empty;
-            _ultimateBannerSubtitle = string.Empty;
-            _ultimateFlashFallbackTimer = 0f;
-            UpdateBannerUI();
+            _letterboxTargetVisible = false;
+
+            if (simulation != null && attacker != null)
+            {
+                bool attackerIsP1 = attacker == simulation.Fighter1;
+                if (attackerIsP1)
+                {
+                    if (p1ComboContainer != null && p1ComboContainer.activeSelf)
+                    {
+                        _p1ComboTimer = Mathf.Max(_p1ComboTimer, UltimatePostSequenceComboDuration);
+                    }
+                    _p1UltimateComboActive = false;
+                }
+                else
+                {
+                    if (p2ComboContainer != null && p2ComboContainer.activeSelf)
+                    {
+                        _p2ComboTimer = Mathf.Max(_p2ComboTimer, UltimatePostSequenceComboDuration);
+                    }
+                    _p2UltimateComboActive = false;
+                }
+            }
+            else
+            {
+                _p1UltimateComboActive = false;
+                _p2UltimateComboActive = false;
+            }
         }
 
         private void HandleCombatHit(CombatHitEvent hit)
@@ -1236,9 +1446,13 @@ namespace UnDFight
                 return;
             }
 
+            bool isCleanUltimateHit = hit.Move != null &&
+                                      hit.Move.attackType == AttackType.Ultimate &&
+                                      hit.Outcome != HitOutcomeType.Blocked;
+
             bool defenderIsP1 = hit.Defender == simulation.Fighter1;
             TextMeshProUGUI targetCallout = defenderIsP1 ? p1CalloutText : p2CalloutText;
-            if (targetCallout != null)
+            if (targetCallout != null && !isCleanUltimateHit)
             {
                 if (hit.WasArmorAbsorbed)
                 {
@@ -1310,45 +1524,124 @@ namespace UnDFight
                     ? hit.ComboDamage
                     : (attackerIsP1 ? _p1ComboDamageAccum : _p2ComboDamageAccum);
 
+                if (isCleanUltimateHit)
+                {
+                    // Ultimate combo widget is updated cleanly with exact move name & styling in HandleUltimateSequenceStepImpact
+                    return;
+                }
+
                 if (hit.ComboCount >= 2 || !string.IsNullOrEmpty(comboStringLabel))
                 {
-                    GameObject container = attackerIsP1 ? p1ComboContainer : p2ComboContainer;
-                    TextMeshProUGUI numTxt = attackerIsP1 ? p1ComboNumberText : p2ComboNumberText;
-                    TextMeshProUGUI detTxt = attackerIsP1 ? p1ComboDetailText : p2ComboDetailText;
-                    TextMeshProUGUI legacyComboTxt = attackerIsP1 ? p1ComboText : p2ComboText;
+                    int displayCount = Mathf.Max(1, hit.ComboCount);
+                    string hitsWord = displayCount == 1 ? "HIT" : "HITS";
+                    string detail = !string.IsNullOrEmpty(comboStringLabel)
+                        ? $"{comboStringLabel} \u2022 {totalDmg} DANO"
+                        : $"{totalDmg} DANO";
+                    string legacy = !string.IsNullOrEmpty(comboStringLabel)
+                        ? $"{displayCount} {hitsWord} \u2022 {comboStringLabel} \u2022 {totalDmg} DANO"
+                        : $"{displayCount} {hitsWord} \u2022 {totalDmg} DANO";
 
-                    if (container != null) container.SetActive(true);
-                    if (numTxt != null)
-                    {
-                        numTxt.text = Mathf.Max(1, hit.ComboCount).ToString();
-                        numTxt.color = hit.IsSpecial ? MenuUiFactory.UnDFSky : MenuUiFactory.TextActive;
-                    }
-                    if (detTxt != null)
-                    {
-                        detTxt.text = !string.IsNullOrEmpty(comboStringLabel)
-                            ? $"{comboStringLabel} \u2022 {totalDmg} DANO"
-                            : $"{totalDmg} DANO";
-                        detTxt.color = MenuUiFactory.TextSubtitle;
-                    }
-                    if (legacyComboTxt != null)
-                    {
-                        legacyComboTxt.text = !string.IsNullOrEmpty(comboStringLabel)
-                            ? $"{hit.ComboCount} HITS \u2022 {comboStringLabel} \u2022 {totalDmg} DANO"
-                            : $"{hit.ComboCount} HITS \u2022 {totalDmg} DANO";
-                    }
-
-                    if (attackerIsP1)
-                    {
-                        _p1ComboTimer = comboDisplayDurationSeconds;
-                        _p1ComboPopTimer = 0.16f;
-                    }
-                    else
-                    {
-                        _p2ComboTimer = comboDisplayDurationSeconds;
-                        _p2ComboPopTimer = 0.16f;
-                    }
+                    ApplyComboWidgetVisuals(
+                        isP1: attackerIsP1,
+                        numberText: displayCount.ToString(),
+                        hitsLabelText: hitsWord,
+                        detailText: detail,
+                        legacySummary: legacy,
+                        accentColor: MenuUiFactory.UnDFSky,
+                        numberColor: hit.IsSpecial ? MenuUiFactory.UnDFSky : MenuUiFactory.TextActive,
+                        hitsColor: MenuUiFactory.UnDFSky,
+                        detailColor: MenuUiFactory.TextSubtitle,
+                        displayDuration: comboDisplayDurationSeconds,
+                        popDuration: 0.16f);
                 }
             }
+        }
+
+        private void ApplyComboWidgetVisuals(
+            bool isP1,
+            string numberText,
+            string hitsLabelText,
+            string detailText,
+            string legacySummary,
+            Color accentColor,
+            Color numberColor,
+            Color hitsColor,
+            Color detailColor,
+            float displayDuration,
+            float popDuration)
+        {
+            EnsureSuperAndComboWidgets();
+
+            GameObject container = isP1 ? p1ComboContainer : p2ComboContainer;
+            UnityEngine.UI.Image accentBar = isP1 ? p1ComboAccentBar : p2ComboAccentBar;
+            TextMeshProUGUI numTxt = isP1 ? p1ComboNumberText : p2ComboNumberText;
+            TextMeshProUGUI hitsTxt = isP1 ? p1ComboHitsLabel : p2ComboHitsLabel;
+            TextMeshProUGUI detTxt = isP1 ? p1ComboDetailText : p2ComboDetailText;
+            TextMeshProUGUI detShd = isP1 ? p1ComboDetailShadow : p2ComboDetailShadow;
+            TextMeshProUGUI legacyComboTxt = isP1 ? p1ComboText : p2ComboText;
+
+            if (container != null) container.SetActive(true);
+            if (accentBar != null) accentBar.color = accentColor;
+            if (numTxt != null)
+            {
+                numTxt.text = numberText;
+                numTxt.color = numberColor;
+            }
+            if (hitsTxt != null)
+            {
+                hitsTxt.text = hitsLabelText;
+                hitsTxt.color = hitsColor;
+                AdjustHitsLabelOffset(hitsTxt, isP1, numberText);
+            }
+            if (detTxt != null)
+            {
+                detTxt.text = detailText;
+                detTxt.color = detailColor;
+            }
+            if (detShd != null)
+            {
+                detShd.text = detailText;
+                detShd.color = new Color(0.015f, 0.022f, 0.035f, 0.94f);
+            }
+            if (legacyComboTxt != null)
+            {
+                legacyComboTxt.text = legacySummary;
+            }
+
+            if (isP1)
+            {
+                _p1ComboTimer = displayDuration;
+                _p1ComboPopTimer = popDuration;
+            }
+            else
+            {
+                _p2ComboTimer = displayDuration;
+                _p2ComboPopTimer = popDuration;
+            }
+        }
+
+        private static void AdjustHitsLabelOffset(TextMeshProUGUI hitsTxt, bool isLeft, string numberText)
+        {
+            if (hitsTxt == null) return;
+            int len = string.IsNullOrEmpty(numberText) ? 1 : numberText.Length;
+            float offset = len >= 3 ? 104f : (len == 2 ? 78f : 58f);
+            hitsTxt.rectTransform.offsetMin = new Vector2(isLeft ? offset : 0f, 2f);
+            hitsTxt.rectTransform.offsetMax = new Vector2(isLeft ? 0f : -offset, 0f);
+        }
+
+        private string GetComboHitsLabelText(bool isP1)
+        {
+            TextMeshProUGUI hitsTxt = isP1 ? p1ComboHitsLabel : p2ComboHitsLabel;
+            if (hitsTxt == null)
+            {
+                GameObject container = isP1 ? p1ComboContainer : p2ComboContainer;
+                if (container != null)
+                {
+                    Transform t = container.transform.Find("HitsLabel");
+                    if (t != null) hitsTxt = t.GetComponent<TextMeshProUGUI>();
+                }
+            }
+            return hitsTxt != null ? hitsTxt.text : string.Empty;
         }
 
         private void UpdateFighterBars(float dt)
@@ -1476,10 +1769,9 @@ namespace UnDFight
 
                 if (matchManager.Phase == MatchPhase.RoundIntro || matchManager.Phase == MatchPhase.MatchOver)
                 {
-                    _ultimateBannerActive = false;
-                    _ultimateBannerTitle = string.Empty;
-                    _ultimateBannerSubtitle = string.Empty;
-                    _ultimateFlashFallbackTimer = 0f;
+                    _letterboxTargetVisible = false;
+                    _p1UltimateComboActive = false;
+                    _p2UltimateComboActive = false;
                 }
             }
 
@@ -1490,14 +1782,8 @@ namespace UnDFight
         private void UpdateBannerUI()
         {
             bool suppressBanner = ShouldSuppressBanner();
-            bool useUltimateBanner = _ultimateBannerActive && !string.IsNullOrEmpty(_ultimateBannerTitle);
-
-            string titleToShow = useUltimateBanner
-                ? _ultimateBannerTitle
-                : (matchManager != null ? matchManager.BannerText : string.Empty);
-            string subtitleToShow = useUltimateBanner
-                ? _ultimateBannerSubtitle
-                : (matchManager != null ? matchManager.SubtitleText : string.Empty);
+            string titleToShow = matchManager != null ? matchManager.BannerText : string.Empty;
+            string subtitleToShow = matchManager != null ? matchManager.SubtitleText : string.Empty;
 
             bool hasBanner = !suppressBanner && !string.IsNullOrEmpty(titleToShow);
             if (bannerContainer != null && bannerContainer.activeSelf != hasBanner)
@@ -1556,8 +1842,10 @@ namespace UnDFight
         {
             UpdateSingleCallout(p1CalloutText, ref _p1CalloutTimer, dt, calloutDurationSeconds);
             UpdateSingleCallout(p2CalloutText, ref _p2CalloutTimer, dt, calloutDurationSeconds);
-            UpdateComboWidget(p1ComboContainer, p1ComboNumberText, p1ComboDetailText, p1ComboText, ref _p1ComboTimer, ref _p1ComboPopTimer, unscaledDt);
-            UpdateComboWidget(p2ComboContainer, p2ComboNumberText, p2ComboDetailText, p2ComboText, ref _p2ComboTimer, ref _p2ComboPopTimer, unscaledDt);
+            bool p1HoldCombo = _p1UltimateComboActive && simulation != null && (simulation.IsUltimateSequenceActive || simulation.SuperFlashTicksRemaining > 0);
+            bool p2HoldCombo = _p2UltimateComboActive && simulation != null && (simulation.IsUltimateSequenceActive || simulation.SuperFlashTicksRemaining > 0);
+            UpdateComboWidget(p1ComboContainer, p1ComboAccentBar, p1ComboNumberText, p1ComboHitsLabel, p1ComboDetailText, p1ComboDetailShadow, p1ComboText, ref _p1ComboTimer, ref _p1ComboPopTimer, unscaledDt, p1HoldCombo);
+            UpdateComboWidget(p2ComboContainer, p2ComboAccentBar, p2ComboNumberText, p2ComboHitsLabel, p2ComboDetailText, p2ComboDetailShadow, p2ComboText, ref _p2ComboTimer, ref _p2ComboPopTimer, unscaledDt, p2HoldCombo);
         }
 
         private static void UpdateSingleCallout(TextMeshProUGUI callout, ref float timer, float dt, float totalDuration)
@@ -1580,19 +1868,23 @@ namespace UnDFight
 
         private void UpdateComboWidget(
             GameObject container,
+            UnityEngine.UI.Image accentBar,
             TextMeshProUGUI numTxt,
+            TextMeshProUGUI hitsTxt,
             TextMeshProUGUI detTxt,
+            TextMeshProUGUI detShd,
             TextMeshProUGUI legacyTxt,
             ref float timer,
             ref float popTimer,
-            float unscaledDt)
+            float unscaledDt,
+            bool holdDuringUltimate)
         {
             if (popTimer > 0f)
             {
                 popTimer = Mathf.Max(0f, popTimer - unscaledDt);
                 if (numTxt != null)
                 {
-                    float t = popTimer / 0.16f;
+                    float t = Mathf.Clamp01(popTimer / 0.20f);
                     float scale = 1f + 0.28f * t;
                     numTxt.rectTransform.localScale = new Vector3(scale, scale, 1f);
                 }
@@ -1602,26 +1894,138 @@ namespace UnDFight
                 numTxt.rectTransform.localScale = Vector3.one;
             }
 
+            if (holdDuringUltimate)
+            {
+                return;
+            }
+
             if (timer > 0f)
             {
                 timer -= unscaledDt;
                 float fadeWindow = Mathf.Max(0.2f, comboDisplayDurationSeconds * 0.30f);
                 float alpha = Mathf.Clamp01(timer / fadeWindow);
 
+                if (accentBar != null)
+                {
+                    Color c = accentBar.color;
+                    accentBar.color = new Color(c.r, c.g, c.b, alpha);
+                }
                 if (numTxt != null)
                 {
                     Color c = numTxt.color;
                     numTxt.color = new Color(c.r, c.g, c.b, alpha);
+                }
+                if (hitsTxt != null)
+                {
+                    Color c = hitsTxt.color;
+                    hitsTxt.color = new Color(c.r, c.g, c.b, alpha);
                 }
                 if (detTxt != null)
                 {
                     Color c = detTxt.color;
                     detTxt.color = new Color(c.r, c.g, c.b, alpha);
                 }
+                if (detShd != null)
+                {
+                    Color c = detShd.color;
+                    detShd.color = new Color(c.r, c.g, c.b, 0.94f * alpha);
+                }
                 if (timer <= 0f)
                 {
                     if (container != null) container.SetActive(false);
                     if (legacyTxt != null) legacyTxt.text = string.Empty;
+                }
+            }
+        }
+
+        private void BuildUltimateLetterboxBars(Transform canvasRoot, Sprite solidSprite)
+        {
+            RectTransform topRt = MenuUiFactory.CreatePanel("UltimateLetterboxTop", canvasRoot, LetterboxMatteColor, solidSprite);
+            topRt.anchorMin = new Vector2(0f, 1f);
+            topRt.anchorMax = new Vector2(1f, 1f);
+            topRt.pivot = new Vector2(0.5f, 1f);
+            topRt.anchoredPosition = Vector2.zero;
+            topRt.sizeDelta = new Vector2(0f, 0f);
+            topRt.SetSiblingIndex(0);
+            topRt.gameObject.SetActive(false);
+            ultimateLetterboxTop = topRt;
+
+            RectTransform botRt = MenuUiFactory.CreatePanel("UltimateLetterboxBottom", canvasRoot, LetterboxMatteColor, solidSprite);
+            botRt.anchorMin = new Vector2(0f, 0f);
+            botRt.anchorMax = new Vector2(1f, 0f);
+            botRt.pivot = new Vector2(0.5f, 0f);
+            botRt.anchoredPosition = Vector2.zero;
+            botRt.sizeDelta = new Vector2(0f, 0f);
+            botRt.SetSiblingIndex(1);
+            botRt.gameObject.SetActive(false);
+            ultimateLetterboxBottom = botRt;
+        }
+
+        private void EnsureUltimateLetterbox()
+        {
+            if (ultimateLetterboxTop == null)
+            {
+                Transform t = transform.Find("UltimateLetterboxTop");
+                if (t != null) ultimateLetterboxTop = (RectTransform)t;
+            }
+            if (ultimateLetterboxBottom == null)
+            {
+                Transform b = transform.Find("UltimateLetterboxBottom");
+                if (b != null) ultimateLetterboxBottom = (RectTransform)b;
+            }
+            if (ultimateLetterboxTop == null || ultimateLetterboxBottom == null)
+            {
+                if (ultimateLetterboxTop != null)
+                {
+                    if (Application.isPlaying) Destroy(ultimateLetterboxTop.gameObject);
+                    else DestroyImmediate(ultimateLetterboxTop.gameObject);
+                }
+                if (ultimateLetterboxBottom != null)
+                {
+                    if (Application.isPlaying) Destroy(ultimateLetterboxBottom.gameObject);
+                    else DestroyImmediate(ultimateLetterboxBottom.gameObject);
+                }
+                BuildUltimateLetterboxBars(transform, GetHudSprite());
+            }
+        }
+
+        private void UpdateUltimateLetterbox(float unscaledDt)
+        {
+            if (ultimateLetterboxTop == null || ultimateLetterboxBottom == null)
+            {
+                return;
+            }
+
+            if (_letterboxTargetVisible)
+            {
+                _letterboxProgress = Mathf.MoveTowards(_letterboxProgress, 1f, unscaledDt / LetterboxEnterDuration);
+            }
+            else
+            {
+                _letterboxProgress = Mathf.MoveTowards(_letterboxProgress, 0f, unscaledDt / LetterboxExitDuration);
+            }
+
+            float smooth = Mathf.SmoothStep(0f, 1f, _letterboxProgress);
+            ApplyUltimateLetterboxHeight(LetterboxTargetHeight * smooth);
+        }
+
+        private void ApplyUltimateLetterboxHeight(float height)
+        {
+            bool visible = height > 0.25f;
+            if (ultimateLetterboxTop != null)
+            {
+                ultimateLetterboxTop.sizeDelta = new Vector2(0f, height);
+                if (ultimateLetterboxTop.gameObject.activeSelf != visible)
+                {
+                    ultimateLetterboxTop.gameObject.SetActive(visible);
+                }
+            }
+            if (ultimateLetterboxBottom != null)
+            {
+                ultimateLetterboxBottom.sizeDelta = new Vector2(0f, height);
+                if (ultimateLetterboxBottom.gameObject.activeSelf != visible)
+                {
+                    ultimateLetterboxBottom.gameObject.SetActive(visible);
                 }
             }
         }
@@ -1723,6 +2127,9 @@ namespace UnDFight
         /// </summary>
         public void EnsureSuperAndComboWidgets()
         {
+            RebindComboWidgetReferences(p1ComboContainer, ref p1ComboAccentBar, ref p1ComboNumberText, ref p1ComboHitsLabel, ref p1ComboDetailText, ref p1ComboDetailShadow);
+            RebindComboWidgetReferences(p2ComboContainer, ref p2ComboAccentBar, ref p2ComboNumberText, ref p2ComboHitsLabel, ref p2ComboDetailText, ref p2ComboDetailShadow);
+
             if (p1EnergyMeterRoot == null)
             {
                 Transform existingP1 = transform.Find("P1_EnergyMeter");
@@ -1747,6 +2154,43 @@ namespace UnDFight
             if (_p2Medallions.Count == 0 || p2SuperFill == null || p2SuperText == null || p2SuperTextShadow == null || _p2MeterBorder == null)
             {
                 RebindMeterReferences(p2EnergyMeterRoot, isLeft: false, ref p2SuperFill, ref p2SuperText, ref p2SuperTextShadow, ref _p2MeterBorder, _p2Medallions);
+            }
+        }
+
+        private static void RebindComboWidgetReferences(
+            GameObject container,
+            ref UnityEngine.UI.Image accentBar,
+            ref TextMeshProUGUI numTxt,
+            ref TextMeshProUGUI hitsTxt,
+            ref TextMeshProUGUI detTxt,
+            ref TextMeshProUGUI detShd)
+        {
+            if (container == null) return;
+            Transform root = container.transform;
+            if (accentBar == null)
+            {
+                Transform bar = root.Find("ComboAccentBar");
+                if (bar != null) accentBar = bar.GetComponent<UnityEngine.UI.Image>();
+            }
+            if (numTxt == null)
+            {
+                Transform num = root.Find("ComboNumber");
+                if (num != null) numTxt = num.GetComponent<TextMeshProUGUI>();
+            }
+            if (hitsTxt == null)
+            {
+                Transform hits = root.Find("HitsLabel");
+                if (hits != null) hitsTxt = hits.GetComponent<TextMeshProUGUI>();
+            }
+            if (detTxt == null)
+            {
+                Transform det = root.Find("ComboDetail");
+                if (det != null) detTxt = det.GetComponent<TextMeshProUGUI>();
+            }
+            if (detShd == null)
+            {
+                Transform shd = root.Find("ComboDetail_Shadow");
+                if (shd != null) detShd = shd.GetComponent<TextMeshProUGUI>();
             }
         }
 

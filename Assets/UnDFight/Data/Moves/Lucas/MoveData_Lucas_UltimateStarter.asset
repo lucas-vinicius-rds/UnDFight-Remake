@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnDFight.Runtime::UnDFight.MoveData
   moveName: COLAPSO DO ASFALTO
   attackType: 13
-  startupTicks: 13
-  activeTicks: 5
+  startupTicks: 12
+  activeTicks: 6
   recoveryTicks: 26
   damage: 0
   chipDamage: 25
@@ -28,14 +28,14 @@ MonoBehaviour:
   causesKnockdown: 0
   isThrow: 0
   airOnly: 0
-  hitboxCenterOffset: {x: 0.88, y: 1.16}
-  hitboxSize: {x: 1.16, y: 0.72}
-  lungeSpeed: 4.2
+  hitboxCenterOffset: {x: 0.88, y: 1.12}
+  hitboxSize: {x: 1.28, y: 0.72}
+  lungeSpeed: 6.4
   specialMechanic: 0
   superCost: 150
   isExMove: 0
-  armorStartTick: 2
-  armorEndTick: 12
+  armorStartTick: 1
+  armorEndTick: 18
   antiAirInvulnerable: 0
   antiAirStartTick: 0
   antiAirEndTick: 0
@@ -47,4 +47,4 @@ MonoBehaviour:
   projectileLifetimeTicks: 45
   projectileSpawnOffset: {x: 0.7, y: 1.15}
   projectileHitboxSize: {x: 0.55, y: 0.45}
-  superFreezeTicks: 22
+  superFreezeTicks: 20

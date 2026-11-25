@@ -105,6 +105,9 @@ namespace UnDFight
         private int _stageInteractCooldownTicks;
         private Rigidbody _hurtboxRigidbody;
         private FighterDebrisPusher _debrisPusher;
+        private int _choreoClipImpactTicks;
+        private int _choreoClipTotalTicks;
+        private bool _choreoAnimatorSynced;
 
         public FightSimulation Simulation => _simulation;
         public CapsuleCollider HurtboxCollider => hurtboxCollider != null ? hurtboxCollider : (hurtboxCollider = ResolveHurtboxCollider());
@@ -358,6 +361,11 @@ namespace UnDFight
             _jumpProgress = 0f;
             _pendingThrowProp = null;
             _stageInteractCooldownTicks = 0;
+            _choreoAnimatorSynced = false;
+            if (fighterAnimator != null)
+            {
+                fighterAnimator.speed = 1f;
+            }
             EnsureKinematicHurtboxRigidbody();
             EnsureDebrisPusher();
             SetupAnimatorForFixedTick();
@@ -400,6 +408,7 @@ namespace UnDFight
             _jumpProgress = 0f;
             _pendingThrowProp = null;
             _stageInteractCooldownTicks = 0;
+            _choreoAnimatorSynced = false;
             _inputHandler?.ClearBufferedInputs();
 
             transform.position = new Vector3(_currSimPos.x, _currSimPos.y, 0f);
@@ -409,6 +418,7 @@ namespace UnDFight
 
             if (fighterAnimator != null && fighterAnimator.runtimeAnimatorController != null)
             {
+                fighterAnimator.speed = 1f;
                 fighterAnimator.Play(IdleStateHash, 0, 0f);
             }
             StepAnimatorTick(0f);
@@ -935,6 +945,11 @@ namespace UnDFight
             _hasUsedAirAttackThisJump = false;
             _jumpElapsedSeconds = 0f;
             _jumpProgress = 0f;
+            _choreoAnimatorSynced = false;
+            if (fighterAnimator != null)
+            {
+                fighterAnimator.speed = 1f;
+            }
             SetFacing(facingSign, immediate: true);
 
             if (resetComboCounters)
@@ -966,13 +981,13 @@ namespace UnDFight
         {
             _currSimPos = simPosition;
             _prevSimPos = simPosition;
-            _isGrounded = true;
+            _isGrounded = simPosition.y <= (_simulation != null ? _simulation.GroundY : 0f) + 0.001f;
             SetFacing(facingSign, immediate: true);
             transform.position = new Vector3(_currSimPos.x, _currSimPos.y, 0f);
             _debrisPusher?.SyncFromFighter(useMovePosition: false);
         }
 
-        public void PlayChoreographedAttackAnim(AttackType animationAttack, int durationTicks)
+        public void PlayChoreographedAttackAnim(AttackType animationAttack, int durationTicks, int impactTick = 0)
         {
             _simVelocity = Vector2.zero;
             _knockbackDecelPerSec = 0f;
@@ -986,6 +1001,17 @@ namespace UnDFight
             _currentAttack = animationAttack;
             _currentMoveData = null;
             _stateTotalTicks = Mathf.Max(1, durationTicks);
+
+            MoveData sourceMove = fighterData != null ? fighterData.GetMoveData(animationAttack) : null;
+            int fallbackTotal = GetFallbackAttackTotalTicks(animationAttack);
+            _choreoClipImpactTicks = sourceMove != null ? Mathf.Max(1, sourceMove.FirstActiveTick) : Mathf.Max(1, fallbackTotal / 2);
+            _choreoClipTotalTicks = sourceMove != null ? Mathf.Max(_choreoClipImpactTicks + 1, sourceMove.TotalTicks) : Mathf.Max(_choreoClipImpactTicks + 1, fallbackTotal);
+            _choreoAnimatorSynced = true;
+
+            if (fighterAnimator != null)
+            {
+                fighterAnimator.speed = 1f;
+            }
             EnterState(FighterState.Attack, triggerAttack: true, forceResetTicks: true);
         }
 
@@ -999,7 +1025,8 @@ namespace UnDFight
             out HitOutcomeType outcome,
             out int comboCount,
             out int comboDamage,
-            float damageScaleOverride = -1f)
+            float damageScaleOverride = -1f,
+            float launchVelocityY = 0f)
         {
             _receivedComboHits++;
             float minFloor = Mathf.Clamp(minimumScale, 0.1f, 1.0f);
@@ -1036,7 +1063,7 @@ namespace UnDFight
                 float kbMult = fighterData != null ? fighterData.KnockbackMultiplier : 1f;
                 float hitKbSpeed = Mathf.Max(0f, finisherKnockback) * BaseKnockbackVelocityScale * kbMult;
                 _simVelocity.x = pushDir * hitKbSpeed;
-                _simVelocity.y = 0f;
+                _simVelocity.y = _isGrounded ? 0f : Mathf.Min(_simVelocity.y, -4.5f);
                 _stateTotalTicks = KnockDownDurationTicks;
                 _knockbackDecelPerSec = Mathf.Abs(hitKbSpeed) / (KnockDownDurationTicks * FightSimulation.TickDeltaTime);
                 EnterState(FighterState.KnockDown, forceResetTicks: true);
@@ -1044,9 +1071,17 @@ namespace UnDFight
             }
             else
             {
-                _simVelocity = Vector2.zero;
                 _knockbackDecelPerSec = 0f;
                 _stateTotalTicks = 60;
+                if (launchVelocityY > 0.01f)
+                {
+                    _simVelocity = new Vector2(0f, launchVelocityY);
+                    _isGrounded = false;
+                }
+                else
+                {
+                    _simVelocity = Vector2.zero;
+                }
                 EnterState(FighterState.Hit, forceResetTicks: true);
                 if (fighterAnimator != null && fighterAnimator.runtimeAnimatorController != null)
                 {
@@ -1056,10 +1091,64 @@ namespace UnDFight
             }
         }
 
+        public void StepChoreographedAirTick(float dt, float gravityScale = 1f)
+        {
+            if (_isGrounded && _simVelocity.y <= 0f)
+            {
+                return;
+            }
+
+            float groundY = _simulation != null ? _simulation.GroundY : 0f;
+            float minX = _simulation != null ? _simulation.StageMinX : -8f;
+            float maxX = _simulation != null ? _simulation.StageMaxX : 8f;
+            float gravity = (fighterData != null ? fighterData.EffectiveGravity : 28f) * Mathf.Clamp(gravityScale, 0.25f, 1.5f);
+
+            _simVelocity.y -= gravity * dt;
+            _currSimPos += _simVelocity * dt;
+            _currSimPos.x = Mathf.Clamp(_currSimPos.x, minX, maxX);
+
+            if (_currSimPos.y <= groundY)
+            {
+                _currSimPos.y = groundY;
+                _simVelocity.y = 0f;
+                _isGrounded = true;
+            }
+        }
+
         public void StepChoreographedKnockbackTick(float dt)
         {
             ApplyHorizontalDecel(dt);
             ApplyGravityAndIntegrate(dt);
+        }
+
+        public void StepChoreographedAnimator(float dt, int currentStepTick, int impactTick, int durationTicks, bool isSlowMoFinisher)
+        {
+            if (fighterAnimator != null && _choreoAnimatorSynced)
+            {
+                int safeImpact = Mathf.Max(1, impactTick);
+                int safeDuration = Mathf.Max(safeImpact, durationTicks);
+                float targetSpeed;
+                if (currentStepTick <= safeImpact)
+                {
+                    targetSpeed = Mathf.Clamp(_choreoClipImpactTicks / (float)safeImpact, 0.35f, 2.5f);
+                    if (isSlowMoFinisher)
+                    {
+                        targetSpeed *= 0.42f;
+                    }
+                }
+                else
+                {
+                    float remainingClip = Mathf.Max(1f, _choreoClipTotalTicks - _choreoClipImpactTicks);
+                    float remainingStep = Mathf.Max(1f, safeDuration - safeImpact);
+                    targetSpeed = isSlowMoFinisher
+                        ? 0.38f
+                        : Mathf.Clamp(remainingClip / remainingStep, 0.55f, 1.6f);
+                }
+
+                fighterAnimator.speed = targetSpeed;
+            }
+
+            StepAnimatorTick(dt);
         }
 
         public void StepChoreographedVisualTick(float dt)
@@ -1070,11 +1159,24 @@ namespace UnDFight
             _debrisPusher?.SyncFromFighter(useMovePosition: false);
         }
 
+        public void StepChoreographedVisualTick(float dt, int currentStepTick, int impactTick, int durationTicks, bool isSlowMoFinisher)
+        {
+            transform.position = new Vector3(_currSimPos.x, _currSimPos.y, 0f);
+            UpdateHurtboxDimensions();
+            StepChoreographedAnimator(dt, currentStepTick, impactTick, durationTicks, isSlowMoFinisher);
+            _debrisPusher?.SyncFromFighter(useMovePosition: false);
+        }
+
         public void FinishChoreographedAttackerToIdle()
         {
             _simVelocity = Vector2.zero;
             _knockbackDecelPerSec = 0f;
             _stateTotalTicks = 0;
+            _choreoAnimatorSynced = false;
+            if (fighterAnimator != null)
+            {
+                fighterAnimator.speed = 1f;
+            }
             EnterState(FighterState.Idle, forceResetTicks: true);
             UpdateHurtboxDimensions();
             StepAnimatorTick(0f);
@@ -1082,6 +1184,19 @@ namespace UnDFight
 
         public void EnsureChoreographedDefenderKnockDown()
         {
+            float groundY = _simulation != null ? _simulation.GroundY : 0f;
+            if (_currSimPos.y > groundY || !_isGrounded)
+            {
+                _currSimPos.y = groundY;
+                _simVelocity.y = 0f;
+                _isGrounded = true;
+                transform.position = new Vector3(_currSimPos.x, _currSimPos.y, 0f);
+            }
+            _choreoAnimatorSynced = false;
+            if (fighterAnimator != null)
+            {
+                fighterAnimator.speed = 1f;
+            }
             if (_state != FighterState.KnockDown)
             {
                 _stateTotalTicks = KnockDownDurationTicks;

@@ -51,62 +51,70 @@ MonoBehaviour:
   ultimateStarter: {fileID: 11400000, guid: 51bb067f5e32b9c4087af5c20e73b78d, type: 2}
   ultimateMove:
     ultimateName: ATROPELO DA RUA
-    flashFreezeTicks: 22
+    flashFreezeTicks: 20
     minimumComboDamageScale: 0.7
-    finisherKnockback: 5.4
+    finisherKnockback: 5.8
     steps:
     - animationAttack: 1
-      durationTicks: 16
-      impactTick: 8
+      durationTicks: 20
+      impactTick: 10
       damage: 55
       hitstopTicks: 7
-      attackerAdvanceX: 0.22
-      defenderPushX: 0.12
-      cameraDistance: 3.9
-      cameraSideOffset: 0.35
+      attackerAdvanceX: 0.24
+      defenderPushX: 0.14
+      defenderLaunchVelocityY: 0
+      cameraDistance: 3.55
+      cameraSideOffset: 0.3
       cameraHeightBias: 0
+      cameraYawDegrees: 11
       triggerStageShockwave: 0
       shockwaveRadius: 0
       shockwaveImpulse: 0
       isFinisher: 0
     - animationAttack: 2
-      durationTicks: 18
-      impactTick: 9
+      durationTicks: 20
+      impactTick: 10
       damage: 70
       hitstopTicks: 8
-      attackerAdvanceX: 0.22
-      defenderPushX: 0.14
-      cameraDistance: 3.6
-      cameraSideOffset: -0.35
-      cameraHeightBias: 0.06
+      attackerAdvanceX: 0.28
+      defenderPushX: 0.16
+      defenderLaunchVelocityY: 0
+      cameraDistance: 3.25
+      cameraSideOffset: -0.32
+      cameraHeightBias: 0.04
+      cameraYawDegrees: -11
       triggerStageShockwave: 0
       shockwaveRadius: 0
       shockwaveImpulse: 0
       isFinisher: 0
     - animationAttack: 12
-      durationTicks: 18
-      impactTick: 9
+      durationTicks: 22
+      impactTick: 11
       damage: 85
-      hitstopTicks: 9
-      attackerAdvanceX: 0.24
-      defenderPushX: 0.16
-      cameraDistance: 3.4
-      cameraSideOffset: 0.25
+      hitstopTicks: 10
+      attackerAdvanceX: 0.3
+      defenderPushX: 0.12
+      defenderLaunchVelocityY: 5.4
+      cameraDistance: 3.05
+      cameraSideOffset: 0.26
       cameraHeightBias: 0.1
-      triggerStageShockwave: 0
-      shockwaveRadius: 0
-      shockwaveImpulse: 0
+      cameraYawDegrees: 13
+      triggerStageShockwave: 1
+      shockwaveRadius: 3.8
+      shockwaveImpulse: 4.8
       isFinisher: 0
     - animationAttack: 5
-      durationTicks: 28
-      impactTick: 13
+      durationTicks: 34
+      impactTick: 16
       damage: 125
-      hitstopTicks: 14
-      attackerAdvanceX: 0.28
+      hitstopTicks: 16
+      attackerAdvanceX: 0.36
       defenderPushX: 0
-      cameraDistance: 3.2
+      defenderLaunchVelocityY: 0
+      cameraDistance: 2.8
       cameraSideOffset: 0
       cameraHeightBias: 0.04
+      cameraYawDegrees: -10
       triggerStageShockwave: 1
       shockwaveRadius: 5.8
       shockwaveImpulse: 8.2

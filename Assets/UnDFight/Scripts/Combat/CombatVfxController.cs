@@ -22,8 +22,13 @@ namespace UnDFight
             public Color RayBaseColor;
             public float Elapsed;
             public float Duration;
+            public float InitialCoreScale;
             public float MaxCoreScale;
             public float RaySpeed;
+            public float BaseRayLength;
+            public float BaseRayThickness;
+            public bool FastCoreFade;
+            public bool StretchRaysOverTime;
         }
 
         private sealed class ActiveShockwaveRing
@@ -231,26 +236,30 @@ namespace UnDFight
                 ? new Color(0.980f, 0.800f, 0.082f, 0.96f)
                 : new Color(0.545f, 0.788f, 0.933f, 0.96f); // #8BC9EE UnDF Sky
 
-            float duration = Mathf.Max(0.36f, freezeTicks * FightSimulation.TickDeltaTime * 1.15f);
+            float duration = Mathf.Max(0.34f, freezeTicks * FightSimulation.TickDeltaTime * 1.10f);
             SpawnCustomSparkBurst(
                 "VFX_UltimateFlash",
                 center,
                 coreColor,
                 rayColor,
                 duration: duration,
-                initialScale: 0.76f,
-                maxCoreScale: 1.80f,
+                initialScale: 0.22f,
+                maxCoreScale: 0.65f,
                 rayCount: 28,
-                raySpeed: 6.8f);
+                raySpeed: 9.2f,
+                rayLength: 0.92f,
+                rayThickness: 0.032f,
+                fastCoreFade: true,
+                stretchRaysOverTime: true);
 
             SpawnShockwaveRing(
                 "VFX_UltimateFlashRing",
                 center,
                 ringColor,
-                startRadius: 0.25f,
-                endRadius: 2.35f,
-                startWidth: 0.11f,
-                duration: 0.38f);
+                startRadius: 0.22f,
+                endRadius: 2.45f,
+                startWidth: 0.085f,
+                duration: 0.36f);
         }
 
         private void HandleUltimateSequenceStepImpact(
@@ -284,29 +293,33 @@ namespace UnDFight
                     contactPoint,
                     coreColor,
                     rayColor,
-                    duration: 0.48f,
-                    initialScale: 0.70f,
-                    maxCoreScale: 1.75f,
-                    rayCount: 32,
-                    raySpeed: 7.4f);
+                    duration: 0.46f,
+                    initialScale: 0.22f,
+                    maxCoreScale: 0.65f,
+                    rayCount: 34,
+                    raySpeed: 10.4f,
+                    rayLength: 1.15f,
+                    rayThickness: 0.032f,
+                    fastCoreFade: true,
+                    stretchRaysOverTime: true);
 
                 SpawnShockwaveRing(
                     "VFX_UltimateFinisherRingOuter",
                     contactPoint,
                     ringPrimary,
-                    startRadius: 0.28f,
-                    endRadius: 3.40f,
-                    startWidth: 0.13f,
-                    duration: 0.44f);
+                    startRadius: 0.24f,
+                    endRadius: 3.45f,
+                    startWidth: 0.10f,
+                    duration: 0.42f);
 
                 SpawnShockwaveRing(
                     "VFX_UltimateFinisherRingInner",
                     contactPoint,
                     ringSecondary,
-                    startRadius: 0.18f,
+                    startRadius: 0.16f,
                     endRadius: 2.35f,
-                    startWidth: 0.09f,
-                    duration: 0.36f);
+                    startWidth: 0.068f,
+                    duration: 0.34f);
                 return;
             }
 
@@ -316,22 +329,26 @@ namespace UnDFight
                 contactPoint,
                 coreColor,
                 clampedStep == 2 ? ringPrimary : rayColor,
-                duration: 0.28f + clampedStep * 0.04f,
-                initialScale: 0.42f + clampedStep * 0.08f,
-                maxCoreScale: 0.85f + clampedStep * 0.18f,
-                rayCount: 14 + clampedStep * 4,
-                raySpeed: 4.6f + clampedStep * 0.65f);
+                duration: 0.26f + clampedStep * 0.04f,
+                initialScale: 0.18f + clampedStep * 0.02f,
+                maxCoreScale: 0.48f + clampedStep * 0.07f,
+                rayCount: 16 + clampedStep * 4,
+                raySpeed: 6.4f + clampedStep * 1.1f,
+                rayLength: 0.72f + clampedStep * 0.14f,
+                rayThickness: 0.028f,
+                fastCoreFade: true,
+                stretchRaysOverTime: true);
 
-            if (clampedStep >= 2)
+            if (clampedStep >= 1)
             {
                 SpawnShockwaveRing(
                     "VFX_UltimateHitRing",
                     contactPoint,
-                    ringPrimary,
-                    startRadius: 0.20f,
-                    endRadius: 1.85f,
-                    startWidth: 0.08f,
-                    duration: 0.28f);
+                    clampedStep == 2 ? ringPrimary : ringSecondary,
+                    startRadius: 0.18f,
+                    endRadius: clampedStep == 2 ? 2.15f : 1.45f,
+                    startWidth: clampedStep == 2 ? 0.075f : 0.055f,
+                    duration: clampedStep == 2 ? 0.30f : 0.22f);
             }
         }
 
@@ -419,7 +436,11 @@ namespace UnDFight
             float initialScale,
             float maxCoreScale,
             int rayCount,
-            float raySpeed)
+            float raySpeed,
+            float rayLength = 0.44f,
+            float rayThickness = 0.065f,
+            bool fastCoreFade = false,
+            bool stretchRaysOverTime = false)
         {
             var root = new GameObject(objectName);
             root.transform.SetParent(transform, false);
@@ -447,8 +468,13 @@ namespace UnDFight
                 RayBaseColor = rayColor,
                 Elapsed = 0f,
                 Duration = duration,
+                InitialCoreScale = initialScale,
                 MaxCoreScale = maxCoreScale,
-                RaySpeed = raySpeed
+                RaySpeed = raySpeed,
+                BaseRayLength = rayLength,
+                BaseRayThickness = rayThickness,
+                FastCoreFade = fastCoreFade,
+                StretchRaysOverTime = stretchRaysOverTime
             };
 
             for (int i = 0; i < rayCount; i++)
@@ -458,9 +484,10 @@ namespace UnDFight
 
                 GameObject rayObj = new GameObject($"Ray_{i}");
                 rayObj.transform.SetParent(root.transform, false);
-                rayObj.transform.localPosition = dir * 0.22f;
+                rayObj.transform.localPosition = dir * (fastCoreFade ? 0.16f : 0.22f);
                 rayObj.transform.localRotation = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg);
-                rayObj.transform.localScale = new Vector3(0.44f, 0.065f, 0.065f);
+                float lengthJitter = stretchRaysOverTime ? (0.80f + (i % 3) * 0.22f) : 1.0f;
+                rayObj.transform.localScale = new Vector3(rayLength * lengthJitter, rayThickness, rayThickness);
 
                 rayObj.AddComponent<MeshFilter>().sharedMesh = _cubeMesh;
                 var rr = rayObj.AddComponent<MeshRenderer>();
@@ -528,8 +555,13 @@ namespace UnDFight
                 RayBaseColor = rayColor,
                 Elapsed = 0f,
                 Duration = isThrowTech ? 0.32f : (isSpecial && !isBlock ? 0.42f : (isKnockDown ? 0.34f : 0.26f)),
+                InitialCoreScale = 0.18f,
                 MaxCoreScale = isThrowTech ? 0.88f : (isBlock ? 0.68f : (isSpecial ? 1.08f : (isKnockDown ? 0.72f : 0.48f))),
-                RaySpeed = isThrowTech ? 4.2f : (isBlock ? 2.4f : (isSpecial ? 4.8f : (isKnockDown ? 3.8f : 3.0f)))
+                RaySpeed = isThrowTech ? 4.2f : (isBlock ? 2.4f : (isSpecial ? 4.8f : (isKnockDown ? 3.8f : 3.0f))),
+                BaseRayLength = isBlock ? 0.24f : 0.42f,
+                BaseRayThickness = isBlock ? 0.08f : 0.065f,
+                FastCoreFade = false,
+                StretchRaysOverTime = false
             };
 
             int rayCount = isThrowTech ? 14 : (isBlock ? 10 : (isSpecial ? 16 : (isKnockDown ? 12 : 9)));
@@ -569,10 +601,16 @@ namespace UnDFight
 
                 if (burst.Core != null)
                 {
-                    float scale = Mathf.Lerp(0.18f, burst.MaxCoreScale, t);
+                    float startScale = burst.InitialCoreScale > 0f ? burst.InitialCoreScale : 0.18f;
+                    float coreT = burst.FastCoreFade ? Mathf.Clamp01(t * 2.0f) : t;
+                    float scale = Mathf.Lerp(startScale, burst.MaxCoreScale, coreT);
                     if (burst.Root.name.Contains("Block"))
                     {
                         burst.Core.localScale = new Vector3(scale * 0.4f, scale * 1.55f, scale * 0.35f);
+                    }
+                    else if (burst.FastCoreFade)
+                    {
+                        burst.Core.localScale = Vector3.one * scale * Mathf.Max(0.15f, 1f - coreT * 0.55f);
                     }
                     else
                     {
@@ -580,18 +618,25 @@ namespace UnDFight
                     }
                 }
 
-                float alpha = 1f - t * t;
-                SetMaterialColor(burst.CoreMat, new Color(burst.BaseColor.r, burst.BaseColor.g, burst.BaseColor.b, burst.BaseColor.a * alpha));
-                SetMaterialColor(burst.RayMat, new Color(burst.RayBaseColor.r, burst.RayBaseColor.g, burst.RayBaseColor.b, burst.RayBaseColor.a * alpha));
+                float rayAlpha = 1f - t * t;
+                float coreAlpha = burst.FastCoreFade ? Mathf.Clamp01(1f - t * 2.1f) : rayAlpha;
+                SetMaterialColor(burst.CoreMat, new Color(burst.BaseColor.r, burst.BaseColor.g, burst.BaseColor.b, burst.BaseColor.a * coreAlpha));
+                SetMaterialColor(burst.RayMat, new Color(burst.RayBaseColor.r, burst.RayBaseColor.g, burst.RayBaseColor.b, burst.RayBaseColor.a * rayAlpha));
 
+                float baseThickness = burst.BaseRayThickness > 0f ? burst.BaseRayThickness : 0.065f;
                 for (int r = 0; r < burst.Rays.Count; r++)
                 {
                     Transform ray = burst.Rays[r];
                     if (ray == null) continue;
-                    ray.localPosition = burst.RayDirs[r] * (0.22f + burst.RaySpeed * burst.Elapsed);
-                    float rayShrink = Mathf.Lerp(1f, 0.25f, t);
+                    float originDist = burst.FastCoreFade ? 0.16f : 0.22f;
+                    ray.localPosition = burst.RayDirs[r] * (originDist + burst.RaySpeed * burst.Elapsed);
+                    float rayShrink = Mathf.Lerp(1f, burst.StretchRaysOverTime ? 0.14f : 0.25f, t);
+                    float thickness = Mathf.Max(0.008f, baseThickness * rayShrink);
                     Vector3 s = ray.localScale;
-                    ray.localScale = new Vector3(s.x, Mathf.Max(0.015f, 0.065f * rayShrink), s.z);
+                    float targetLen = burst.StretchRaysOverTime
+                        ? Mathf.Max(0.25f, burst.BaseRayLength * (0.85f + (r % 3) * 0.22f) * Mathf.Lerp(1.0f, 1.55f, t) * (1f - t * 0.35f))
+                        : s.x;
+                    ray.localScale = new Vector3(targetLen, thickness, thickness);
                 }
 
                 if (burst.Elapsed >= burst.Duration)

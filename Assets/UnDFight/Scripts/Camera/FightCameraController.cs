@@ -49,6 +49,14 @@ namespace UnDFight
         private float _ultimateHeightBias;
         private float _ultimateRemaining;
 
+        private float _basePitch;
+        private float _baseYaw;
+        private bool _hasCachedBaseRotation;
+        private float _currentUltimateYawOffset;
+        private float _currentUltimatePitchOffset;
+        private float _targetUltimateYawOffset;
+        private float _targetUltimatePitchOffset;
+
         public float CurrentShakeOffsetMagnitude { get; private set; }
         public float CurrentDistance => _currentDistance;
         public float MinDistance => minDistance;
@@ -58,14 +66,17 @@ namespace UnDFight
         public float StageMaxX => stageMaxX;
         public bool IsSuperCameraActive => _superFocusRemaining > 0f && _superFocusTarget != null;
         public bool IsUltimateCameraActive => _ultimateCameraActive && _ultimateRemaining > 0f;
+        public float CurrentUltimateYawOffset => _currentUltimateYawOffset;
+        public float CurrentUltimatePitchOffset => _currentUltimatePitchOffset;
 
-        public void TriggerUltimateIntroFocus(Transform caster, float durationSeconds)
+        public void TriggerUltimateIntroFocus(Transform caster, float durationSeconds, int casterFacingSign = 1)
         {
             if (caster == null || durationSeconds <= 0f)
             {
                 return;
             }
 
+            CacheBaseCameraRotationIfNeeded();
             _superFocusTarget = null;
             _superFocusRemaining = 0f;
 
@@ -74,9 +85,11 @@ namespace UnDFight
             _ultimateCaster = caster;
             _ultimateAttacker = caster;
             _ultimateDefender = null;
-            _ultimateTargetDistance = Mathf.Clamp(3.5f, 3.1f, minDistance);
+            _ultimateTargetDistance = Mathf.Clamp(2.85f, 2.65f, minDistance);
             _ultimateSideOffsetX = 0f;
             _ultimateHeightBias = 0.04f;
+            _targetUltimateYawOffset = (casterFacingSign >= 0 ? 1f : -1f) * 14f;
+            _targetUltimatePitchOffset = 2.5f;
             _ultimateRemaining = Mathf.Max(0.05f, durationSeconds);
         }
 
@@ -86,13 +99,16 @@ namespace UnDFight
             float distance,
             float sideOffsetX,
             float heightBias,
-            float durationSeconds)
+            float durationSeconds,
+            float yawDegrees = 0f,
+            float pitchDegrees = 2.5f)
         {
             if (attacker == null || defender == null || durationSeconds <= 0f)
             {
                 return;
             }
 
+            CacheBaseCameraRotationIfNeeded();
             _superFocusTarget = null;
             _superFocusRemaining = 0f;
 
@@ -101,9 +117,11 @@ namespace UnDFight
             _ultimateCaster = null;
             _ultimateAttacker = attacker;
             _ultimateDefender = defender;
-            _ultimateTargetDistance = Mathf.Clamp(distance, 3.1f, minDistance);
+            _ultimateTargetDistance = Mathf.Clamp(distance, 2.65f, minDistance);
             _ultimateSideOffsetX = sideOffsetX;
-            _ultimateHeightBias = Mathf.Clamp(heightBias, -0.10f, 0.35f);
+            _ultimateHeightBias = Mathf.Clamp(heightBias, -0.05f, 0.35f);
+            _targetUltimateYawOffset = Mathf.Clamp(yawDegrees, -18f, 18f);
+            _targetUltimatePitchOffset = Mathf.Clamp(pitchDegrees, -2f, 6f);
             _ultimateRemaining = Mathf.Max(0.05f, durationSeconds);
         }
 
@@ -117,6 +135,16 @@ namespace UnDFight
             _ultimateSideOffsetX = 0f;
             _ultimateHeightBias = 0f;
             _ultimateRemaining = 0f;
+            _targetUltimateYawOffset = 0f;
+            _targetUltimatePitchOffset = 0f;
+        }
+
+        public void ResetUltimateCameraRotationImmediate()
+        {
+            EndUltimateCamera();
+            _currentUltimateYawOffset = 0f;
+            _currentUltimatePitchOffset = 0f;
+            ApplyCameraAngles();
         }
 
         public void TriggerSuperCameraFocus(Transform target, float durationSeconds)
@@ -154,6 +182,9 @@ namespace UnDFight
             cinemachineCamera = vcam;
             positionComposer = composer;
             _currentDistance = minDistance;
+            _hasCachedBaseRotation = false;
+            CacheBaseCameraRotationIfNeeded();
+            ResetUltimateCameraRotationImmediate();
         }
 
         public void ConfigureTargets(Transform p1, Transform p2, Transform midpoint)
@@ -162,6 +193,7 @@ namespace UnDFight
             fighter2Transform = p2;
             focusMidpoint = midpoint;
             _currentDistance = minDistance;
+            ResetUltimateCameraRotationImmediate();
         }
 
         public void SetTargets(Transform p1, Transform p2)
@@ -177,6 +209,42 @@ namespace UnDFight
             {
                 positionComposer = cinemachineCamera.GetComponent<CinemachinePositionComposer>();
             }
+            CacheBaseCameraRotationIfNeeded();
+        }
+
+        private void CacheBaseCameraRotationIfNeeded()
+        {
+            if (_hasCachedBaseRotation || cinemachineCamera == null)
+            {
+                return;
+            }
+
+            Vector3 euler = cinemachineCamera.transform.localEulerAngles;
+            _basePitch = NormalizeSignedAngle(euler.x);
+            _baseYaw = NormalizeSignedAngle(euler.y);
+            _hasCachedBaseRotation = true;
+        }
+
+        private static float NormalizeSignedAngle(float angle)
+        {
+            angle %= 360f;
+            if (angle > 180f) angle -= 360f;
+            if (angle < -180f) angle += 360f;
+            return angle;
+        }
+
+        private void ApplyCameraAngles()
+        {
+            if (cinemachineCamera == null)
+            {
+                return;
+            }
+
+            CacheBaseCameraRotationIfNeeded();
+            cinemachineCamera.transform.localRotation = Quaternion.Euler(
+                _basePitch + _currentUltimatePitchOffset,
+                _baseYaw + _currentUltimateYawOffset,
+                0f);
         }
 
         public void StepTick(float dt)
@@ -204,7 +272,7 @@ namespace UnDFight
                 {
                     desiredDistance = _ultimateTargetDistance;
                     targetMidX = Mathf.Clamp(_ultimateCaster.position.x, minSafeX, maxSafeX);
-                    targetMidY = Mathf.Max(0f, _ultimateCaster.position.y) + heightOffset * 0.96f + Mathf.Max(-0.10f, _ultimateHeightBias);
+                    targetMidY = Mathf.Max(0f, _ultimateCaster.position.y) + heightOffset * 0.96f + Mathf.Max(-0.05f, _ultimateHeightBias);
                     smoothRate = zoomSmoothSpeed * 3.0f;
                 }
                 else if (_ultimateAttacker != null && _ultimateDefender != null)
@@ -213,7 +281,7 @@ namespace UnDFight
                     float midX = (_ultimateAttacker.position.x + _ultimateDefender.position.x) * 0.5f + _ultimateSideOffsetX;
                     float midY = Mathf.Max(0f, (_ultimateAttacker.position.y + _ultimateDefender.position.y) * 0.5f);
                     targetMidX = Mathf.Clamp(midX, minSafeX, maxSafeX);
-                    targetMidY = midY + heightOffset * 0.94f + Mathf.Max(-0.10f, _ultimateHeightBias);
+                    targetMidY = midY + heightOffset * 0.94f + Mathf.Max(-0.05f, _ultimateHeightBias);
                     smoothRate = zoomSmoothSpeed * 2.6f;
                 }
                 else
@@ -270,6 +338,22 @@ namespace UnDFight
             {
                 positionComposer.CameraDistance = _currentDistance;
             }
+
+            float angleTargetYaw = _ultimateCameraActive ? _targetUltimateYawOffset : 0f;
+            float angleTargetPitch = _ultimateCameraActive ? _targetUltimatePitchOffset : 0f;
+            float angleRate = _ultimateCameraActive ? zoomSmoothSpeed * 2.2f : zoomSmoothSpeed * 1.6f;
+            float angleLerp = 1f - Mathf.Exp(-angleRate * dt);
+
+            _currentUltimateYawOffset = Mathf.Lerp(_currentUltimateYawOffset, angleTargetYaw, angleLerp);
+            _currentUltimatePitchOffset = Mathf.Lerp(_currentUltimatePitchOffset, angleTargetPitch, angleLerp);
+
+            if (!_ultimateCameraActive)
+            {
+                if (Mathf.Abs(_currentUltimateYawOffset) < 0.05f) _currentUltimateYawOffset = 0f;
+                if (Mathf.Abs(_currentUltimatePitchOffset) < 0.05f) _currentUltimatePitchOffset = 0f;
+            }
+
+            ApplyCameraAngles();
         }
 
         private Vector2 EvaluateShakeOffset(float dt)

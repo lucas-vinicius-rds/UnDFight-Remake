@@ -17,9 +17,11 @@ namespace UnDFight
         [Min(0)] public int hitstopTicks = 7;
         public float attackerAdvanceX = 0.22f;
         public float defenderPushX = 0.14f;
+        public float defenderLaunchVelocityY = 0.0f;
         public float cameraDistance = 3.8f;
         public float cameraSideOffset = 0.35f;
         public float cameraHeightBias = 0.0f;
+        public float cameraYawDegrees = 0.0f;
         public bool triggerStageShockwave = false;
         [Min(0f)] public float shockwaveRadius = 5.5f;
         [Min(0f)] public float shockwaveImpulse = 8.0f;

@@ -498,6 +498,13 @@ namespace UnDFight.Editor
             Debug.Log("[FighterArchetypeSetupEditor] " + summary);
         }
 
+        [MenuItem("UnDFight/Setup Fase 18.3 - Atualizar Golpe Definitivo (8 Lutadores)")]
+        public static void ApplyPhase18_3UltimateSetupMenu()
+        {
+            string summary = ApplyPhase18_1UltimateSetup();
+            Debug.Log("[FighterArchetypeSetupEditor] " + summary);
+        }
+
         public static string ApplyPhase18_1UltimateSetup()
         {
             EnsureAttackExitTransitions(BaseControllerPath);
@@ -1460,10 +1467,11 @@ namespace UnDFight.Editor
             UltimateMoveDefinition ultDef = BuildFighterUltimateDefinition(fighterName);
             int startup = data.WeightCategory switch
             {
-                WeightClass.Light => 11,
-                WeightClass.Medium => 12,
-                _ => 13
+                WeightClass.Light => 10,
+                WeightClass.Medium => 11,
+                _ => 12
             };
+            const int activeTicks = 6;
 
             string starterPath = $"{folder}/MoveData_{fighterName}_UltimateStarter.asset";
             MoveData starter = AssetDatabase.LoadAssetAtPath<MoveData>(starterPath);
@@ -1477,7 +1485,7 @@ namespace UnDFight.Editor
                 ultDef.ultimateName,
                 AttackType.Ultimate,
                 startup: startup,
-                active: 5,
+                active: activeTicks,
                 recovery: 26,
                 dmg: 0,
                 hitstun: 24,
@@ -1486,16 +1494,16 @@ namespace UnDFight.Editor
                 kb: 2.6f,
                 height: HitHeight.Mid,
                 knockdown: false,
-                centerOffset: new Vector2(0.88f, 1.16f),
-                size: new Vector2(1.16f, 0.72f),
+                centerOffset: new Vector2(0.88f, 1.12f),
+                size: new Vector2(1.28f, 0.72f),
                 chip: 25,
-                lungeSpeedValue: 4.2f,
+                lungeSpeedValue: 6.4f,
                 isThrowValue: false,
                 airOnlyValue: false);
             starter.superCost = FighterData.UltimateSuperCost;
             starter.superFreezeTicks = ultDef.flashFreezeTicks;
-            starter.armorStartTick = 2;
-            starter.armorEndTick = 12;
+            starter.armorStartTick = 1;
+            starter.armorEndTick = startup + activeTicks;
             EditorUtility.SetDirty(starter);
 
             data.ultimateStarter = starter;
@@ -1594,23 +1602,25 @@ namespace UnDFight.Editor
             return new UltimateMoveDefinition
             {
                 ultimateName = ultimateName,
-                flashFreezeTicks = 22,
+                flashFreezeTicks = 20,
                 minimumComboDamageScale = 0.70f,
-                finisherKnockback = 5.4f,
+                finisherKnockback = 5.8f,
                 steps = new[]
                 {
                     new UltimateChoreographyStep
                     {
                         animationAttack = s1.anim,
-                        durationTicks = 16,
-                        impactTick = 8,
+                        durationTicks = 20,
+                        impactTick = 10,
                         damage = s1.dmg,
                         hitstopTicks = 7,
-                        attackerAdvanceX = 0.22f,
-                        defenderPushX = 0.12f,
-                        cameraDistance = 3.9f,
-                        cameraSideOffset = 0.35f,
+                        attackerAdvanceX = 0.24f,
+                        defenderPushX = 0.14f,
+                        defenderLaunchVelocityY = 0.0f,
+                        cameraDistance = 3.55f,
+                        cameraSideOffset = 0.30f,
                         cameraHeightBias = 0.00f,
+                        cameraYawDegrees = 11.0f,
                         triggerStageShockwave = false,
                         shockwaveRadius = 0f,
                         shockwaveImpulse = 0f,
@@ -1619,15 +1629,17 @@ namespace UnDFight.Editor
                     new UltimateChoreographyStep
                     {
                         animationAttack = s2.anim,
-                        durationTicks = 18,
-                        impactTick = 9,
+                        durationTicks = 20,
+                        impactTick = 10,
                         damage = s2.dmg,
                         hitstopTicks = 8,
-                        attackerAdvanceX = 0.22f,
-                        defenderPushX = 0.14f,
-                        cameraDistance = 3.6f,
-                        cameraSideOffset = -0.35f,
-                        cameraHeightBias = 0.06f,
+                        attackerAdvanceX = 0.28f,
+                        defenderPushX = 0.16f,
+                        defenderLaunchVelocityY = 0.0f,
+                        cameraDistance = 3.25f,
+                        cameraSideOffset = -0.32f,
+                        cameraHeightBias = 0.04f,
+                        cameraYawDegrees = -11.0f,
                         triggerStageShockwave = false,
                         shockwaveRadius = 0f,
                         shockwaveImpulse = 0f,
@@ -1636,32 +1648,36 @@ namespace UnDFight.Editor
                     new UltimateChoreographyStep
                     {
                         animationAttack = s3.anim,
-                        durationTicks = 18,
-                        impactTick = 9,
+                        durationTicks = 22,
+                        impactTick = 11,
                         damage = s3.dmg,
-                        hitstopTicks = 9,
-                        attackerAdvanceX = 0.24f,
-                        defenderPushX = 0.16f,
-                        cameraDistance = 3.4f,
-                        cameraSideOffset = 0.25f,
+                        hitstopTicks = 10,
+                        attackerAdvanceX = 0.30f,
+                        defenderPushX = 0.12f,
+                        defenderLaunchVelocityY = 5.4f,
+                        cameraDistance = 3.05f,
+                        cameraSideOffset = 0.26f,
                         cameraHeightBias = 0.10f,
-                        triggerStageShockwave = false,
-                        shockwaveRadius = 0f,
-                        shockwaveImpulse = 0f,
+                        cameraYawDegrees = 13.0f,
+                        triggerStageShockwave = true,
+                        shockwaveRadius = 3.8f,
+                        shockwaveImpulse = 4.8f,
                         isFinisher = false
                     },
                     new UltimateChoreographyStep
                     {
                         animationAttack = s4.anim,
-                        durationTicks = 28,
-                        impactTick = 13,
+                        durationTicks = 34,
+                        impactTick = 16,
                         damage = s4.dmg,
-                        hitstopTicks = 14,
-                        attackerAdvanceX = 0.28f,
+                        hitstopTicks = 16,
+                        attackerAdvanceX = 0.36f,
                         defenderPushX = 0.0f,
-                        cameraDistance = 3.2f,
+                        defenderLaunchVelocityY = 0.0f,
+                        cameraDistance = 2.80f,
                         cameraSideOffset = 0.0f,
                         cameraHeightBias = 0.04f,
+                        cameraYawDegrees = -10.0f,
                         triggerStageShockwave = true,
                         shockwaveRadius = shockwaveRadius,
                         shockwaveImpulse = shockwaveImpulse,
