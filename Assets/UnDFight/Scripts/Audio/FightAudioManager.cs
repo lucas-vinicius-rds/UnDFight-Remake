@@ -274,7 +274,7 @@ namespace UnDFight
                 PlaySfx(_whooshSpecialClip, 0.95f);
                 return;
             }
-            if (attack == AttackType.ExHeavyPunch || attack == AttackType.ExHeavyKick)
+            if (attack == AttackType.ExHeavyPunch || attack == AttackType.ExHeavyKick || attack == AttackType.RangedSpecial)
             {
                 PlayExActivation();
                 PlaySfx(_whooshHeavyClip, 0.85f);

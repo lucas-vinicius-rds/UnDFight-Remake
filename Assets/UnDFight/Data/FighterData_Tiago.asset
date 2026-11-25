@@ -119,6 +119,7 @@ MonoBehaviour:
       shockwaveRadius: 5.8
       shockwaveImpulse: 8.2
       isFinisher: 1
+  rangedSpecialMove: {fileID: 11400000, guid: 34ac0960989ffaa449f42ae14170f1aa, type: 2}
   comboStrings:
   - stringName: "QUEBRA-CR\xC2NIO"
     steps:

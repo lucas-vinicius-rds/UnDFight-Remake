@@ -739,6 +739,7 @@ namespace UnDFight.Editor
                 ("ComboPunchFinisher", AttackType.ComboPunchFinisher),
                 ("ComboKickFinisher", AttackType.ComboKickFinisher),
                 ("HeavyPunch", AttackType.Ultimate),
+                ("Throw", AttackType.RangedSpecial),
             };
 
             foreach (var (stateName, atkType) in attackAnyStates)

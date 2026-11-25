@@ -1,0 +1,38 @@
+{
+  "name": "SushiRoll",
+  "fbx": "Prop_SushiRoll.fbx",
+  "targetSizeMeters": 0.36,
+  "stats": {
+    "trisBefore": 448,
+    "trisAfter": 448,
+    "finalDims": [
+      0.3283,
+      0.36,
+      0.1519
+    ],
+    "finalCenter": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "materialSlots": 1,
+    "hasUVs": true
+  },
+  "materials": [
+    {
+      "slotIndex": 0,
+      "materialName": "Sushi",
+      "baseColor": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "baseColorTexture": "SushiRoll_BaseColor.png",
+      "normalTexture": "SushiRoll_Normal.png",
+      "metallicRoughnessTexture": "SushiRoll_MetallicRoughness.png"
+    }
+  ]
+}

@@ -134,6 +134,14 @@ namespace UnDFight
         public bool CanUseSpecial => _superGauge >= FighterData.SpecialSuperCost;
         public bool CanUseEx => _superGauge >= FighterData.ExSuperCost;
         public bool CanUseUltimate => _superGauge >= FighterData.UltimateSuperCost;
+        public int RangedSpecialCost => fighterData != null && fighterData.rangedSpecialMove != null
+            ? Mathf.Max(0, fighterData.rangedSpecialMove.superCost)
+            : FighterData.ExSuperCost;
+        public bool CanUseRangedSpecial =>
+            fighterData != null &&
+            fighterData.HasRangedSpecial &&
+            _superGauge >= RangedSpecialCost &&
+            (_simulation == null || !_simulation.HasActiveProjectileFor(this));
         public int FullSuperBars => _superGauge / FighterData.SuperBarUnit;
         public int AttackHitCount => _attackHitCount;
         public bool HasActiveSuperArmor =>
@@ -1356,7 +1364,7 @@ namespace UnDFight
                                             (_activeComboString == null ||
                                              _activeComboString.allowSpecialOrExCancelOnEnd);
                     if (allowChainCancel &&
-                        _inputHandler.ConsumeChainAttackInput(tick, _currentAttack, CanUseSpecial, CanUseEx, CanUseUltimate, out AttackType cancelAttack) &&
+                        _inputHandler.ConsumeChainAttackInput(tick, _currentAttack, CanUseSpecial, CanUseEx, CanUseUltimate, CanUseRangedSpecial, out AttackType cancelAttack) &&
                         StartAttack(cancelAttack, moveOverride: null, isComboChain: true))
                     {
                         UpdateHurtboxDimensions();
@@ -1424,7 +1432,7 @@ namespace UnDFight
                 if (isForward && _inputsEnabled && _stateTicks >= 8)
                 {
                     if (_inputHandler != null &&
-                        _inputHandler.ConsumeAttackInput(tick, CanUseSpecial, isGrounded: true, isCrouchingInput: input.MoveY < -0.5f, allowEx: CanUseEx, allowUltimate: CanUseUltimate, out AttackType dashCancelAttack) &&
+                        _inputHandler.ConsumeAttackInput(tick, CanUseSpecial, isGrounded: true, isCrouchingInput: input.MoveY < -0.5f, allowEx: CanUseEx, allowUltimate: CanUseUltimate, allowRangedSpecial: CanUseRangedSpecial, out AttackType dashCancelAttack) &&
                         StartAttack(dashCancelAttack))
                     {
                         UpdateHurtboxDimensions();
@@ -1531,7 +1539,7 @@ namespace UnDFight
             }
 
             if (_inputHandler != null &&
-                _inputHandler.ConsumeAttackInput(tick, CanUseSpecial, isGrounded: true, isCrouchingInput: input.MoveY < -0.5f, allowEx: CanUseEx, allowUltimate: CanUseUltimate, out AttackType attackType) &&
+                _inputHandler.ConsumeAttackInput(tick, CanUseSpecial, isGrounded: true, isCrouchingInput: input.MoveY < -0.5f, allowEx: CanUseEx, allowUltimate: CanUseUltimate, allowRangedSpecial: CanUseRangedSpecial, out AttackType attackType) &&
                 StartAttack(attackType))
             {
                 UpdateHurtboxDimensions();
@@ -1829,6 +1837,28 @@ namespace UnDFight
                 }
                 _superGauge = Mathf.Max(0, _superGauge - spCost);
                 _grantedStartSuperOnCurrentMove = false;
+            }
+            else if (attackType == AttackType.RangedSpecial)
+            {
+                if (resolvedMove == null || (_simulation != null && _simulation.HasActiveProjectileFor(this)))
+                {
+                    return false;
+                }
+                int rangedCost = Mathf.Max(0, resolvedMove.superCost);
+                if (_superGauge < rangedCost)
+                {
+                    return false;
+                }
+                if (rangedCost > 0)
+                {
+                    _superGauge = Mathf.Max(0, _superGauge - rangedCost);
+                    _grantedStartSuperOnCurrentMove = false;
+                }
+                else
+                {
+                    AddSuperGauge(SuperGainWhiff);
+                    _grantedStartSuperOnCurrentMove = true;
+                }
             }
             else if (isEx)
             {
@@ -2203,6 +2233,7 @@ namespace UnDFight
                 AttackType.ComboPunchFinisher => 27,
                 AttackType.ComboKickFinisher => 29,
                 AttackType.Ultimate => 42,
+                AttackType.RangedSpecial => 25,
                 _ => 16
             };
         }

@@ -1,0 +1,38 @@
+{
+  "name": "StackOfMoney",
+  "fbx": "Prop_StackOfMoney.fbx",
+  "targetSizeMeters": 0.48,
+  "stats": {
+    "trisBefore": 36,
+    "trisAfter": 36,
+    "finalDims": [
+      0.2,
+      0.48,
+      0.14
+    ],
+    "finalCenter": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "materialSlots": 1,
+    "hasUVs": true
+  },
+  "materials": [
+    {
+      "slotIndex": 0,
+      "materialName": "Material",
+      "baseColor": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.75,
+      "baseColorTexture": "StackOfMoney_BaseColor.png",
+      "normalTexture": "StackOfMoney_Normal.png",
+      "metallicRoughnessTexture": ""
+    }
+  ]
+}

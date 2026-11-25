@@ -506,7 +506,20 @@ namespace UnDFight
 
             if (absDx > ApproachThreshold)
             {
-                // Jompes ProjectileShot Special at mid/long range on Medium/Hard
+                // Separate RangedSpecial (Down + Special) at mid/long range (e.g. Tiago Arremesso de Doritos)
+                if (canAct &&
+                    _attackCooldownTicks <= 0 &&
+                    difficulty != CpuDifficulty.Easy &&
+                    controlledFighter.CanUseRangedSpecial &&
+                    absDx >= 2.2f &&
+                    absDx <= 6.2f &&
+                    _rng.NextDouble() < _profile.Aggression * 0.36)
+                {
+                    TriggerAttack(AttackType.RangedSpecial, inputHandler, currentTick);
+                    return;
+                }
+
+                // Jompes / Enomoto / Ibaneis ProjectileShot Special at mid/long range on Medium/Hard
                 if (canAct &&
                     _attackCooldownTicks <= 0 &&
                     difficulty != CpuDifficulty.Easy &&
@@ -657,7 +670,7 @@ namespace UnDFight
 
         private void TriggerAttack(AttackType attack, PlayerInputHandler inputHandler, int currentTick)
         {
-            _plannedInput = attack == AttackType.CrouchKick
+            _plannedInput = (attack == AttackType.CrouchKick || attack == AttackType.RangedSpecial)
                 ? new FighterInputState { MoveY = -1f, LastTickSampled = currentTick }
                 : default;
             inputHandler.SyncSimulationTick(currentTick);
@@ -666,6 +679,10 @@ namespace UnDFight
             if (attack == AttackType.Ultimate)
             {
                 inputHandler.BufferUltimateInput(currentTick);
+            }
+            else if (attack == AttackType.RangedSpecial)
+            {
+                inputHandler.BufferRangedSpecialInput(currentTick);
             }
             else if (attack == AttackType.Throw)
             {
@@ -691,6 +708,7 @@ namespace UnDFight
                 AttackType.Throw => 26,
                 AttackType.ExHeavyPunch => 28,
                 AttackType.ExHeavyKick => 32,
+                AttackType.RangedSpecial => 42,
                 AttackType.Special => 38,
                 AttackType.Ultimate => 48,
                 _ => 20
@@ -787,6 +805,7 @@ namespace UnDFight
                 AttackType.ComboKickFinisher => FighterInputButton.HeavyKick,
                 AttackType.CrouchKick => FighterInputButton.HeavyKick,
                 AttackType.JumpAttack => FighterInputButton.HeavyKick,
+                AttackType.RangedSpecial => FighterInputButton.Special,
                 AttackType.Special => FighterInputButton.Special,
                 _ => FighterInputButton.LightPunch
             };

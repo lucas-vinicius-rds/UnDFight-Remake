@@ -1,0 +1,38 @@
+{
+  "name": "Mango",
+  "fbx": "Prop_Mango.fbx",
+  "targetSizeMeters": 0.36,
+  "stats": {
+    "trisBefore": 27348,
+    "trisAfter": 5849,
+    "finalDims": [
+      0.2591,
+      0.2976,
+      0.36
+    ],
+    "finalCenter": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "materialSlots": 1,
+    "hasUVs": true
+  },
+  "materials": [
+    {
+      "slotIndex": 0,
+      "materialName": "AppleMango_u0_v0",
+      "baseColor": [
+        0.800000011920929,
+        0.800000011920929,
+        0.800000011920929,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.420732706785202,
+      "baseColorTexture": "Mango_BaseColor.png",
+      "normalTexture": "Mango_Normal.png",
+      "metallicRoughnessTexture": ""
+    }
+  ]
+}

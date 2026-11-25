@@ -48,3 +48,6 @@ MonoBehaviour:
   projectileSpawnOffset: {x: 0.7, y: 1.15}
   projectileHitboxSize: {x: 0.58, y: 0.48}
   superFreezeTicks: 14
+  projectileVisualPrefab: {fileID: 1375812800725608456, guid: afe20029ef69f114fb8f678ca198fad5, type: 3}
+  projectileVisualScale: 1
+  projectileSpinDegreesPerSec: {x: 40, y: 160, z: -240}

@@ -556,6 +556,13 @@ namespace UnDFight
             _bufferedButtonExpireTick[FighterInputButton.Special] = currentTick + bufferWindowTicks;
         }
 
+        public void BufferRangedSpecialInput(int currentTick)
+        {
+            _currentSimTick = Mathf.Max(_currentSimTick, currentTick);
+            _currentInput.MoveY = -1f;
+            _bufferedButtonExpireTick[FighterInputButton.Special] = currentTick + bufferWindowTicks;
+        }
+
         public bool HasUltimateCombo(int currentTick)
         {
             if (_currentInput.HoldBlock && TryGetValidExpireTick(FighterInputButton.Special, currentTick, out _))
@@ -600,6 +607,7 @@ namespace UnDFight
                 isCrouchingInput: _currentInput.MoveY < -0.5f,
                 allowEx: false,
                 allowUltimate: false,
+                allowRangedSpecial: false,
                 out attackType);
         }
 
@@ -610,7 +618,7 @@ namespace UnDFight
             bool isCrouchingInput,
             out AttackType attackType)
         {
-            return ConsumeAttackInput(currentTick, allowSpecial, isGrounded, isCrouchingInput, allowEx: false, allowUltimate: false, out attackType);
+            return ConsumeAttackInput(currentTick, allowSpecial, isGrounded, isCrouchingInput, allowEx: false, allowUltimate: false, allowRangedSpecial: false, out attackType);
         }
 
         public bool ConsumeAttackInput(
@@ -621,7 +629,7 @@ namespace UnDFight
             bool allowEx,
             out AttackType attackType)
         {
-            return ConsumeAttackInput(currentTick, allowSpecial, isGrounded, isCrouchingInput, allowEx, allowUltimate: false, out attackType);
+            return ConsumeAttackInput(currentTick, allowSpecial, isGrounded, isCrouchingInput, allowEx, allowUltimate: false, allowRangedSpecial: false, out attackType);
         }
 
         public bool ConsumeAttackInput(
@@ -631,6 +639,19 @@ namespace UnDFight
             bool isCrouchingInput,
             bool allowEx,
             bool allowUltimate,
+            out AttackType attackType)
+        {
+            return ConsumeAttackInput(currentTick, allowSpecial, isGrounded, isCrouchingInput, allowEx, allowUltimate, allowRangedSpecial: false, out attackType);
+        }
+
+        public bool ConsumeAttackInput(
+            int currentTick,
+            bool allowSpecial,
+            bool isGrounded,
+            bool isCrouchingInput,
+            bool allowEx,
+            bool allowUltimate,
+            bool allowRangedSpecial,
             out AttackType attackType)
         {
             if (!isGrounded)
@@ -666,6 +687,13 @@ namespace UnDFight
                     attackType = AttackType.ExHeavyKick;
                     return true;
                 }
+            }
+
+            if (allowRangedSpecial && isCrouchingInput && ConsumeBufferedButton(FighterInputButton.Special, currentTick))
+            {
+                _dialComboQueue.Clear();
+                attackType = AttackType.RangedSpecial;
+                return true;
             }
 
             if (allowSpecial && TryConsumeSpecialShortcutOrButton(currentTick))
@@ -718,18 +746,30 @@ namespace UnDFight
 
         public bool ConsumeChainAttackInput(int currentTick, AttackType currentAttack, bool allowSpecial, out AttackType nextAttack)
         {
-            return ConsumeChainAttackInput(currentTick, currentAttack, allowSpecial, allowEx: false, allowUltimate: false, out nextAttack);
+            return ConsumeChainAttackInput(currentTick, currentAttack, allowSpecial, allowEx: false, allowUltimate: false, allowRangedSpecial: false, out nextAttack);
         }
 
         public bool ConsumeChainAttackInput(int currentTick, AttackType currentAttack, bool allowSpecial, bool allowEx, out AttackType nextAttack)
         {
-            return ConsumeChainAttackInput(currentTick, currentAttack, allowSpecial, allowEx, allowUltimate: false, out nextAttack);
+            return ConsumeChainAttackInput(currentTick, currentAttack, allowSpecial, allowEx, allowUltimate: false, allowRangedSpecial: false, out nextAttack);
         }
 
         public bool ConsumeChainAttackInput(int currentTick, AttackType currentAttack, bool allowSpecial, bool allowEx, bool allowUltimate, out AttackType nextAttack)
         {
+            return ConsumeChainAttackInput(currentTick, currentAttack, allowSpecial, allowEx, allowUltimate, allowRangedSpecial: false, out nextAttack);
+        }
+
+        public bool ConsumeChainAttackInput(
+            int currentTick,
+            AttackType currentAttack,
+            bool allowSpecial,
+            bool allowEx,
+            bool allowUltimate,
+            bool allowRangedSpecial,
+            out AttackType nextAttack)
+        {
             if (allowUltimate &&
-                IsChainCancelAllowed(currentAttack, AttackType.Ultimate, allowSpecial, allowEx, allowUltimate: true) &&
+                IsChainCancelAllowed(currentAttack, AttackType.Ultimate, allowSpecial, allowEx, allowUltimate: true, allowRangedSpecial) &&
                 TryConsumeUltimateCombo(currentTick))
             {
                 nextAttack = AttackType.Ultimate;
@@ -738,13 +778,13 @@ namespace UnDFight
 
             if (allowEx)
             {
-                if (IsChainCancelAllowed(currentAttack, AttackType.ExHeavyPunch, allowSpecial, allowEx: true, allowUltimate) &&
+                if (IsChainCancelAllowed(currentAttack, AttackType.ExHeavyPunch, allowSpecial, allowEx: true, allowUltimate, allowRangedSpecial) &&
                     TryConsumeExCombo(currentTick, FighterInputButton.HeavyPunch))
                 {
                     nextAttack = AttackType.ExHeavyPunch;
                     return true;
                 }
-                if (IsChainCancelAllowed(currentAttack, AttackType.ExHeavyKick, allowSpecial, allowEx: true, allowUltimate) &&
+                if (IsChainCancelAllowed(currentAttack, AttackType.ExHeavyKick, allowSpecial, allowEx: true, allowUltimate, allowRangedSpecial) &&
                     TryConsumeExCombo(currentTick, FighterInputButton.HeavyKick))
                 {
                     nextAttack = AttackType.ExHeavyKick;
@@ -752,36 +792,46 @@ namespace UnDFight
                 }
             }
 
-            if (allowSpecial && IsChainCancelAllowed(currentAttack, AttackType.Special, true, allowEx, allowUltimate) && TryConsumeSpecialShortcutOrButton(currentTick))
+            if (allowRangedSpecial &&
+                _currentInput.MoveY < -0.5f &&
+                IsChainCancelAllowed(currentAttack, AttackType.RangedSpecial, allowSpecial, allowEx, allowUltimate, allowRangedSpecial: true) &&
+                ConsumeBufferedButton(FighterInputButton.Special, currentTick))
+            {
+                _dialComboQueue.Clear();
+                nextAttack = AttackType.RangedSpecial;
+                return true;
+            }
+
+            if (allowSpecial && IsChainCancelAllowed(currentAttack, AttackType.Special, true, allowEx, allowUltimate, allowRangedSpecial) && TryConsumeSpecialShortcutOrButton(currentTick))
             {
                 nextAttack = AttackType.Special;
                 return true;
             }
 
             if (_currentInput.MoveY < -0.5f &&
-                IsChainCancelAllowed(currentAttack, AttackType.CrouchKick, allowSpecial, allowEx, allowUltimate) &&
+                IsChainCancelAllowed(currentAttack, AttackType.CrouchKick, allowSpecial, allowEx, allowUltimate, allowRangedSpecial) &&
                 ConsumeBufferedButton(FighterInputButton.HeavyKick, currentTick))
             {
                 nextAttack = AttackType.CrouchKick;
                 return true;
             }
 
-            if (IsChainCancelAllowed(currentAttack, AttackType.HeavyKick, allowSpecial, allowEx, allowUltimate) && ConsumeBufferedButton(FighterInputButton.HeavyKick, currentTick))
+            if (IsChainCancelAllowed(currentAttack, AttackType.HeavyKick, allowSpecial, allowEx, allowUltimate, allowRangedSpecial) && ConsumeBufferedButton(FighterInputButton.HeavyKick, currentTick))
             {
                 nextAttack = AttackType.HeavyKick;
                 return true;
             }
-            if (IsChainCancelAllowed(currentAttack, AttackType.HeavyPunch, allowSpecial, allowEx, allowUltimate) && ConsumeBufferedButton(FighterInputButton.HeavyPunch, currentTick))
+            if (IsChainCancelAllowed(currentAttack, AttackType.HeavyPunch, allowSpecial, allowEx, allowUltimate, allowRangedSpecial) && ConsumeBufferedButton(FighterInputButton.HeavyPunch, currentTick))
             {
                 nextAttack = AttackType.HeavyPunch;
                 return true;
             }
-            if (IsChainCancelAllowed(currentAttack, AttackType.LightKick, allowSpecial, allowEx, allowUltimate) && ConsumeBufferedButton(FighterInputButton.LightKick, currentTick))
+            if (IsChainCancelAllowed(currentAttack, AttackType.LightKick, allowSpecial, allowEx, allowUltimate, allowRangedSpecial) && ConsumeBufferedButton(FighterInputButton.LightKick, currentTick))
             {
                 nextAttack = AttackType.LightKick;
                 return true;
             }
-            if (IsChainCancelAllowed(currentAttack, AttackType.LightPunch, allowSpecial, allowEx, allowUltimate) && ConsumeBufferedButton(FighterInputButton.LightPunch, currentTick))
+            if (IsChainCancelAllowed(currentAttack, AttackType.LightPunch, allowSpecial, allowEx, allowUltimate, allowRangedSpecial) && ConsumeBufferedButton(FighterInputButton.LightPunch, currentTick))
             {
                 nextAttack = AttackType.LightPunch;
                 return true;
@@ -793,17 +843,28 @@ namespace UnDFight
 
         public static bool IsChainCancelAllowed(AttackType fromAttack, AttackType toAttack, bool allowSpecial)
         {
-            return IsChainCancelAllowed(fromAttack, toAttack, allowSpecial, allowEx: false, allowUltimate: false);
+            return IsChainCancelAllowed(fromAttack, toAttack, allowSpecial, allowEx: false, allowUltimate: false, allowRangedSpecial: false);
         }
 
         public static bool IsChainCancelAllowed(AttackType fromAttack, AttackType toAttack, bool allowSpecial, bool allowEx)
         {
-            return IsChainCancelAllowed(fromAttack, toAttack, allowSpecial, allowEx, allowUltimate: false);
+            return IsChainCancelAllowed(fromAttack, toAttack, allowSpecial, allowEx, allowUltimate: false, allowRangedSpecial: false);
         }
 
         public static bool IsChainCancelAllowed(AttackType fromAttack, AttackType toAttack, bool allowSpecial, bool allowEx, bool allowUltimate)
         {
-            if (toAttack == AttackType.None || toAttack == fromAttack || fromAttack == AttackType.Ultimate)
+            return IsChainCancelAllowed(fromAttack, toAttack, allowSpecial, allowEx, allowUltimate, allowRangedSpecial: false);
+        }
+
+        public static bool IsChainCancelAllowed(
+            AttackType fromAttack,
+            AttackType toAttack,
+            bool allowSpecial,
+            bool allowEx,
+            bool allowUltimate,
+            bool allowRangedSpecial)
+        {
+            if (toAttack == AttackType.None || toAttack == fromAttack || fromAttack == AttackType.Ultimate || fromAttack == AttackType.RangedSpecial)
             {
                 return false;
             }
@@ -811,6 +872,18 @@ namespace UnDFight
             if (toAttack == AttackType.Ultimate)
             {
                 return allowUltimate &&
+                       (fromAttack == AttackType.LightPunch ||
+                        fromAttack == AttackType.LightKick ||
+                        fromAttack == AttackType.HeavyPunch ||
+                        fromAttack == AttackType.HeavyKick ||
+                        fromAttack == AttackType.CrouchKick ||
+                        fromAttack == AttackType.ComboPunchFinisher ||
+                        fromAttack == AttackType.ComboKickFinisher);
+            }
+
+            if (toAttack == AttackType.RangedSpecial)
+            {
+                return allowRangedSpecial &&
                        (fromAttack == AttackType.LightPunch ||
                         fromAttack == AttackType.LightKick ||
                         fromAttack == AttackType.HeavyPunch ||

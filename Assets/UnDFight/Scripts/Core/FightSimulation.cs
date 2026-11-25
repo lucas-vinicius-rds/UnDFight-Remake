@@ -85,6 +85,7 @@ namespace UnDFight
             public int FacingSign;
             public int RemainingTicks;
             public bool Active;
+            public Vector3 SpinDegreesPerSec;
             public GameObject VisualObject;
 
             public Rect GetHitboxRect()
@@ -289,6 +290,24 @@ namespace UnDFight
             OnSuperFlashTriggered?.Invoke(caster, freezeTicks);
         }
 
+        public bool HasActiveProjectileFor(FighterController owner)
+        {
+            if (owner == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _activeProjectiles.Count; i++)
+            {
+                if (_activeProjectiles[i].Active && _activeProjectiles[i].Owner == owner)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public SimulatedProjectile SpawnProjectile(FighterController owner, MoveData move)
         {
             if (owner == null || move == null)
@@ -313,7 +332,8 @@ namespace UnDFight
                 FacingSign = owner.FacingSign,
                 RemainingTicks = Mathf.Max(1, move.projectileLifetimeTicks),
                 Active = true,
-                VisualObject = CreateProjectileVisual(spawnPos, move.projectileHitboxSize * scale, move.specialMechanic)
+                SpinDegreesPerSec = move.projectileSpinDegreesPerSec,
+                VisualObject = CreateProjectileVisual(spawnPos, move.projectileHitboxSize * scale, move, owner.FacingSign)
             };
 
             _activeProjectiles.Add(proj);
@@ -624,7 +644,8 @@ namespace UnDFight
             bool isSpecial = strike.Move.attackType == AttackType.Special || isUltimate;
             bool isExMove = strike.Move.isExMove ||
                             strike.Move.attackType == AttackType.ExHeavyPunch ||
-                            strike.Move.attackType == AttackType.ExHeavyKick;
+                            strike.Move.attackType == AttackType.ExHeavyKick ||
+                            strike.Move.attackType == AttackType.RangedSpecial;
             int consumedStartBonus = strike.Attacker.ConsumeStartSuperBonus();
             if (outcome == HitOutcomeType.Blocked)
             {
@@ -932,6 +953,14 @@ namespace UnDFight
                 if (p.VisualObject != null)
                 {
                     p.VisualObject.transform.position = new Vector3(p.Position.x, p.Position.y, 0f);
+                    if (p.SpinDegreesPerSec.sqrMagnitude > 0.001f)
+                    {
+                        Vector3 spin = new Vector3(
+                            p.SpinDegreesPerSec.x,
+                            p.SpinDegreesPerSec.y * p.FacingSign,
+                            p.SpinDegreesPerSec.z * p.FacingSign);
+                        p.VisualObject.transform.Rotate(spin * dt, Space.World);
+                    }
                 }
 
                 if (p.RemainingTicks <= 0 || p.Position.x < stageMinX || p.Position.x > stageMaxX)
@@ -1007,6 +1036,7 @@ namespace UnDFight
                     out int comboDamage,
                     out bool wasArmorAbsorbed);
 
+                // Never grant attacker meter when projectile move has superCost > 0; defender always receives standard meter
                 p.Target.AddSuperGauge(outcome == HitOutcomeType.Blocked
                     ? FighterController.SuperGainBlockDefender
                     : (wasArmorAbsorbed ? 0 : FighterController.SuperGainHitDefender));
@@ -1017,7 +1047,7 @@ namespace UnDFight
                 }
 
                 bool isSpecial = p.Move != null && p.Move.attackType == AttackType.Special;
-                bool isExMove = p.Move != null && p.Move.isExMove;
+                bool isExMove = p.Move != null && (p.Move.isExMove || p.Move.attackType == AttackType.RangedSpecial);
                 EmitCombatHitEffects(
                     p.Owner,
                     p.Target,
@@ -1049,13 +1079,36 @@ namespace UnDFight
             }
         }
 
-        private GameObject CreateProjectileVisual(Vector2 spawnPos, Vector2 size, SpecialMechanicType mechanic = SpecialMechanicType.ProjectileShot)
+        private GameObject CreateProjectileVisual(Vector2 spawnPos, Vector2 size, MoveData move, int facingSign)
         {
             if (!Application.isPlaying)
             {
                 return null;
             }
 
+            if (move != null && move.projectileVisualPrefab != null)
+            {
+                Quaternion rot = Quaternion.Euler(0f, facingSign >= 0 ? 0f : 180f, 0f);
+                GameObject propGo = Instantiate(move.projectileVisualPrefab, new Vector3(spawnPos.x, spawnPos.y, 0f), rot);
+                propGo.name = $"{move.projectileVisualPrefab.name}_Visual";
+                propGo.transform.localScale = Vector3.one * Mathf.Max(0.1f, move.projectileVisualScale);
+
+                Collider[] cols = propGo.GetComponentsInChildren<Collider>(true);
+                for (int i = 0; i < cols.Length; i++)
+                {
+                    if (cols[i] != null) Destroy(cols[i]);
+                }
+
+                Rigidbody[] rbs = propGo.GetComponentsInChildren<Rigidbody>(true);
+                for (int i = 0; i < rbs.Length; i++)
+                {
+                    if (rbs[i] != null) Destroy(rbs[i]);
+                }
+
+                return propGo;
+            }
+
+            SpecialMechanicType mechanic = move != null ? move.specialMechanic : SpecialMechanicType.ProjectileShot;
             bool isBossDecree = mechanic == SpecialMechanicType.BossDecree;
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = isBossDecree ? "BossDecreeShockwave_Visual" : "CombatProjectile_Visual";

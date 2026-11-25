@@ -35,6 +35,7 @@ namespace UnDFight
         ExHeavyKick = 10,
         ComboPunchFinisher = 11,
         ComboKickFinisher = 12,
-        Ultimate = 13
+        Ultimate = 13,
+        RangedSpecial = 14
     }
 }

@@ -56,6 +56,11 @@ namespace UnDFight
         public Vector2 projectileHitboxSize = new Vector2(0.55f, 0.45f);
         [Min(0)] public int superFreezeTicks = 0;
 
+        [Header("Projectile Visual (Optional 3D Prop)")]
+        public GameObject projectileVisualPrefab;
+        [Min(0.1f)] public float projectileVisualScale = 1.0f;
+        public Vector3 projectileSpinDegreesPerSec = new Vector3(30f, 140f, -220f);
+
         public int FirstActiveTick => startupTicks + 1;
         public int LastActiveTick => startupTicks + activeTicks;
         public int TotalTicks => startupTicks + activeTicks + recoveryTicks;
@@ -165,6 +170,9 @@ namespace UnDFight
             projectileSpawnOffset = new Vector2(0.70f, 1.15f);
             projectileHitboxSize = new Vector2(0.55f, 0.45f);
             superFreezeTicks = 0;
+            projectileVisualPrefab = null;
+            projectileVisualScale = 1.0f;
+            projectileSpinDegreesPerSec = new Vector3(30f, 140f, -220f);
         }
     }
 }

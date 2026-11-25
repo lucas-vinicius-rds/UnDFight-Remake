@@ -183,7 +183,7 @@ namespace UnDFight
             _hintFooterText = MenuUiFactory.CreateText(
                 "FooterHint",
                 modal,
-                "WASD/Setas/D-Pad: Navegar  |  Enter/Clique: Remapear  |  Definitivo (3 barras): Bloqueio + Especial  |  Esc: Salvar e Voltar",
+                "WASD/Setas/D-Pad: Navegar  |  Enter/Clique: Remapear  |  Definitivo (3 barras): Bloqueio + Especial  |  Projétil (Tiago): Baixo + Especial  |  Esc: Salvar",
                 18f,
                 FontStyles.Normal,
                 TextAlignmentOptions.Center,

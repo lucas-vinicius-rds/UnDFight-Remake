@@ -1,0 +1,38 @@
+{
+  "name": "Doritos",
+  "fbx": "Prop_Doritos.fbx",
+  "targetSizeMeters": 0.42,
+  "stats": {
+    "trisBefore": 1066,
+    "trisAfter": 1066,
+    "finalDims": [
+      0.2773,
+      0.0919,
+      0.42
+    ],
+    "finalCenter": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "materialSlots": 1,
+    "hasUVs": true
+  },
+  "materials": [
+    {
+      "slotIndex": 0,
+      "materialName": "Material.001",
+      "baseColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 1.0,
+      "baseColorTexture": "Doritos_BaseColor.png",
+      "normalTexture": "",
+      "metallicRoughnessTexture": ""
+    }
+  ]
+}

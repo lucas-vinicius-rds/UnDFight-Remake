@@ -66,9 +66,13 @@ namespace UnDFight
         public MoveData ultimateStarter;
         public UltimateMoveDefinition ultimateMove;
 
+        [Header("Optional Separate Ranged Special (Down + Special)")]
+        public MoveData rangedSpecialMove;
+
         [Header("Combo Strings (MK-Style Dial-a-Combo)")]
         public ComboStringDefinition[] comboStrings;
 
+        public bool HasRangedSpecial => rangedSpecialMove != null;
         public WeightClass WeightCategory => FighterScaling.GetWeightClass(weightKg);
         public float ModelScale => FighterScaling.ComputeModelScale(heightMeters);
         public float VisualScale => fbxHeightPrebaked
@@ -103,6 +107,7 @@ namespace UnDFight
                 AttackType.ComboPunchFinisher => comboPunchFinisher,
                 AttackType.ComboKickFinisher => comboKickFinisher,
                 AttackType.Ultimate => ultimateStarter,
+                AttackType.RangedSpecial => rangedSpecialMove,
                 _ => null
             };
         }

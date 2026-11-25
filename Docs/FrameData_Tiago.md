@@ -21,6 +21,7 @@
 | **JumpAttack** | 5 | 9 | 7 | 21 | 0,350 s | 6–14 | Voadora aérea descendente em diagonal (`LeftFoot`, `HitHeight.Overhead`, quebra guarda agachada) |
 | **Throw** | 6 | 3 | 16 | 25 | 0,417 s | 7–9 | Agarrão de curto alcance com ambas as mãos (`relaxed_grip`) seguido de arremesso firme de ombro/tronco (`Unblockable`) |
 | **Special** | 10 | 5 | 18 | 33 | 0,550 s | 11–15 | Especial **Sequência de Rua**: cruzado apressado de esquerda emendando em mata-cobra descendente brutal (`LeftHand`+`RightHand`) |
+| **RangedSpecial** | 9 | 4 | 12 | 25 | 0,417 s | 10–13 | **Arremesso de Doritos** (`Baixo + Especial`, 1 barra / `50` energia): reutiliza o clipe `Throw` (25 frames) e dispara prop 3D giratório em 60 Hz (`8,8 m/s`, `105` dano / `16` chip, `HitHeight.Mid`, máx. 1 projétil ativo, *Projectile Clash*) |
 
 ---
 
