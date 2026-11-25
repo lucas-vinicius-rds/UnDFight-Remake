@@ -879,6 +879,13 @@ namespace UnDFight.Editor
                 if (hud == null) hud = hudCanvasGo.AddComponent<FightHUD>();
 
                 hud.ConfigureThemeSprites(white, bladeLeft, bladeRight, diamond, circleBadge, emblem, softSweep);
+                var hudSo = new SerializedObject(hud);
+                SerializedProperty segProp = hudSo.FindProperty("meterSegmentCount");
+                if (segProp != null)
+                {
+                    segProp.intValue = 3;
+                    hudSo.ApplyModifiedPropertiesWithoutUndo();
+                }
                 hud.BuildMkxUI(hudCanvasGo.transform);
                 hud.Configure(sim, mm);
                 if (stageMgr != null)

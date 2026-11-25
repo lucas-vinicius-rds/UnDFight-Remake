@@ -195,6 +195,7 @@ namespace UnDFight
             _superFlashTicksRemaining = 0;
             _superFlashCaster = null;
             ResetUltimateSequenceState();
+            fightCamera?.EndUltimateCamera();
             ClearProjectiles();
             if (fighter1 != null) fighter1.InitializeSimulation(this, 0);
             if (fighter2 != null) fighter2.InitializeSimulation(this, 1);
@@ -239,6 +240,7 @@ namespace UnDFight
             _superFlashTicksRemaining = 0;
             _superFlashCaster = null;
             ResetUltimateSequenceState();
+            fightCamera?.EndUltimateCamera();
             ClearProjectiles();
         }
 
@@ -266,7 +268,7 @@ namespace UnDFight
             _superFlashCaster = caster;
             if (fightCamera != null && caster != null)
             {
-                fightCamera.TriggerSuperCameraFocus(caster.transform, freezeTicks * TickDeltaTime);
+                fightCamera.TriggerUltimateIntroFocus(caster.transform, freezeTicks * TickDeltaTime);
             }
             OnUltimateFlashTriggered?.Invoke(caster, moveName ?? string.Empty, freezeTicks);
         }
@@ -744,6 +746,13 @@ namespace UnDFight
                 attacker.SetChoreographedPosition(new Vector2(attackerX, groundY), _ultimateFacingSign);
                 defender.SetChoreographedPosition(new Vector2(defenderX, groundY), -_ultimateFacingSign);
                 attacker.PlayChoreographedAttackAnim(step.animationAttack, durationTicks);
+                fightCamera?.TriggerUltimateStepShot(
+                    attacker.transform,
+                    defender.transform,
+                    step.cameraDistance,
+                    step.cameraSideOffset * attacker.FacingSign,
+                    step.cameraHeightBias,
+                    (durationTicks + step.hitstopTicks + 6) * TickDeltaTime);
             }
 
             if (_ultimateStepTick <= impactTick && Mathf.Abs(step.attackerAdvanceX) > 0.0001f)
@@ -799,6 +808,10 @@ namespace UnDFight
                     _hitstopTicksRemaining = Mathf.Max(_hitstopTicksRemaining, step.hitstopTicks);
                 }
 
+                fightCamera?.TriggerImpactShake(
+                    step.isFinisher ? 0.25f : (0.10f + _ultimateStepIndex * 0.035f),
+                    step.isFinisher ? 0.36f : 0.16f);
+
                 EmitCombatHitEffects(
                     attacker,
                     defender,
@@ -813,7 +826,8 @@ namespace UnDFight
                     isSpecial: true,
                     isExMove: false,
                     wasArmorAbsorbed: false,
-                    hitstopOverride: step.hitstopTicks);
+                    hitstopOverride: step.hitstopTicks,
+                    suppressCameraShake: true);
 
                 OnUltimateSequenceStepImpact?.Invoke(
                     attacker,
@@ -856,6 +870,7 @@ namespace UnDFight
             FighterController attacker = _ultimateAttacker;
             FighterController defender = _ultimateDefender;
             ResetUltimateSequenceState();
+            fightCamera?.EndUltimateCamera();
 
             attacker?.FinishChoreographedAttackerToIdle();
             defender?.EnsureChoreographedDefenderKnockDown();
@@ -1098,7 +1113,8 @@ namespace UnDFight
             bool isSpecial,
             bool isExMove = false,
             bool wasArmorAbsorbed = false,
-            int hitstopOverride = -1)
+            int hitstopOverride = -1,
+            bool suppressCameraShake = false)
         {
             int hitstop = hitstopOverride >= 0
                 ? hitstopOverride
@@ -1106,7 +1122,7 @@ namespace UnDFight
                     ? 6
                     : (move != null ? move.hitstopTicks : 0));
 
-            if (fightCamera != null)
+            if (fightCamera != null && !suppressCameraShake)
             {
                 if (outcome == HitOutcomeType.ThrowTech)
                 {

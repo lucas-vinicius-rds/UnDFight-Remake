@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace UnDFight.Tests.EditMode
 {
@@ -444,6 +446,171 @@ namespace UnDFight.Tests.EditMode
                 }
 
                 Assert.AreEqual(expectedTotals[i], sum, $"{fighterName} Ultimate 4-step damage sum mismatch.");
+            }
+        }
+
+        [Test]
+        public void FightCameraController_UltimateFocusAndStepShots_ZoomCloserRespectBoundsAndResetOnEnd()
+        {
+            UltimateRig rig = CreateAssetRig("Lucas", "Tiago");
+
+            GameObject camGo = Track(new GameObject("Test_UltimateCamera"));
+            FightCameraController cam = camGo.AddComponent<FightCameraController>();
+            GameObject midpointGo = Track(new GameObject("Test_FocusMidpoint"));
+            cam.ConfigureTargets(rig.P1.transform, rig.P2.transform, midpointGo.transform);
+
+            // Bind camera to simulation
+            rig.Sim.SetParticipants(rig.P1, rig.P2, cam);
+            rig.P1.InputHandler.SetSimulatedInput(default, true);
+            rig.P2.InputHandler.SetSimulatedInput(default, true);
+
+            // Place near right arena edge to verify camera bounds clamping
+            rig.P1.SetSimPositionX(6.1f);
+            rig.P2.SetSimPositionX(7.1f);
+            rig.Sim.ForceUpdateFacing();
+            rig.P1.SetSuperGauge(150);
+
+            Assert.IsFalse(cam.IsUltimateCameraActive);
+
+            bool sequenceEnded = false;
+            rig.Sim.OnUltimateSequenceEnded += (_, _) => sequenceEnded = true;
+
+            rig.P1.InputHandler.BufferUltimateInput(rig.Sim.CurrentTick + 1);
+            rig.Sim.StepSimulationTicks(1);
+
+            Assert.IsTrue(cam.IsUltimateCameraActive, "Camera must activate Ultimate cinematic mode during Ultimate flash.");
+
+            float minObservedDistance = float.MaxValue;
+            bool observedDuringSequence = false;
+            float minAllowedMidX = cam.StageMinX + 1.5f;
+            float maxAllowedMidX = cam.StageMaxX - 1.5f;
+
+            for (int i = 0; i < 240; i++)
+            {
+                rig.Sim.StepSimulationTicks(1);
+                if (cam.CurrentDistance < minObservedDistance)
+                {
+                    minObservedDistance = cam.CurrentDistance;
+                }
+                if (rig.Sim.IsUltimateSequenceActive && cam.IsUltimateCameraActive)
+                {
+                    observedDuringSequence = true;
+                    // Focus midpoint must respect arena bounds (allowing max shake offset margin)
+                    Assert.GreaterOrEqual(midpointGo.transform.position.x, minAllowedMidX - 0.30f);
+                    Assert.LessOrEqual(midpointGo.transform.position.x, maxAllowedMidX + 0.30f);
+                    Assert.GreaterOrEqual(midpointGo.transform.position.y, cam.HeightOffset * 0.70f);
+                }
+                if (sequenceEnded)
+                {
+                    break;
+                }
+            }
+
+            Assert.IsTrue(observedDuringSequence, "Camera must remain active during Ultimate choreography steps.");
+            Assert.IsTrue(sequenceEnded);
+            Assert.Less(minObservedDistance, cam.MinDistance, "Ultimate camera must zoom closer than standard MinDistance.");
+            Assert.IsFalse(cam.IsUltimateCameraActive, "Camera must cleanly exit Ultimate mode when sequence ends.");
+        }
+
+        [Test]
+        public void FightHUD_ThreeBarMetersAndUltimateBanner_UpdateAcrossTiersAndClearAfterSequence()
+        {
+            Sprite white = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/Textures/UI_White.png");
+            Sprite bladeLeft = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/UI_BladeBarLeft.png");
+            Sprite bladeRight = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/UI_BladeBarRight.png");
+            Sprite diamond = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/UI_Diamond.png");
+            Sprite circle = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/UI_CircleBadge.png");
+            Sprite emblem = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/Logo_UnDF_Emblem.png");
+            Sprite softSweep = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/UI_SoftSweep.png");
+
+            UltimateRig rig = CreateAssetRig("Lucas", "Tiago", withMatchManager: true);
+            GameObject canvasGo = Track(new GameObject("Test_UltimateHUDCanvas", typeof(RectTransform), typeof(Canvas)));
+            FightHUD hud = canvasGo.AddComponent<FightHUD>();
+            hud.ConfigureThemeSprites(white, bladeLeft, bladeRight, diamond, circle, emblem, softSweep);
+            hud.BuildMkxUI(canvasGo.transform);
+            hud.Configure(rig.Sim, rig.Match);
+
+            Assert.AreEqual(3, hud.MeterSegmentCount);
+
+            // 0 gauge -> ENERGIA 0/3
+            rig.P1.SetSuperGauge(0);
+            hud.RefreshImmediate();
+            StringAssert.Contains("0/3", hud.P1SuperStatusText);
+
+            // 50 gauge -> EX PRONTO
+            rig.P1.SetSuperGauge(50);
+            hud.RefreshImmediate();
+            StringAssert.Contains("EX", hud.P1SuperStatusText);
+
+            // 100 gauge -> ESPECIAL PRONTO
+            rig.P1.SetSuperGauge(100);
+            hud.RefreshImmediate();
+            StringAssert.Contains("ESPECIAL", hud.P1SuperStatusText);
+
+            // 150 gauge -> DEFINITIVO PRONTO
+            rig.P1.SetSuperGauge(150);
+            hud.RefreshImmediate();
+            StringAssert.Contains("DEFINITIVO", hud.P1SuperStatusText);
+
+            // Trigger Ultimate flash -> HUD banner displays Ultimate move name + fighter subtitle
+            bool sequenceEnded = false;
+            rig.Sim.OnUltimateSequenceEnded += (_, _) => sequenceEnded = true;
+
+            rig.P1.SetSimPositionX(-0.75f);
+            rig.P2.SetSimPositionX(0.75f);
+            rig.Sim.ForceUpdateFacing();
+            rig.P1.InputHandler.BufferUltimateInput(rig.Sim.CurrentTick + 1);
+            rig.Sim.StepSimulationTicks(1);
+
+            Assert.IsTrue(hud.IsBannerVisible, "HUD must show Ultimate banner during flash.");
+            Assert.AreEqual("COLAPSO DO ASFALTO", hud.CurrentBannerTitle);
+            StringAssert.Contains("GOLPE DEFINITIVO", hud.CurrentBannerSubtitle);
+            StringAssert.Contains("LUCAS", hud.CurrentBannerSubtitle);
+
+            // Step to sequence completion -> banner clears cleanly (MatchManager stays in Fighting since defender survives 355/1000)
+            for (int i = 0; i < 240 && !sequenceEnded; i++)
+            {
+                rig.Sim.StepSimulationTicks(1);
+            }
+
+            Assert.IsTrue(sequenceEnded);
+            Assert.IsFalse(hud.IsBannerVisible, "Ultimate banner must clear cleanly once the choreography ends.");
+        }
+
+        [Test]
+        public void AllFourCombatArenaScenes_HaveThreeBarFightHudSerialized()
+        {
+            string[] arenaScenePaths =
+            {
+                "Assets/UnDFight/Scenes/Arena_Favela.unity",
+                "Assets/UnDFight/Scenes/Arena_UnDF.unity",
+                "Assets/UnDFight/Scenes/Arena_Cadeia.unity",
+                "Assets/UnDFight/Scenes/Training.unity"
+            };
+
+            foreach (string scenePath in arenaScenePaths)
+            {
+                Scene loaded = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+                try
+                {
+                    FightHUD foundHud = null;
+                    foreach (GameObject root in loaded.GetRootGameObjects())
+                    {
+                        foundHud = root.GetComponentInChildren<FightHUD>(true);
+                        if (foundHud != null) break;
+                    }
+
+                    Assert.IsNotNull(foundHud, $"FightHUD missing in {scenePath}");
+                    Assert.AreEqual(3, foundHud.MeterSegmentCount, $"FightHUD.MeterSegmentCount must be 3 in {scenePath}");
+                    Assert.AreEqual(2, foundHud.GetMeterDividerCount(0), $"P1 energy meter must have 2 dividers in {scenePath}");
+                    Assert.AreEqual(2, foundHud.GetMeterDividerCount(1), $"P2 energy meter must have 2 dividers in {scenePath}");
+                    Assert.AreEqual(3, foundHud.GetMeterMedallionCount(0), $"P1 energy meter must have 3 medallions (EX/S/ULT) in {scenePath}");
+                    Assert.AreEqual(3, foundHud.GetMeterMedallionCount(1), $"P2 energy meter must have 3 medallions (EX/S/ULT) in {scenePath}");
+                }
+                finally
+                {
+                    EditorSceneManager.CloseScene(loaded, removeScene: true);
+                }
             }
         }
     }

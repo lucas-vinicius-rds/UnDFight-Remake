@@ -23,6 +23,9 @@ namespace UnDFight
         private AudioClip _whooshHeavyClip;
         private AudioClip _whooshSpecialClip;
         private AudioClip _superFlashClip;
+        private AudioClip _ultimateFlashClip;
+        private AudioClip _ultimateHitClip;
+        private AudioClip _ultimateFinisherClip;
         private AudioClip _exActivationClip;
         private AudioClip _projectileFireClip;
         private AudioClip _armorAbsorbClip;
@@ -253,13 +256,20 @@ namespace UnDFight
         }
 
         public void PlaySuperFlash() => PlaySfx(_superFlashClip, 0.96f);
+        public void PlayUltimateFlash() => PlaySfx(_ultimateFlashClip, 1.0f);
+        public void PlayUltimateHit(int stepIndex = 0) => PlaySfx(_ultimateHitClip, Mathf.Clamp(0.84f + stepIndex * 0.07f, 0.80f, 1.0f));
+        public void PlayUltimateFinisher()
+        {
+            PlaySfx(_ultimateFinisherClip, 1.0f);
+            PlaySfx(_knockdownClip, 0.85f);
+        }
         public void PlayExActivation() => PlaySfx(_exActivationClip, 0.85f);
         public void PlayProjectileFire() => PlaySfx(_projectileFireClip, 0.88f);
         public void PlayArmorAbsorb() => PlaySfx(_armorAbsorbClip, 0.95f);
 
         public void PlayAttackWhoosh(AttackType attack)
         {
-            if (attack == AttackType.Special)
+            if (attack == AttackType.Special || attack == AttackType.Ultimate)
             {
                 PlaySfx(_whooshSpecialClip, 0.95f);
                 return;
@@ -279,6 +289,13 @@ namespace UnDFight
 
         public void PlayCombatHit(CombatHitEvent hit)
         {
+            if (hit.Move != null &&
+                hit.Move.attackType == AttackType.Ultimate &&
+                hit.Outcome != HitOutcomeType.Blocked)
+            {
+                return;
+            }
+
             if (hit.WasArmorAbsorbed)
             {
                 PlayArmorAbsorb();
@@ -376,6 +393,9 @@ namespace UnDFight
             _whooshHeavyClip = ProceduralAudioFactory.CreateWhooshHeavyClip();
             _whooshSpecialClip = ProceduralAudioFactory.CreateWhooshSpecialClip();
             _superFlashClip = ProceduralAudioFactory.CreateSuperFlashClip();
+            _ultimateFlashClip = ProceduralAudioFactory.CreateUltimateFlashClip();
+            _ultimateHitClip = ProceduralAudioFactory.CreateUltimateHitClip();
+            _ultimateFinisherClip = ProceduralAudioFactory.CreateUltimateFinisherClip();
             _exActivationClip = ProceduralAudioFactory.CreateExActivationClip();
             _projectileFireClip = ProceduralAudioFactory.CreateProjectileFireClip();
             _armorAbsorbClip = ProceduralAudioFactory.CreateArmorAbsorbClip();
@@ -417,6 +437,8 @@ namespace UnDFight
             {
                 _boundSimulation.OnCombatHit += HandleCombatHit;
                 _boundSimulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
+                _boundSimulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
+                _boundSimulation.OnUltimateSequenceStepImpact += HandleUltimateSequenceStepImpact;
             }
 
             _boundMatchManager = FindAnyObjectByType<MatchManager>();
@@ -432,6 +454,8 @@ namespace UnDFight
             {
                 _boundSimulation.OnCombatHit -= HandleCombatHit;
                 _boundSimulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
+                _boundSimulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+                _boundSimulation.OnUltimateSequenceStepImpact -= HandleUltimateSequenceStepImpact;
                 _boundSimulation = null;
             }
 
@@ -447,6 +471,20 @@ namespace UnDFight
         private void HandleAnyDashStarted(FighterController fighter, bool isForward) => PlayDash(isForward);
         private void HandleAnyProjectileFired(FighterController fighter, MoveData move) => PlayProjectileFire();
         private void HandleSuperFlashTriggered(FighterController caster, int freezeTicks) => PlaySuperFlash();
+        private void HandleUltimateFlashTriggered(FighterController caster, string moveName, int freezeTicks) => PlayUltimateFlash();
+        private void HandleUltimateSequenceStepImpact(
+            FighterController attacker,
+            FighterController defender,
+            int stepIndex,
+            int totalSteps,
+            Vector2 contactPoint,
+            int damageDealt,
+            bool isFinisher,
+            UltimateChoreographyStep step)
+        {
+            if (isFinisher) PlayUltimateFinisher();
+            else PlayUltimateHit(stepIndex);
+        }
         private void HandleUiMove() => PlayUiMove();
         private void HandleUiConfirm() => PlayUiConfirm();
         private void HandleUiBack() => PlayUiBack();

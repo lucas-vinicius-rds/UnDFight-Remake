@@ -170,7 +170,7 @@ namespace UnDFight
 
             debugText.text =
                 $"<b>Sim 60Hz</b> #{simulation.CurrentTick} | FPS {_currentFps:F0} | {matchLabel} | Hitstop={simulation.HitstopTicksRemaining} | [F1] Boxes: {boxes}{cpuTag}\n" +
-                $"{p1Info}   ||   {p2Info}   |   <color=#8594A8>P1: WASD+JKUI/L | P2: Arrows+Num4512/6</color>";
+                $"{p1Info}   ||   {p2Info}   |   <color=#8594A8>P1: WASD+JKUI/L/O | P2: Arrows+Num4512/6/3 | Definitivo (3 barras): Bloqueio + Especial</color>";
         }
 
         private static string FormatFighterLine(string label, FighterController f)

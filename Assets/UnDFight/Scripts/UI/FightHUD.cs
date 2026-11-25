@@ -72,8 +72,8 @@ namespace UnDFight
         [SerializeField] private UnityEngine.UI.Image[] p2RoundPips;
         [SerializeField] private TextMeshProUGUI p2CalloutText;
 
-        [Header("Bottom-Corner EX / SUPER Meters (Data-Driven)")]
-        [SerializeField, Min(1)] private int meterSegmentCount = 2;
+        [Header("Bottom-Corner EX / SUPER / ULT Meters (Data-Driven)")]
+        [SerializeField, Min(1)] private int meterSegmentCount = 3;
         [SerializeField] private RectTransform p1EnergyMeterRoot;
         [SerializeField] private RectTransform p2EnergyMeterRoot;
         [SerializeField] private UnityEngine.UI.Image p1SuperFill;
@@ -146,6 +146,13 @@ namespace UnDFight
         private bool _searchedFightMenu;
         private readonly List<MeterMedallionView> _p1Medallions = new List<MeterMedallionView>();
         private readonly List<MeterMedallionView> _p2Medallions = new List<MeterMedallionView>();
+        private UnityEngine.UI.Image _p1MeterBorder;
+        private UnityEngine.UI.Image _p2MeterBorder;
+
+        private bool _ultimateBannerActive;
+        private string _ultimateBannerTitle = string.Empty;
+        private string _ultimateBannerSubtitle = string.Empty;
+        private float _ultimateFlashFallbackTimer;
 
         public bool IsTowerBadgeVisible => _towerBadgeRoot != null && _towerBadgeRoot.gameObject.activeSelf;
         public string TowerBadgeText => _towerBadgeLabel != null ? _towerBadgeLabel.text : string.Empty;
@@ -154,6 +161,10 @@ namespace UnDFight
         public UnityEngine.UI.Image CenterEmblemImage => centerEmblemImage;
         public GameObject BannerContainer => bannerContainer;
         public bool IsBannerVisible => bannerContainer != null && bannerContainer.activeSelf;
+        public string CurrentBannerTitle => bannerText != null ? bannerText.text : string.Empty;
+        public string CurrentBannerSubtitle => subtitleText != null ? subtitleText.text : string.Empty;
+        public string P1SuperStatusText => p1SuperText != null ? p1SuperText.text : string.Empty;
+        public string P2SuperStatusText => p2SuperText != null ? p2SuperText.text : string.Empty;
 
         public void SetFightMenuController(FightMenuController controller)
         {
@@ -233,6 +244,8 @@ namespace UnDFight
             {
                 simulation.OnCombatHit -= HandleCombatHit;
                 simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
+                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
             }
             simulation = sim;
             matchManager = manager;
@@ -240,6 +253,8 @@ namespace UnDFight
             {
                 simulation.OnCombatHit += HandleCombatHit;
                 simulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
+                simulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceEnded += HandleUltimateSequenceEnded;
             }
             EnsureSuperAndComboWidgets();
             EnsureStagePromptWidgets();
@@ -269,6 +284,8 @@ namespace UnDFight
             {
                 simulation.OnCombatHit -= HandleCombatHit;
                 simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
+                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
             }
 
             simulation = sim;
@@ -292,6 +309,8 @@ namespace UnDFight
             {
                 simulation.OnCombatHit += HandleCombatHit;
                 simulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
+                simulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceEnded += HandleUltimateSequenceEnded;
             }
             EnsureSuperAndComboWidgets();
             EnsureStagePromptWidgets();
@@ -782,6 +801,7 @@ namespace UnDFight
                 ref p1SuperFill,
                 ref p1SuperText,
                 ref p1SuperTextShadow,
+                ref _p1MeterBorder,
                 _p1Medallions);
 
             BuildSingleBottomEnergyMeter(
@@ -793,6 +813,7 @@ namespace UnDFight
                 ref p2SuperFill,
                 ref p2SuperText,
                 ref p2SuperTextShadow,
+                ref _p2MeterBorder,
                 _p2Medallions);
         }
 
@@ -805,6 +826,7 @@ namespace UnDFight
             ref UnityEngine.UI.Image superFill,
             ref TextMeshProUGUI superText,
             ref TextMeshProUGUI superTextShadow,
+            ref UnityEngine.UI.Image meterBorder,
             List<MeterMedallionView> medallions)
         {
             string rootName = isLeft ? "P1_EnergyMeter" : "P2_EnergyMeter";
@@ -885,12 +907,16 @@ namespace UnDFight
             superTextShadow = MenuUiFactory.CreateText(
                 isLeft ? "P1_SuperText_Shadow" : "P2_SuperText_Shadow",
                 medRowRt,
-                "ESPECIAL 0%",
+                "ENERGIA 0/3",
                 13f,
                 FontStyles.Bold,
                 isLeft ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight,
                 new Color(0.015f, 0.022f, 0.035f, 0.92f),
-                characterSpacing: 2.5f);
+                characterSpacing: 2.0f);
+            superTextShadow.enableAutoSizing = true;
+            superTextShadow.fontSizeMin = 9.5f;
+            superTextShadow.fontSizeMax = 13f;
+            superTextShadow.textWrappingMode = TextWrappingModes.NoWrap;
             superTextShadow.rectTransform.anchorMin = new Vector2(0f, 0f);
             superTextShadow.rectTransform.anchorMax = new Vector2(1f, 1f);
             superTextShadow.rectTransform.offsetMin = new Vector2((isLeft ? statusOffset : 4f) + 1.5f, -1.5f);
@@ -899,12 +925,16 @@ namespace UnDFight
             superText = MenuUiFactory.CreateText(
                 isLeft ? "P1_SuperText" : "P2_SuperText",
                 medRowRt,
-                "ESPECIAL 0%",
+                "ENERGIA 0/3",
                 13f,
                 FontStyles.Bold,
                 isLeft ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight,
                 MenuUiFactory.TextSubtitle,
-                characterSpacing: 2.5f);
+                characterSpacing: 2.0f);
+            superText.enableAutoSizing = true;
+            superText.fontSizeMin = 9.5f;
+            superText.fontSizeMax = 13f;
+            superText.textWrappingMode = TextWrappingModes.NoWrap;
             superText.rectTransform.anchorMin = new Vector2(0f, 0f);
             superText.rectTransform.anchorMax = new Vector2(1f, 1f);
             superText.rectTransform.offsetMin = new Vector2(isLeft ? statusOffset : 4f, 0f);
@@ -912,6 +942,7 @@ namespace UnDFight
 
             // Middle: Segmented Energy Bar Frame
             RectTransform barFrame = MenuUiFactory.CreatePanel("EnergyBarFrame", meterRoot, MenuUiFactory.SlateBorderDark, solidSprite);
+            meterBorder = barFrame.GetComponent<UnityEngine.UI.Image>();
             barFrame.anchorMin = new Vector2(0f, 0f);
             barFrame.anchorMax = new Vector2(1f, 0f);
             barFrame.pivot = new Vector2(0.5f, 0f);
@@ -1050,6 +1081,10 @@ namespace UnDFight
                 simulation.OnCombatHit += HandleCombatHit;
                 simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
                 simulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
+                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+                simulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
+                simulation.OnUltimateSequenceEnded += HandleUltimateSequenceEnded;
             }
             EnsureSuperAndComboWidgets();
             EnsureStagePromptWidgets();
@@ -1063,6 +1098,8 @@ namespace UnDFight
             {
                 simulation.OnCombatHit -= HandleCombatHit;
                 simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
+                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceEnded -= HandleUltimateSequenceEnded;
             }
         }
 
@@ -1070,6 +1107,17 @@ namespace UnDFight
         {
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             float unscaledDt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+            if (_ultimateFlashFallbackTimer > 0f &&
+                (simulation == null || (!simulation.IsUltimateSequenceActive && simulation.SuperFlashTicksRemaining <= 0)))
+            {
+                _ultimateFlashFallbackTimer = Mathf.Max(0f, _ultimateFlashFallbackTimer - unscaledDt);
+                if (_ultimateFlashFallbackTimer <= 0f)
+                {
+                    _ultimateBannerActive = false;
+                    _ultimateBannerTitle = string.Empty;
+                    _ultimateBannerSubtitle = string.Empty;
+                }
+            }
             UpdateFighterBars(dt);
             UpdateRoundAndTimerUI();
             UpdateCallouts(dt, unscaledDt);
@@ -1108,8 +1156,8 @@ namespace UnDFight
             UpdateFighterIdentity();
             ApplyHealthWidgets(p1HealthFill, p1DamageTrailFill, _p1PrevRatio, _p1TrailRatio);
             ApplyHealthWidgets(p2HealthFill, p2DamageTrailFill, _p2PrevRatio, _p2TrailRatio);
-            UpdateSingleSuperBar(simulation != null ? simulation.Fighter1 : null, p1SuperFill, p1SuperText, p1SuperTextShadow, _p1Medallions);
-            UpdateSingleSuperBar(simulation != null ? simulation.Fighter2 : null, p2SuperFill, p2SuperText, p2SuperTextShadow, _p2Medallions);
+            UpdateSingleSuperBar(simulation != null ? simulation.Fighter1 : null, isP1: true, p1SuperFill, p1SuperText, p1SuperTextShadow, _p1MeterBorder, _p1Medallions);
+            UpdateSingleSuperBar(simulation != null ? simulation.Fighter2 : null, isP1: false, p2SuperFill, p2SuperText, p2SuperTextShadow, _p2MeterBorder, _p2Medallions);
             UpdateRoundAndTimerUI();
 
             if (p1CalloutText != null) p1CalloutText.text = string.Empty;
@@ -1142,6 +1190,43 @@ namespace UnDFight
                 if (casterIsP1) _p1CalloutTimer = calloutDurationSeconds;
                 else _p2CalloutTimer = calloutDurationSeconds;
             }
+        }
+
+        private void HandleUltimateFlashTriggered(FighterController caster, string moveName, int freezeTicks)
+        {
+            _ultimateBannerActive = true;
+            _ultimateBannerTitle = !string.IsNullOrWhiteSpace(moveName)
+                ? moveName.ToUpperInvariant()
+                : "GOLPE DEFINITIVO";
+            string casterName = caster != null && caster.Data != null && !string.IsNullOrWhiteSpace(caster.Data.fighterName)
+                ? caster.Data.fighterName.ToUpperInvariant()
+                : "LUTADOR";
+            _ultimateBannerSubtitle = $"GOLPE DEFINITIVO \u2022 {casterName}";
+            _ultimateFlashFallbackTimer = Mathf.Max(0.45f, (freezeTicks + 14) * FightSimulation.TickDeltaTime);
+
+            if (simulation != null && caster != null)
+            {
+                bool casterIsP1 = caster == simulation.Fighter1;
+                TextMeshProUGUI targetCallout = casterIsP1 ? p1CalloutText : p2CalloutText;
+                if (targetCallout != null)
+                {
+                    targetCallout.text = "DEFINITIVO!";
+                    targetCallout.color = MenuUiFactory.UnDFSky;
+                    if (casterIsP1) _p1CalloutTimer = calloutDurationSeconds;
+                    else _p2CalloutTimer = calloutDurationSeconds;
+                }
+            }
+
+            UpdateBannerUI();
+        }
+
+        private void HandleUltimateSequenceEnded(FighterController attacker, FighterController defender)
+        {
+            _ultimateBannerActive = false;
+            _ultimateBannerTitle = string.Empty;
+            _ultimateBannerSubtitle = string.Empty;
+            _ultimateFlashFallbackTimer = 0f;
+            UpdateBannerUI();
         }
 
         private void HandleCombatHit(CombatHitEvent hit)
@@ -1273,8 +1358,8 @@ namespace UnDFight
 
             UpdateSingleHealthBar(p1, p1HealthFill, p1DamageTrailFill, ref _p1PrevRatio, ref _p1TrailRatio, ref _p1TrailHoldTimer, dt);
             UpdateSingleHealthBar(p2, p2HealthFill, p2DamageTrailFill, ref _p2PrevRatio, ref _p2TrailRatio, ref _p2TrailHoldTimer, dt);
-            UpdateSingleSuperBar(p1, p1SuperFill, p1SuperText, p1SuperTextShadow, _p1Medallions);
-            UpdateSingleSuperBar(p2, p2SuperFill, p2SuperText, p2SuperTextShadow, _p2Medallions);
+            UpdateSingleSuperBar(p1, isP1: true, p1SuperFill, p1SuperText, p1SuperTextShadow, _p1MeterBorder, _p1Medallions);
+            UpdateSingleSuperBar(p2, isP1: false, p2SuperFill, p2SuperText, p2SuperTextShadow, _p2MeterBorder, _p2Medallions);
             UpdateFighterIdentity();
         }
 
@@ -1363,63 +1448,82 @@ namespace UnDFight
 
         private void UpdateRoundAndTimerUI()
         {
-            if (matchManager == null)
+            if (matchManager != null)
             {
-                return;
+                if (timerText != null)
+                {
+                    string val;
+                    Color col;
+                    if (matchManager.IsTrainingMode)
+                    {
+                        val = "\u221E";
+                        col = MenuUiFactory.TextActive;
+                    }
+                    else
+                    {
+                        int sec = matchManager.RemainingSeconds;
+                        val = sec.ToString("00");
+                        col = sec <= 15 ? lowHealthColor : MenuUiFactory.TextActive;
+                    }
+
+                    if (timerText.text != val) timerText.text = val;
+                    timerText.color = col;
+                    if (timerShadow != null && timerShadow.text != val) timerShadow.text = val;
+                }
+
+                UpdatePips(p1RoundPips, matchManager.P1RoundsWon);
+                UpdatePips(p2RoundPips, matchManager.P2RoundsWon);
+
+                if (matchManager.Phase == MatchPhase.RoundIntro || matchManager.Phase == MatchPhase.MatchOver)
+                {
+                    _ultimateBannerActive = false;
+                    _ultimateBannerTitle = string.Empty;
+                    _ultimateBannerSubtitle = string.Empty;
+                    _ultimateFlashFallbackTimer = 0f;
+                }
             }
 
-            if (timerText != null)
-            {
-                string val;
-                Color col;
-                if (matchManager.IsTrainingMode)
-                {
-                    val = "\u221E";
-                    col = MenuUiFactory.TextActive;
-                }
-                else
-                {
-                    int sec = matchManager.RemainingSeconds;
-                    val = sec.ToString("00");
-                    col = sec <= 15 ? lowHealthColor : MenuUiFactory.TextActive;
-                }
+            UpdateBannerUI();
+            UpdateTowerBadgeUI();
+        }
 
-                if (timerText.text != val) timerText.text = val;
-                timerText.color = col;
-                if (timerShadow != null && timerShadow.text != val) timerShadow.text = val;
-            }
-
-            UpdatePips(p1RoundPips, matchManager.P1RoundsWon);
-            UpdatePips(p2RoundPips, matchManager.P2RoundsWon);
-
+        private void UpdateBannerUI()
+        {
             bool suppressBanner = ShouldSuppressBanner();
-            bool hasBanner = !suppressBanner && !string.IsNullOrEmpty(matchManager.BannerText);
+            bool useUltimateBanner = _ultimateBannerActive && !string.IsNullOrEmpty(_ultimateBannerTitle);
+
+            string titleToShow = useUltimateBanner
+                ? _ultimateBannerTitle
+                : (matchManager != null ? matchManager.BannerText : string.Empty);
+            string subtitleToShow = useUltimateBanner
+                ? _ultimateBannerSubtitle
+                : (matchManager != null ? matchManager.SubtitleText : string.Empty);
+
+            bool hasBanner = !suppressBanner && !string.IsNullOrEmpty(titleToShow);
             if (bannerContainer != null && bannerContainer.activeSelf != hasBanner)
             {
                 bannerContainer.SetActive(hasBanner);
             }
             if (bannerText != null)
             {
-                bannerText.text = matchManager.BannerText;
+                bannerText.text = titleToShow;
             }
             if (bannerTextShadow != null)
             {
-                bannerTextShadow.text = matchManager.BannerText;
+                bannerTextShadow.text = titleToShow;
             }
 
-            bool hasSubtitle = !string.IsNullOrEmpty(matchManager.SubtitleText);
+            bool hasSubtitle = hasBanner && !string.IsNullOrEmpty(subtitleToShow);
             if (subtitleText != null)
             {
                 subtitleText.gameObject.SetActive(hasSubtitle);
-                subtitleText.text = matchManager.SubtitleText;
+                subtitleText.text = subtitleToShow;
             }
             if (subtitleTextShadow != null)
             {
                 subtitleTextShadow.gameObject.SetActive(hasSubtitle);
-                subtitleTextShadow.text = matchManager.SubtitleText;
+                subtitleTextShadow.text = subtitleToShow;
             }
-
-            UpdateTowerBadgeUI();
         }
 
         private bool ShouldSuppressBanner()
@@ -1524,22 +1628,30 @@ namespace UnDFight
 
         private void UpdateSingleSuperBar(
             FighterController fighter,
+            bool isP1,
             UnityEngine.UI.Image superFill,
             TextMeshProUGUI superText,
             TextMeshProUGUI superTextShadow,
+            UnityEngine.UI.Image meterBorder,
             List<MeterMedallionView> medallions)
         {
             float ratio = fighter != null ? fighter.SuperNormalized : 0f;
-            bool isSuperReady = fighter != null && fighter.CanUseSpecial;
-            bool isExReady = fighter != null && fighter.CanUseEx && !isSuperReady;
+            int fullBars = fighter != null ? fighter.FullSuperBars : 0;
+            bool isUltReady = fighter != null && fighter.CanUseUltimate;
+            bool isSpecialReady = fighter != null && fighter.CanUseSpecial && !isUltReady;
+            bool isExReady = fighter != null && fighter.CanUseEx && !isSpecialReady && !isUltReady;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
 
             if (superFill != null)
             {
                 superFill.fillAmount = ratio;
-                if (isSuperReady)
+                if (isUltReady)
                 {
-                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
                     superFill.color = Color.Lerp(superReadyColorA, superReadyColorB, pulse);
+                }
+                else if (isSpecialReady)
+                {
+                    superFill.color = Color.Lerp(superReadyColorA, superReadyColorB, 0.35f);
                 }
                 else if (isExReady)
                 {
@@ -1551,14 +1663,23 @@ namespace UnDFight
                 }
             }
 
+            if (meterBorder != null)
+            {
+                meterBorder.color = isUltReady
+                    ? Color.Lerp(MenuUiFactory.UnDFSky, MenuUiFactory.TextActive, pulse * 0.65f)
+                    : MenuUiFactory.SlateBorderDark;
+            }
+
             int segments = Mathf.Max(1, meterSegmentCount);
-            int filledSegments = Mathf.FloorToInt(ratio * segments + 0.0001f);
+            int litCount = segments == 3
+                ? Mathf.Clamp(fullBars, 0, 3)
+                : Mathf.FloorToInt(ratio * segments + 0.0001f);
             for (int i = 0; i < medallions.Count; i++)
             {
                 MeterMedallionView m = medallions[i];
-                bool lit = i < filledSegments;
+                bool lit = i < litCount;
                 if (m.Ring != null) m.Ring.color = lit ? MenuUiFactory.UnDFSky : MenuUiFactory.SlateBorderDark;
-                if (m.Fill != null) m.Fill.color = lit ? MenuUiFactory.UnDFRoyal : MenuUiFactory.ObsidianBg;
+                if (m.Fill != null) m.Fill.color = lit ? (isUltReady ? MenuUiFactory.UnDFBlue : MenuUiFactory.UnDFRoyal) : MenuUiFactory.ObsidianBg;
                 if (m.Label != null) m.Label.color = lit ? MenuUiFactory.TextActive : MenuUiFactory.TextInactive;
             }
 
@@ -1566,21 +1687,24 @@ namespace UnDFight
             {
                 string label;
                 Color labelColor;
-                if (isSuperReady)
+                if (isUltReady)
                 {
-                    label = "SUPER PRONTO";
-                    labelColor = MenuUiFactory.UnDFSky;
+                    label = isP1 ? "DEFINITIVO PRONTO \u2022 L+O" : "DEFINITIVO PRONTO!";
+                    labelColor = Color.Lerp(MenuUiFactory.UnDFSky, MenuUiFactory.TextActive, pulse * 0.45f);
+                }
+                else if (isSpecialReady)
+                {
+                    label = "ESPECIAL PRONTO \u2022 2/3";
+                    labelColor = MenuUiFactory.UnDFBlue;
                 }
                 else if (isExReady)
                 {
-                    int pct = fighter != null ? fighter.SuperGauge : 50;
-                    label = $"EX PRONTO \u2022 {pct}%";
+                    label = "EX PRONTO \u2022 1/3";
                     labelColor = MenuUiFactory.UnDFBlue;
                 }
                 else
                 {
-                    int pct = fighter != null ? fighter.SuperGauge : 0;
-                    label = $"ESPECIAL {pct}%";
+                    label = "ENERGIA 0/3";
                     labelColor = MenuUiFactory.TextSubtitle;
                 }
 
@@ -1616,13 +1740,13 @@ namespace UnDFight
                 return;
             }
 
-            if (_p1Medallions.Count == 0 || p1SuperFill == null || p1SuperText == null || p1SuperTextShadow == null)
+            if (_p1Medallions.Count == 0 || p1SuperFill == null || p1SuperText == null || p1SuperTextShadow == null || _p1MeterBorder == null)
             {
-                RebindMeterReferences(p1EnergyMeterRoot, isLeft: true, ref p1SuperFill, ref p1SuperText, ref p1SuperTextShadow, _p1Medallions);
+                RebindMeterReferences(p1EnergyMeterRoot, isLeft: true, ref p1SuperFill, ref p1SuperText, ref p1SuperTextShadow, ref _p1MeterBorder, _p1Medallions);
             }
-            if (_p2Medallions.Count == 0 || p2SuperFill == null || p2SuperText == null || p2SuperTextShadow == null)
+            if (_p2Medallions.Count == 0 || p2SuperFill == null || p2SuperText == null || p2SuperTextShadow == null || _p2MeterBorder == null)
             {
-                RebindMeterReferences(p2EnergyMeterRoot, isLeft: false, ref p2SuperFill, ref p2SuperText, ref p2SuperTextShadow, _p2Medallions);
+                RebindMeterReferences(p2EnergyMeterRoot, isLeft: false, ref p2SuperFill, ref p2SuperText, ref p2SuperTextShadow, ref _p2MeterBorder, _p2Medallions);
             }
         }
 
@@ -1632,6 +1756,7 @@ namespace UnDFight
             ref UnityEngine.UI.Image superFill,
             ref TextMeshProUGUI superText,
             ref TextMeshProUGUI superTextShadow,
+            ref UnityEngine.UI.Image meterBorder,
             List<MeterMedallionView> medallions)
         {
             if (root == null) return;
@@ -1639,6 +1764,8 @@ namespace UnDFight
             string textName = isLeft ? "P1_SuperText" : "P2_SuperText";
             string shadowName = isLeft ? "P1_SuperText_Shadow" : "P2_SuperText_Shadow";
 
+            Transform frameTr = root.Find("EnergyBarFrame");
+            if (frameTr != null) meterBorder = frameTr.GetComponent<UnityEngine.UI.Image>();
             Transform fillTr = FindDescendant(root, fillName);
             if (fillTr != null) superFill = fillTr.GetComponent<UnityEngine.UI.Image>();
             Transform textTr = FindDescendant(root, textName);

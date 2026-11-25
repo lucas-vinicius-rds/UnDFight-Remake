@@ -39,6 +39,16 @@ namespace UnDFight
         private Transform _superFocusTarget;
         private float _superFocusRemaining;
 
+        private bool _ultimateCameraActive;
+        private bool _ultimateIntroMode;
+        private Transform _ultimateCaster;
+        private Transform _ultimateAttacker;
+        private Transform _ultimateDefender;
+        private float _ultimateTargetDistance = 3.5f;
+        private float _ultimateSideOffsetX;
+        private float _ultimateHeightBias;
+        private float _ultimateRemaining;
+
         public float CurrentShakeOffsetMagnitude { get; private set; }
         public float CurrentDistance => _currentDistance;
         public float MinDistance => minDistance;
@@ -47,6 +57,67 @@ namespace UnDFight
         public float StageMinX => stageMinX;
         public float StageMaxX => stageMaxX;
         public bool IsSuperCameraActive => _superFocusRemaining > 0f && _superFocusTarget != null;
+        public bool IsUltimateCameraActive => _ultimateCameraActive && _ultimateRemaining > 0f;
+
+        public void TriggerUltimateIntroFocus(Transform caster, float durationSeconds)
+        {
+            if (caster == null || durationSeconds <= 0f)
+            {
+                return;
+            }
+
+            _superFocusTarget = null;
+            _superFocusRemaining = 0f;
+
+            _ultimateCameraActive = true;
+            _ultimateIntroMode = true;
+            _ultimateCaster = caster;
+            _ultimateAttacker = caster;
+            _ultimateDefender = null;
+            _ultimateTargetDistance = Mathf.Clamp(3.5f, 3.1f, minDistance);
+            _ultimateSideOffsetX = 0f;
+            _ultimateHeightBias = 0.04f;
+            _ultimateRemaining = Mathf.Max(0.05f, durationSeconds);
+        }
+
+        public void TriggerUltimateStepShot(
+            Transform attacker,
+            Transform defender,
+            float distance,
+            float sideOffsetX,
+            float heightBias,
+            float durationSeconds)
+        {
+            if (attacker == null || defender == null || durationSeconds <= 0f)
+            {
+                return;
+            }
+
+            _superFocusTarget = null;
+            _superFocusRemaining = 0f;
+
+            _ultimateCameraActive = true;
+            _ultimateIntroMode = false;
+            _ultimateCaster = null;
+            _ultimateAttacker = attacker;
+            _ultimateDefender = defender;
+            _ultimateTargetDistance = Mathf.Clamp(distance, 3.1f, minDistance);
+            _ultimateSideOffsetX = sideOffsetX;
+            _ultimateHeightBias = Mathf.Clamp(heightBias, -0.10f, 0.35f);
+            _ultimateRemaining = Mathf.Max(0.05f, durationSeconds);
+        }
+
+        public void EndUltimateCamera()
+        {
+            _ultimateCameraActive = false;
+            _ultimateIntroMode = false;
+            _ultimateCaster = null;
+            _ultimateAttacker = null;
+            _ultimateDefender = null;
+            _ultimateSideOffsetX = 0f;
+            _ultimateHeightBias = 0f;
+            _ultimateRemaining = 0f;
+        }
 
         public void TriggerSuperCameraFocus(Transform target, float durationSeconds)
         {
@@ -123,7 +194,45 @@ namespace UnDFight
             float targetMidY;
             float smoothRate = zoomSmoothSpeed;
 
-            if (_superFocusRemaining > 0f && _superFocusTarget != null)
+            if (_ultimateCameraActive && _ultimateRemaining > 0f)
+            {
+                _ultimateRemaining = Mathf.Max(0f, _ultimateRemaining - dt);
+                float minSafeX = Mathf.Min(stageMinX + 1.6f, 0f);
+                float maxSafeX = Mathf.Max(stageMaxX - 1.6f, 0f);
+
+                if (_ultimateIntroMode && _ultimateCaster != null)
+                {
+                    desiredDistance = _ultimateTargetDistance;
+                    targetMidX = Mathf.Clamp(_ultimateCaster.position.x, minSafeX, maxSafeX);
+                    targetMidY = Mathf.Max(0f, _ultimateCaster.position.y) + heightOffset * 0.96f + Mathf.Max(-0.10f, _ultimateHeightBias);
+                    smoothRate = zoomSmoothSpeed * 3.0f;
+                }
+                else if (_ultimateAttacker != null && _ultimateDefender != null)
+                {
+                    desiredDistance = _ultimateTargetDistance;
+                    float midX = (_ultimateAttacker.position.x + _ultimateDefender.position.x) * 0.5f + _ultimateSideOffsetX;
+                    float midY = Mathf.Max(0f, (_ultimateAttacker.position.y + _ultimateDefender.position.y) * 0.5f);
+                    targetMidX = Mathf.Clamp(midX, minSafeX, maxSafeX);
+                    targetMidY = midY + heightOffset * 0.94f + Mathf.Max(-0.10f, _ultimateHeightBias);
+                    smoothRate = zoomSmoothSpeed * 2.6f;
+                }
+                else
+                {
+                    EndUltimateCamera();
+                    float separationX = Mathf.Abs(p1.x - p2.x);
+                    float separationY = Mathf.Abs(p1.y - p2.y);
+                    desiredDistance = Mathf.Clamp(minDistance + (separationX + separationY * 0.5f) * 0.48f + distancePadding * 0.25f, minDistance, maxDistance);
+                    float halfViewWidth = Mathf.Max(desiredDistance, _currentDistance) * 0.45f;
+                    targetMidX = Mathf.Clamp((p1.x + p2.x) * 0.5f, Mathf.Min(stageMinX + halfViewWidth, 0f), Mathf.Max(stageMaxX - halfViewWidth, 0f));
+                    targetMidY = Mathf.Max(0f, (p1.y + p2.y) * 0.5f) + heightOffset;
+                }
+
+                if (_ultimateRemaining <= 0f)
+                {
+                    EndUltimateCamera();
+                }
+            }
+            else if (_superFocusRemaining > 0f && _superFocusTarget != null)
             {
                 _superFocusRemaining = Mathf.Max(0f, _superFocusRemaining - dt);
                 desiredDistance = Mathf.Max(3.6f, minDistance * 0.62f);

@@ -476,16 +476,30 @@ namespace UnDFight.Tests
             Assert.AreEqual(new Vector2(1f, 0f), hud.P2EnergyMeterRoot.anchorMin);
             Assert.AreEqual(new Vector2(1f, 0f), hud.P2EnergyMeterRoot.anchorMax);
 
-            // Default 2-bar EX/SUPER layout: 1 divider + 2 medallions + UnDF blue signature base
+            // Default 3-bar EX/S/ULT layout: 2 dividers + 3 medallions (EX, S, ULT) + UnDF blue signature base
+            Assert.AreEqual(3, hud.MeterSegmentCount);
+            Assert.AreEqual(2, hud.GetMeterDividerCount(0));
+            Assert.AreEqual(2, hud.GetMeterDividerCount(1));
+            Assert.AreEqual(3, hud.GetMeterMedallionCount(0));
+            Assert.AreEqual(3, hud.GetMeterMedallionCount(1));
+            Assert.IsNotNull(hud.P1EnergyMeterRoot.Find("UnDFSignatureBase"));
+            Assert.IsNotNull(hud.P2EnergyMeterRoot.Find("UnDFSignatureBase"));
+
+            // Verify medallion labels EX / S / ULT
+            Transform p1Row = hud.P1EnergyMeterRoot.Find("MedallionsRow");
+            Assert.IsNotNull(p1Row);
+            Assert.AreEqual("EX", p1Row.Find("Medallion_0/Inner/Tag")?.GetComponent<TextMeshProUGUI>()?.text);
+            Assert.AreEqual("S", p1Row.Find("Medallion_1/Inner/Tag")?.GetComponent<TextMeshProUGUI>()?.text);
+            Assert.AreEqual("ULT", p1Row.Find("Medallion_2/Inner/Tag")?.GetComponent<TextMeshProUGUI>()?.text);
+
+            // Dynamic reconfiguration 3 <-> 2 <-> 3 continues to auto-rebuild dividers & medallions
+            hud.MeterSegmentCount = 2;
             Assert.AreEqual(2, hud.MeterSegmentCount);
             Assert.AreEqual(1, hud.GetMeterDividerCount(0));
             Assert.AreEqual(1, hud.GetMeterDividerCount(1));
             Assert.AreEqual(2, hud.GetMeterMedallionCount(0));
             Assert.AreEqual(2, hud.GetMeterMedallionCount(1));
-            Assert.IsNotNull(hud.P1EnergyMeterRoot.Find("UnDFSignatureBase"));
-            Assert.IsNotNull(hud.P2EnergyMeterRoot.Find("UnDFSignatureBase"));
 
-            // Future-proof 3-bar Ultimate layout: setting MeterSegmentCount = 3 auto-rebuilds dividers & medallions
             hud.MeterSegmentCount = 3;
             Assert.AreEqual(3, hud.MeterSegmentCount);
             Assert.AreEqual(2, hud.GetMeterDividerCount(0));

@@ -183,11 +183,15 @@ namespace UnDFight
             _hintFooterText = MenuUiFactory.CreateText(
                 "FooterHint",
                 modal,
-                "WASD/Setas/D-Pad: Navegar  |  Esquerda/Direita: Ajustar  |  Enter/Clique: Remapear Tecla  |  Esc: Salvar e Voltar",
-                19f,
+                "WASD/Setas/D-Pad: Navegar  |  Enter/Clique: Remapear  |  Definitivo (3 barras): Bloqueio + Especial  |  Esc: Salvar e Voltar",
+                18f,
                 FontStyles.Normal,
                 TextAlignmentOptions.Center,
                 MenuUiFactory.TextInactive);
+            _hintFooterText.enableAutoSizing = true;
+            _hintFooterText.fontSizeMin = 13.5f;
+            _hintFooterText.fontSizeMax = 18f;
+            _hintFooterText.textWrappingMode = TextWrappingModes.NoWrap;
             PlaceTopLeftRect(_hintFooterText.rectTransform, 44f, -842f, 1392f, 38f);
 
             navigationGroup.OnCancel = () =>

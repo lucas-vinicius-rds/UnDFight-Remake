@@ -26,6 +26,21 @@ namespace UnDFight
             public float RaySpeed;
         }
 
+        private sealed class ActiveShockwaveRing
+        {
+            public GameObject Root;
+            public LineRenderer Line;
+            public Material Mat;
+            public Color BaseColor;
+            public Vector3 Center;
+            public float StartRadius;
+            public float EndRadius;
+            public float StartWidth;
+            public float Elapsed;
+            public float Duration;
+            public int Segments;
+        }
+
         [Header("References")]
         [SerializeField] private FightSimulation simulation;
         [SerializeField] private MatchManager matchManager;
@@ -35,6 +50,7 @@ namespace UnDFight
         [SerializeField] private bool showDebugBoxes = false;
 
         private readonly List<ActiveBurst> _activeBursts = new List<ActiveBurst>();
+        private readonly List<ActiveShockwaveRing> _activeRings = new List<ActiveShockwaveRing>();
         private Shader _unlitShader;
         private Mesh _sphereMesh;
         private Mesh _cubeMesh;
@@ -55,6 +71,8 @@ namespace UnDFight
                 simulation.OnCombatHit -= HandleCombatHit;
                 simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
                 simulation.OnProjectileClashed -= HandleProjectileClashed;
+                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceStepImpact -= HandleUltimateSequenceStepImpact;
             }
             simulation = sim;
             if (hud != null)
@@ -66,6 +84,8 @@ namespace UnDFight
                 simulation.OnCombatHit += HandleCombatHit;
                 simulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
                 simulation.OnProjectileClashed += HandleProjectileClashed;
+                simulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceStepImpact += HandleUltimateSequenceStepImpact;
             }
         }
 
@@ -104,6 +124,10 @@ namespace UnDFight
                 simulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
                 simulation.OnProjectileClashed -= HandleProjectileClashed;
                 simulation.OnProjectileClashed += HandleProjectileClashed;
+                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+                simulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceStepImpact -= HandleUltimateSequenceStepImpact;
+                simulation.OnUltimateSequenceStepImpact += HandleUltimateSequenceStepImpact;
             }
             if (matchManager != null)
             {
@@ -119,6 +143,8 @@ namespace UnDFight
                 simulation.OnCombatHit -= HandleCombatHit;
                 simulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
                 simulation.OnProjectileClashed -= HandleProjectileClashed;
+                simulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
+                simulation.OnUltimateSequenceStepImpact -= HandleUltimateSequenceStepImpact;
             }
             if (matchManager != null)
             {
@@ -141,18 +167,20 @@ namespace UnDFight
                 DestroyBurst(_activeBursts[i]);
             }
             _activeBursts.Clear();
+
+            for (int i = 0; i < _activeRings.Count; i++)
+            {
+                DestroyShockwaveRing(_activeRings[i]);
+            }
+            _activeRings.Clear();
         }
 
         private void OnDestroy()
         {
-            for (int i = 0; i < _activeBursts.Count; i++)
-            {
-                DestroyBurst(_activeBursts[i]);
-            }
-            _activeBursts.Clear();
+            ClearActiveBursts();
 
-            if (_hurtboxLineMat != null) Destroy(_hurtboxLineMat);
-            if (_hitboxLineMat != null) Destroy(_hitboxLineMat);
+            if (_hurtboxLineMat != null) DestroyObjectSafe(_hurtboxLineMat);
+            if (_hitboxLineMat != null) DestroyObjectSafe(_hitboxLineMat);
         }
 
         public void SetDebugBoxesVisible(bool visible)
@@ -173,8 +201,138 @@ namespace UnDFight
                 SetDebugBoxesVisible(!showDebugBoxes);
             }
 
-            UpdateActiveBursts(Mathf.Min(Time.deltaTime, 0.05f));
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            UpdateActiveBursts(dt);
+            UpdateActiveRings(dt);
             UpdateDebugBoxes();
+        }
+
+        private static bool IsBossExecutiveFighter(FighterController fighter)
+        {
+            return fighter != null &&
+                   fighter.Data != null &&
+                   (fighter.Data.isSecretBoss || fighter.Data.archetype == FightingArchetype.BossExecutive);
+        }
+
+        private void HandleUltimateFlashTriggered(FighterController caster, string moveName, int freezeTicks)
+        {
+            if (caster == null) return;
+
+            Vector2 center = caster.SimPosition + new Vector2(0f, caster.CurrentHurtboxHeight * 0.62f);
+            bool isBoss = IsBossExecutiveFighter(caster);
+
+            Color coreColor = isBoss
+                ? new Color(0.980f, 0.800f, 0.082f, 1.0f)   // #FACC15 Boss Gold
+                : new Color(0.929f, 0.949f, 0.969f, 1.0f);  // #EDF2F7 Matte White
+            Color rayColor = isBoss
+                ? new Color(0.863f, 0.149f, 0.149f, 1.0f)   // #DC2626 Boss Crimson
+                : new Color(0.239f, 0.541f, 0.780f, 1.0f);  // #3D8AC7 UnDF Blue
+            Color ringColor = isBoss
+                ? new Color(0.980f, 0.800f, 0.082f, 0.96f)
+                : new Color(0.545f, 0.788f, 0.933f, 0.96f); // #8BC9EE UnDF Sky
+
+            float duration = Mathf.Max(0.36f, freezeTicks * FightSimulation.TickDeltaTime * 1.15f);
+            SpawnCustomSparkBurst(
+                "VFX_UltimateFlash",
+                center,
+                coreColor,
+                rayColor,
+                duration: duration,
+                initialScale: 0.76f,
+                maxCoreScale: 1.80f,
+                rayCount: 28,
+                raySpeed: 6.8f);
+
+            SpawnShockwaveRing(
+                "VFX_UltimateFlashRing",
+                center,
+                ringColor,
+                startRadius: 0.25f,
+                endRadius: 2.35f,
+                startWidth: 0.11f,
+                duration: 0.38f);
+        }
+
+        private void HandleUltimateSequenceStepImpact(
+            FighterController attacker,
+            FighterController defender,
+            int stepIndex,
+            int totalSteps,
+            Vector2 contactPoint,
+            int damageDealt,
+            bool isFinisher,
+            UltimateChoreographyStep step)
+        {
+            bool isBoss = IsBossExecutiveFighter(attacker);
+            Color coreColor = isBoss
+                ? new Color(0.980f, 0.800f, 0.082f, 1.0f)   // #FACC15
+                : new Color(0.929f, 0.949f, 0.969f, 1.0f);  // #EDF2F7
+            Color rayColor = isBoss
+                ? new Color(0.863f, 0.149f, 0.149f, 1.0f)   // #DC2626
+                : new Color(0.239f, 0.541f, 0.780f, 1.0f);  // #3D8AC7
+            Color ringPrimary = isBoss
+                ? new Color(0.980f, 0.800f, 0.082f, 0.96f)
+                : new Color(0.545f, 0.788f, 0.933f, 0.96f); // #8BC9EE
+            Color ringSecondary = isBoss
+                ? new Color(0.863f, 0.149f, 0.149f, 0.92f)
+                : new Color(0.929f, 0.949f, 0.969f, 0.92f); // #EDF2F7
+
+            if (isFinisher)
+            {
+                SpawnCustomSparkBurst(
+                    "VFX_UltimateFinisher",
+                    contactPoint,
+                    coreColor,
+                    rayColor,
+                    duration: 0.48f,
+                    initialScale: 0.70f,
+                    maxCoreScale: 1.75f,
+                    rayCount: 32,
+                    raySpeed: 7.4f);
+
+                SpawnShockwaveRing(
+                    "VFX_UltimateFinisherRingOuter",
+                    contactPoint,
+                    ringPrimary,
+                    startRadius: 0.28f,
+                    endRadius: 3.40f,
+                    startWidth: 0.13f,
+                    duration: 0.44f);
+
+                SpawnShockwaveRing(
+                    "VFX_UltimateFinisherRingInner",
+                    contactPoint,
+                    ringSecondary,
+                    startRadius: 0.18f,
+                    endRadius: 2.35f,
+                    startWidth: 0.09f,
+                    duration: 0.36f);
+                return;
+            }
+
+            int clampedStep = Mathf.Clamp(stepIndex, 0, 2);
+            SpawnCustomSparkBurst(
+                "VFX_UltimateHit",
+                contactPoint,
+                coreColor,
+                clampedStep == 2 ? ringPrimary : rayColor,
+                duration: 0.28f + clampedStep * 0.04f,
+                initialScale: 0.42f + clampedStep * 0.08f,
+                maxCoreScale: 0.85f + clampedStep * 0.18f,
+                rayCount: 14 + clampedStep * 4,
+                raySpeed: 4.6f + clampedStep * 0.65f);
+
+            if (clampedStep >= 2)
+            {
+                SpawnShockwaveRing(
+                    "VFX_UltimateHitRing",
+                    contactPoint,
+                    ringPrimary,
+                    startRadius: 0.20f,
+                    endRadius: 1.85f,
+                    startWidth: 0.08f,
+                    duration: 0.28f);
+            }
         }
 
         private void HandleSuperFlashTriggered(FighterController caster, int freezeTicks)
@@ -211,6 +369,13 @@ namespace UnDFight
 
         private void HandleCombatHit(CombatHitEvent hit)
         {
+            if (hit.Move != null &&
+                hit.Move.attackType == AttackType.Ultimate &&
+                hit.Outcome != HitOutcomeType.Blocked)
+            {
+                return;
+            }
+
             if (hit.WasArmorAbsorbed)
             {
                 SpawnCustomSparkBurst(
@@ -437,11 +602,108 @@ namespace UnDFight
             }
         }
 
+        private void SpawnShockwaveRing(
+            string objectName,
+            Vector2 center,
+            Color color,
+            float startRadius,
+            float endRadius,
+            float startWidth,
+            float duration,
+            int segments = 32)
+        {
+            int segCount = Mathf.Max(12, segments);
+            var root = new GameObject(objectName);
+            root.transform.SetParent(transform, false);
+            var lr = root.AddComponent<LineRenderer>();
+            Material mat = CreateUnlitMaterial(color);
+
+            lr.useWorldSpace = true;
+            lr.loop = true;
+            lr.positionCount = segCount;
+            lr.startWidth = startWidth;
+            lr.endWidth = startWidth;
+            lr.sharedMaterial = mat;
+            lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            lr.receiveShadows = false;
+
+            var ring = new ActiveShockwaveRing
+            {
+                Root = root,
+                Line = lr,
+                Mat = mat,
+                BaseColor = color,
+                Center = new Vector3(center.x, center.y, -0.22f),
+                StartRadius = startRadius,
+                EndRadius = endRadius,
+                StartWidth = startWidth,
+                Elapsed = 0f,
+                Duration = Mathf.Max(0.05f, duration),
+                Segments = segCount
+            };
+
+            ApplyRingCirclePoints(ring, startRadius);
+            _activeRings.Add(ring);
+        }
+
+        private void UpdateActiveRings(float dt)
+        {
+            for (int i = _activeRings.Count - 1; i >= 0; i--)
+            {
+                ActiveShockwaveRing ring = _activeRings[i];
+                ring.Elapsed += dt;
+                float t = Mathf.Clamp01(ring.Elapsed / ring.Duration);
+                float eased = 1f - (1f - t) * (1f - t);
+                float radius = Mathf.Lerp(ring.StartRadius, ring.EndRadius, eased);
+                float width = Mathf.Max(0.01f, ring.StartWidth * (1f - t * 0.80f));
+                float alpha = (1f - t) * (1f - t * 0.5f);
+
+                if (ring.Line != null)
+                {
+                    ring.Line.startWidth = width;
+                    ring.Line.endWidth = width;
+                    ApplyRingCirclePoints(ring, radius);
+                }
+
+                SetMaterialColor(ring.Mat, new Color(ring.BaseColor.r, ring.BaseColor.g, ring.BaseColor.b, ring.BaseColor.a * alpha));
+
+                if (ring.Elapsed >= ring.Duration)
+                {
+                    DestroyShockwaveRing(ring);
+                    _activeRings.RemoveAt(i);
+                }
+            }
+        }
+
+        private static void ApplyRingCirclePoints(ActiveShockwaveRing ring, float radius)
+        {
+            if (ring.Line == null) return;
+            for (int s = 0; s < ring.Segments; s++)
+            {
+                float angle = (s / (float)ring.Segments) * Mathf.PI * 2f;
+                Vector3 pt = ring.Center + new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f);
+                ring.Line.SetPosition(s, pt);
+            }
+        }
+
+        private static void DestroyShockwaveRing(ActiveShockwaveRing ring)
+        {
+            if (ring.Root != null) DestroyObjectSafe(ring.Root);
+            if (ring.Mat != null) DestroyObjectSafe(ring.Mat);
+        }
+
         private static void DestroyBurst(ActiveBurst burst)
         {
-            if (burst.Root != null) Destroy(burst.Root);
-            if (burst.CoreMat != null) Destroy(burst.CoreMat);
-            if (burst.RayMat != null) Destroy(burst.RayMat);
+            if (burst.Root != null) DestroyObjectSafe(burst.Root);
+            if (burst.CoreMat != null) DestroyObjectSafe(burst.CoreMat);
+            if (burst.RayMat != null) DestroyObjectSafe(burst.RayMat);
+        }
+
+        private static void DestroyObjectSafe(Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) Destroy(obj);
+            else DestroyImmediate(obj);
         }
 
         private void CreateDebugLineRenderers()

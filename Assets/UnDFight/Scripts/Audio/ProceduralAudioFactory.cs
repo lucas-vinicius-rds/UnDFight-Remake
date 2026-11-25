@@ -112,6 +112,55 @@ namespace UnDFight
             });
         }
 
+        public static AudioClip CreateUltimateFlashClip()
+        {
+            return BuildClip("SFX_UltimateFlash", 0.45f, (t, dur, rng) =>
+            {
+                float norm = t / dur;
+                float subEnv = FastAttackDecay(t, 0.003f, dur, 4.2f);
+                float subFreq = Mathf.Lerp(118f, 32f, Mathf.Pow(norm, 0.72f));
+                float subDrop = Mathf.Sin(2f * Mathf.PI * subFreq * t) * subEnv * 0.68f;
+
+                float riserEnv = Mathf.Clamp01(norm * 2.2f) * FastAttackDecay(t, 0.012f, dur, 3.2f);
+                float riserFreq = Mathf.Lerp(260f, 1460f, norm * norm);
+                float metalRiser = (Mathf.Sin(2f * Mathf.PI * riserFreq * t) * 0.42f +
+                                    Mathf.Sin(2f * Mathf.PI * riserFreq * 1.498f * t) * 0.28f +
+                                    Mathf.Sin(2f * Mathf.PI * 740f * t) * 0.16f) * riserEnv * 0.44f;
+
+                float crack = ((float)rng.NextDouble() * 2f - 1f) * FastAttackDecay(t, 0.001f, 0.08f, 16f) * 0.30f;
+                return subDrop + metalRiser + crack;
+            });
+        }
+
+        public static AudioClip CreateUltimateHitClip()
+        {
+            return BuildClip("SFX_UltimateHit", 0.20f, (t, dur, rng) =>
+            {
+                float bodyEnv = FastAttackDecay(t, 0.002f, dur, 11.5f);
+                float bodyFreq = Mathf.Lerp(185f, 40f, Mathf.Min(1f, t / 0.10f));
+                float punch = Mathf.Sin(2f * Mathf.PI * bodyFreq * t) * bodyEnv * 0.72f;
+                float mid = Mathf.Sin(2f * Mathf.PI * 118f * t) * FastAttackDecay(t, 0.002f, 0.09f, 17f) * 0.26f;
+                float snap = ((float)rng.NextDouble() * 2f - 1f) * FastAttackDecay(t, 0.001f, 0.065f, 21f) * 0.46f;
+                return punch + mid + snap;
+            });
+        }
+
+        public static AudioClip CreateUltimateFinisherClip()
+        {
+            return BuildClip("SFX_UltimateFinisher", 0.42f, (t, dur, rng) =>
+            {
+                float subEnv = FastAttackDecay(t, 0.002f, dur, 5.4f);
+                float subFreq = Mathf.Lerp(148f, 24f, Mathf.Min(1f, t / 0.20f));
+                float subBoom = Mathf.Sin(2f * Mathf.PI * subFreq * t) * subEnv * 0.80f;
+
+                float snap = ((float)rng.NextDouble() * 2f - 1f) * FastAttackDecay(t, 0.001f, 0.11f, 15f) * 0.52f;
+                float tailEnv = FastAttackDecay(t, 0.004f, dur, 7.6f);
+                float resonant = (Mathf.Sin(2f * Mathf.PI * 165f * t) * 0.45f +
+                                  Mathf.Sin(2f * Mathf.PI * 330f * t) * 0.28f) * tailEnv * 0.30f;
+                return subBoom + snap + resonant;
+            });
+        }
+
         public static AudioClip CreateExActivationClip()
         {
             return BuildClip("SFX_Ex_Activation", 0.20f, (t, dur, rng) =>
