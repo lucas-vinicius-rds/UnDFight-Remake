@@ -21,6 +21,9 @@ namespace UnDFight
         [Min(20f)] public float weightKg = 92f;
         [Tooltip("True when the FBX mesh was already exported at heightMeters in Blender (avoids double-scaling visualRoot).")]
         public bool fbxHeightPrebaked = false;
+        [Min(0f)]
+        [Tooltip("Height in meters baked into the FBX mesh when fbxHeightPrebaked is true. If > 0.1, VisualScale applies heightMeters / fbxBakedHeightMeters.")]
+        public float fbxBakedHeightMeters = 0f;
 
         [Header("Combat & Movement Base Stats (at Reference Weight)")]
         [Min(100)] public int maxHealth = 1000;
@@ -62,7 +65,11 @@ namespace UnDFight
 
         public WeightClass WeightCategory => FighterScaling.GetWeightClass(weightKg);
         public float ModelScale => FighterScaling.ComputeModelScale(heightMeters);
-        public float VisualScale => fbxHeightPrebaked ? 1.0f : ModelScale;
+        public float VisualScale => fbxHeightPrebaked
+            ? (fbxBakedHeightMeters > 0.1f
+                ? Mathf.Clamp(heightMeters / fbxBakedHeightMeters, FighterScaling.MinScaleFactor, FighterScaling.MaxScaleFactor)
+                : 1.0f)
+            : ModelScale;
         public float HurtboxScale => FighterScaling.ComputeHurtboxScale(heightMeters);
         public float EffectiveGravity => FighterScaling.ComputeEffectiveGravity(baseGravity, weightKg);
         public float EffectiveWalkForwardSpeed => FighterScaling.ComputeEffectiveWalkSpeed(walkForwardSpeed, weightKg);

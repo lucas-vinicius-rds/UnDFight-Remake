@@ -1,6 +1,6 @@
 # Frame Data — Isaac (`agile_striker`)
 
-- **Altura:** `1,73 m` | **Peso:** `73 kg` | **Faixa de Peso:** `Leve (<= 75 kg)` | **Arquétipo:** `Agile Striker`
+- **Altura:** `1,70 m` | **Peso:** `72 kg` | **Faixa de Peso:** `Leve (<= 75 kg)` | **Arquétipo:** `Agile Striker`
 - **Taxa de Quadros:** **`60 fps`** (`1 frame = 1 tick de simulação = 16,667 ms`)
 - **Rig:** Humanoid (`Isaac_Armature`, `52` ossos, escala `1.0`, sem *root motion*)
 - **FBX:** `Assets/UnDFight/Art/Models/Isaac/Isaac.fbx`

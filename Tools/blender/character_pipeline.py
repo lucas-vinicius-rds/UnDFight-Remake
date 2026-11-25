@@ -217,7 +217,7 @@ CHARACTER_CONFIGS = {
     "Lucas": {
         "name": "Lucas",
         "archetype_label": "Heavy Brawler",
-        "weight_kg": 92.0,
+        "weight_kg": 95.0,
         "weight_class": "heavy",
         "fighting_style": "heavy_brawler",
         "mesh_name": "Lucas_Body",
@@ -232,6 +232,7 @@ CHARACTER_CONFIGS = {
         "work_blend": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Source\Blend\Lucas.blend"),
         "export_fbx": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Models\Lucas\Lucas.fbx"),
         "target_height": 1.81,
+        "display_height_m": 1.81,
         "target_tris": 30000,
         "body_tris_target": 11200,
         "hair_z_threshold": 1.48,
@@ -267,7 +268,7 @@ CHARACTER_CONFIGS = {
     "Tiago": {
         "name": "Tiago",
         "archetype_label": "Street Scrappy",
-        "weight_kg": 87.0,
+        "weight_kg": 88.0,
         "weight_class": "medium",
         "fighting_style": "street_scrappy",
         "mesh_name": "Tiago_Body",
@@ -282,6 +283,7 @@ CHARACTER_CONFIGS = {
         "work_blend": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Source\Blend\Tiago.blend"),
         "export_fbx": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Models\Tiago\Tiago.fbx"),
         "target_height": 1.79,
+        "display_height_m": 1.78,
         "target_tris": 30000,
         "body_tris_target": 12000,
         "hair_z_threshold": 1.48,
@@ -365,7 +367,7 @@ CHARACTER_CONFIGS = {
     "Rochard": {
         "name": "Rochard",
         "archetype_label": "Agile Striker",
-        "weight_kg": 67.0,
+        "weight_kg": 60.0,
         "weight_class": "light",
         "fighting_style": "agile_striker",
         "mesh_name": "Rochard_Body",
@@ -380,6 +382,7 @@ CHARACTER_CONFIGS = {
         "work_blend": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Source\Blend\Rochard.blend"),
         "export_fbx": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Models\Rochard\Rochard.fbx"),
         "target_height": 1.75,
+        "display_height_m": 1.77,
         "target_tris": 30000,
         "body_tris_target": 12000,
         "hair_z_threshold": 1.44,
@@ -414,7 +417,7 @@ CHARACTER_CONFIGS = {
     "Isaac": {
         "name": "Isaac",
         "archetype_label": "Agile Striker",
-        "weight_kg": 73.0,
+        "weight_kg": 72.0,
         "weight_class": "light",
         "fighting_style": "agile_striker",
         "mesh_name": "Isaac_Body",
@@ -429,6 +432,7 @@ CHARACTER_CONFIGS = {
         "work_blend": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Source\Blend\Isaac.blend"),
         "export_fbx": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Models\Isaac\Isaac.fbx"),
         "target_height": 1.73,
+        "display_height_m": 1.70,
         "target_tris": 30000,
         "body_tris_target": 12000,
         "hair_z_threshold": 1.40,
@@ -464,7 +468,7 @@ CHARACTER_CONFIGS = {
     "Enomoto": {
         "name": "Enomoto",
         "archetype_label": "Technical Striker",
-        "weight_kg": 80.0,
+        "weight_kg": 81.0,
         "weight_class": "medium",
         "fighting_style": "technical_striker",
         "mesh_name": "Enomoto_Body",
@@ -479,6 +483,7 @@ CHARACTER_CONFIGS = {
         "work_blend": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Source\Blend\Enomoto.blend"),
         "export_fbx": os.path.join(PROJECT_ROOT, r"Assets\UnDFight\Art\Models\Enomoto\Enomoto.fbx"),
         "target_height": 1.77,
+        "display_height_m": 1.78,
         "target_tris": 30000,
         "body_tris_target": 12000,
         "hair_z_threshold": 1.50,
@@ -5681,7 +5686,7 @@ def write_frame_data_doc(config):
     name = config["name"]
     weight_class, style, fd = get_fighter_framedata(config)
     weight_kg = config.get("weight_kg", 92.0)
-    height_m = config["target_height"]
+    height_m = config.get("display_height_m", config["target_height"])
     archetype_label = config.get("archetype_label", style)
 
     weight_pt = {"light": "Leve (<= 75 kg)", "medium": "Médio (75–90 kg)", "heavy": "Pesado (> 90 kg)"}[weight_class]

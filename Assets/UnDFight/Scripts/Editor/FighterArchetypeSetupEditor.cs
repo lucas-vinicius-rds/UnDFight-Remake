@@ -196,19 +196,21 @@ namespace UnDFight.Editor
                 "Lucas",
                 FightingArchetype.HeavyBrawler,
                 1.81f,
-                92.0f,
+                95.0f,
                 walkForwardSpeed: 3.7f,
                 walkBackwardSpeed: 2.8f,
-                jumpForce: 10.6f);
+                jumpForce: 10.6f,
+                fbxBakedHeightMeters: 1.81f);
             CreateOrUpdateFighterData(
                 TiagoDataPath,
                 "Tiago",
                 FightingArchetype.StreetScrappy,
-                1.79f,
-                87.0f,
+                1.78f,
+                88.0f,
                 walkForwardSpeed: 3.7f,
                 walkBackwardSpeed: 2.8f,
-                jumpForce: 10.6f);
+                jumpForce: 10.6f,
+                fbxBakedHeightMeters: 1.79f);
 
             MoveSpec[] lucasSpecs = BuildArchetypeMoveSpecs(WeightClass.Heavy, FightingArchetype.HeavyBrawler, "Lucas");
             MoveSpec[] tiagoSpecs = BuildArchetypeMoveSpecs(WeightClass.Medium, FightingArchetype.StreetScrappy, "Tiago");
@@ -285,13 +287,14 @@ namespace UnDFight.Editor
                 materialPath: JompesMatPath,
                 textureFolder: JompesTextureFolder,
                 prefabPath: JompesPrefabPath,
-                fighterDataPath: JompesDataPath);
+                fighterDataPath: JompesDataPath,
+                fbxBakedHeightMeters: 1.65f);
 
             SetupCompleteFighter(
                 fighterName: "Rochard",
                 archetype: FightingArchetype.AgileStriker,
-                heightMeters: 1.75f,
-                weightKg: 67.0f,
+                heightMeters: 1.77f,
+                weightKg: 60.0f,
                 walkForwardSpeed: 4.00f,
                 walkBackwardSpeed: 3.10f,
                 jumpForce: 10.95f,
@@ -301,13 +304,14 @@ namespace UnDFight.Editor
                 materialPath: RochardMatPath,
                 textureFolder: RochardTextureFolder,
                 prefabPath: RochardPrefabPath,
-                fighterDataPath: RochardDataPath);
+                fighterDataPath: RochardDataPath,
+                fbxBakedHeightMeters: 1.75f);
 
             SetupCompleteFighter(
                 fighterName: "Isaac",
                 archetype: FightingArchetype.AgileStriker,
-                heightMeters: 1.73f,
-                weightKg: 73.0f,
+                heightMeters: 1.70f,
+                weightKg: 72.0f,
                 walkForwardSpeed: 3.95f,
                 walkBackwardSpeed: 3.05f,
                 jumpForce: 10.85f,
@@ -317,13 +321,14 @@ namespace UnDFight.Editor
                 materialPath: IsaacMatPath,
                 textureFolder: IsaacTextureFolder,
                 prefabPath: IsaacPrefabPath,
-                fighterDataPath: IsaacDataPath);
+                fighterDataPath: IsaacDataPath,
+                fbxBakedHeightMeters: 1.73f);
 
             SetupCompleteFighter(
                 fighterName: "Enomoto",
                 archetype: FightingArchetype.TechnicalStriker,
-                heightMeters: 1.77f,
-                weightKg: 80.0f,
+                heightMeters: 1.78f,
+                weightKg: 81.0f,
                 walkForwardSpeed: 3.80f,
                 walkBackwardSpeed: 2.90f,
                 jumpForce: 10.65f,
@@ -333,7 +338,8 @@ namespace UnDFight.Editor
                 materialPath: EnomotoMatPath,
                 textureFolder: EnomotoTextureFolder,
                 prefabPath: EnomotoPrefabPath,
-                fighterDataPath: EnomotoDataPath);
+                fighterDataPath: EnomotoDataPath,
+                fbxBakedHeightMeters: 1.77f);
 
             SetupCompleteFighter(
                 fighterName: "Gabubu",
@@ -349,7 +355,8 @@ namespace UnDFight.Editor
                 materialPath: GabubuMatPath,
                 textureFolder: GabubuTextureFolder,
                 prefabPath: GabubuPrefabPath,
-                fighterDataPath: GabubuDataPath);
+                fighterDataPath: GabubuDataPath,
+                fbxBakedHeightMeters: 1.62f);
 
             SetupCompleteFighter(
                 fighterName: "Ibaneis",
@@ -368,7 +375,8 @@ namespace UnDFight.Editor
                 fighterDataPath: IbaneisDataPath,
                 maxHealth: 1100,
                 isSecretBoss: true,
-                unlockedByDefault: false);
+                unlockedByDefault: false,
+                fbxBakedHeightMeters: 1.70f);
 
             UpdateFighterRoster(
                 LucasDataPath,
@@ -393,6 +401,94 @@ namespace UnDFight.Editor
             int gabubuBones = CountMappedHumanBones(GabubuFbxPath);
             int ibaneisBones = CountMappedHumanBones(IbaneisFbxPath);
             return $"Phase 14.2 setup complete: Lucas({lucasBones}), Tiago({tiagoBones}), Jompes({jompesBones}), Rochard({rochardBones}), Isaac({isaacBones}), Enomoto({enomotoBones}), Gabubu({gabubuBones}), Ibaneis({ibaneisBones}) [26 clips, heightFromFeet=false].";
+        }
+
+        [MenuItem("UnDFight/Setup Fase 17.4 - Atualizar Alturas e Pesos Reais")]
+        public static void ApplyRealDimensionsSetupMenu()
+        {
+            string summary = ApplyRealDimensionsSetup();
+            Debug.Log("[FighterArchetypeSetupEditor] " + summary);
+        }
+
+        public static string ApplyRealDimensionsSetup()
+        {
+            (string name, string dataPath, string prefabPath, float heightMeters, float weightKg, float fbxBakedHeightMeters)[] specs =
+            {
+                ("Lucas",   LucasDataPath,   LucasPrefabPath,   1.81f,  95.0f, 1.81f),
+                ("Tiago",   TiagoDataPath,   TiagoPrefabPath,   1.78f,  88.0f, 1.79f),
+                ("Jompes",  JompesDataPath,  JompesPrefabPath,  1.65f,  70.0f, 1.65f),
+                ("Rochard", RochardDataPath, RochardPrefabPath, 1.77f,  60.0f, 1.75f),
+                ("Isaac",   IsaacDataPath,   IsaacPrefabPath,   1.70f,  72.0f, 1.73f),
+                ("Enomoto", EnomotoDataPath, EnomotoPrefabPath, 1.78f,  81.0f, 1.77f),
+                ("Gabubu",  GabubuDataPath,  GabubuPrefabPath,  1.62f,  67.0f, 1.62f),
+                ("Ibaneis", IbaneisDataPath, IbaneisPrefabPath, 1.70f, 120.0f, 1.70f),
+            };
+
+            int updatedDataCount = 0;
+            int updatedPrefabCount = 0;
+
+            foreach (var spec in specs)
+            {
+                FighterData data = AssetDatabase.LoadAssetAtPath<FighterData>(spec.dataPath);
+                if (data == null)
+                {
+                    throw new InvalidOperationException($"Missing FighterData asset at {spec.dataPath}");
+                }
+
+                data.heightMeters = spec.heightMeters;
+                data.weightKg = spec.weightKg;
+                data.fbxHeightPrebaked = true;
+                data.fbxBakedHeightMeters = spec.fbxBakedHeightMeters;
+                EditorUtility.SetDirty(data);
+                updatedDataCount++;
+
+                GameObject prefabRoot = PrefabUtility.LoadPrefabContents(spec.prefabPath);
+                if (prefabRoot == null)
+                {
+                    throw new InvalidOperationException($"Missing Fighter prefab at {spec.prefabPath}");
+                }
+
+                try
+                {
+                    Vector3 syncedCenter = new Vector3(0f, data.heightMeters * 0.5f, 0f);
+
+                    CapsuleCollider hurtbox = prefabRoot.GetComponent<CapsuleCollider>();
+                    if (hurtbox != null)
+                    {
+                        hurtbox.height = data.heightMeters;
+                        hurtbox.center = syncedCenter;
+                    }
+
+                    FighterDebrisPusher pusher = prefabRoot.GetComponentInChildren<FighterDebrisPusher>(true);
+                    if (pusher != null)
+                    {
+                        CapsuleCollider pusherCol = pusher.GetComponent<CapsuleCollider>();
+                        if (pusherCol != null)
+                        {
+                            pusherCol.height = data.heightMeters;
+                            pusherCol.center = syncedCenter;
+                        }
+                    }
+
+                    Transform visual = prefabRoot.transform.Find("Visual");
+                    if (visual != null)
+                    {
+                        visual.localScale = Vector3.one;
+                    }
+
+                    PrefabUtility.SaveAsPrefabAsset(prefabRoot, spec.prefabPath);
+                    updatedPrefabCount++;
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(prefabRoot);
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            return $"Phase 17.4 complete: {updatedDataCount} FighterData assets and {updatedPrefabCount} fighter prefabs updated with real dimensions (Visual.localScale preserved at Vector3.one).";
         }
 
         public static int CountMappedHumanBones(string fbxPath)
@@ -1473,7 +1569,8 @@ namespace UnDFight.Editor
             string fighterDataPath,
             int maxHealth = 1000,
             bool isSecretBoss = false,
-            bool unlockedByDefault = true)
+            bool unlockedByDefault = true,
+            float fbxBakedHeightMeters = 0f)
         {
             Material mat = CreateOrUpdateUrpMaterial(materialPath, textureFolder);
             ReimportAndConfigureFbxClips(fbxPath, expectedTakePrefix);
@@ -1491,7 +1588,8 @@ namespace UnDFight.Editor
                 jumpForce,
                 maxHealth,
                 isSecretBoss,
-                unlockedByDefault);
+                unlockedByDefault,
+                fbxBakedHeightMeters);
 
             MoveSpec[] specs = BuildArchetypeMoveSpecs(data.WeightCategory, archetype, fighterName);
             CreateOrUpdateFighterMoveset(fighterName, archetype, fighterDataPath, specs);
@@ -1958,7 +2056,8 @@ namespace UnDFight.Editor
             float jumpForce,
             int maxHealth = 1000,
             bool isSecretBoss = false,
-            bool unlockedByDefault = true)
+            bool unlockedByDefault = true,
+            float fbxBakedHeightMeters = 0f)
         {
             EnsureFolderExists(Path.GetDirectoryName(fighterDataPath)?.Replace('\\', '/'));
 
@@ -1976,6 +2075,7 @@ namespace UnDFight.Editor
             data.heightMeters = heightMeters;
             data.weightKg = weightKg;
             data.fbxHeightPrebaked = true;
+            data.fbxBakedHeightMeters = fbxBakedHeightMeters > 0.1f ? fbxBakedHeightMeters : heightMeters;
             data.maxHealth = maxHealth;
             data.walkForwardSpeed = walkForwardSpeed;
             data.walkBackwardSpeed = walkBackwardSpeed;

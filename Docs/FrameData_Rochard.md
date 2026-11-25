@@ -1,6 +1,6 @@
 # Frame Data — Rochard (`agile_striker`)
 
-- **Altura:** `1,75 m` | **Peso:** `67 kg` | **Faixa de Peso:** `Leve (<= 75 kg)` | **Arquétipo:** `Agile Striker`
+- **Altura:** `1,77 m` | **Peso:** `60 kg` | **Faixa de Peso:** `Leve (<= 75 kg)` | **Arquétipo:** `Agile Striker`
 - **Taxa de Quadros:** **`60 fps`** (`1 frame = 1 tick de simulação = 16,667 ms`)
 - **Rig:** Humanoid (`Rochard_Armature`, `52` ossos, escala `1.0`, sem *root motion*)
 - **FBX:** `Assets/UnDFight/Art/Models/Rochard/Rochard.fbx`

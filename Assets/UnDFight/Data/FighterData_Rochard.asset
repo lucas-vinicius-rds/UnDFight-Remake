@@ -18,9 +18,10 @@ MonoBehaviour:
   portrait: {fileID: 0}
   isSecretBoss: 0
   unlockedByDefault: 1
-  heightMeters: 1.75
-  weightKg: 67
+  heightMeters: 1.77
+  weightKg: 60
   fbxHeightPrebaked: 1
+  fbxBakedHeightMeters: 1.75
   maxHealth: 1000
   walkForwardSpeed: 4
   walkBackwardSpeed: 3.1

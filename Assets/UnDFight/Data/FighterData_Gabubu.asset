@@ -21,6 +21,7 @@ MonoBehaviour:
   heightMeters: 1.62
   weightKg: 67
   fbxHeightPrebaked: 1
+  fbxBakedHeightMeters: 1.62
   maxHealth: 1000
   walkForwardSpeed: 3.9
   walkBackwardSpeed: 2.95

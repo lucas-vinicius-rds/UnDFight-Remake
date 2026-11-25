@@ -1,6 +1,6 @@
 # Frame Data — Enomoto (`technical_striker`)
 
-- **Altura:** `1,77 m` | **Peso:** `80 kg` | **Faixa de Peso:** `Médio (75–90 kg)` | **Arquétipo:** `Technical Striker`
+- **Altura:** `1,78 m` | **Peso:** `81 kg` | **Faixa de Peso:** `Médio (75–90 kg)` | **Arquétipo:** `Technical Striker`
 - **Taxa de Quadros:** **`60 fps`** (`1 frame = 1 tick de simulação = 16,667 ms`)
 - **Rig:** Humanoid (`Enomoto_Armature`, `52` ossos, escala `1.0`, sem *root motion*)
 - **FBX:** `Assets/UnDFight/Art/Models/Enomoto/Enomoto.fbx`

@@ -1,6 +1,6 @@
 # Frame Data — Tiago (`street_scrappy`)
 
-- **Altura:** `1,79 m` | **Peso:** `87 kg` | **Faixa de Peso:** `Médio (75–90 kg)` | **Arquétipo:** `Street Scrappy`
+- **Altura:** `1,78 m` | **Peso:** `88 kg` | **Faixa de Peso:** `Médio (75–90 kg)` | **Arquétipo:** `Street Scrappy`
 - **Taxa de Quadros:** **`60 fps`** (`1 frame = 1 tick de simulação = 16,667 ms`)
 - **Rig:** Humanoid (`Tiago_Armature`, `52` ossos, escala `1.0`, sem *root motion*)
 - **FBX:** `Assets/UnDFight/Art/Models/Tiago/Tiago.fbx`

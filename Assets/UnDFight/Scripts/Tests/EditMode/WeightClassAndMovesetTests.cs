@@ -133,13 +133,14 @@ namespace UnDFight.Tests
             Assert.IsNotNull(enomoto, "Missing FighterData_Enomoto");
             Assert.IsNotNull(gabubu, "Missing FighterData_Gabubu");
 
-            // Isaac: 1.73 m / 73 kg / Light / AgileStriker — Punho Esmeralda
-            Assert.AreEqual(1.73f, isaac.heightMeters, 0.001f);
-            Assert.AreEqual(73f, isaac.weightKg, 0.01f);
+            // Isaac: 1.70 m / 72 kg / Light / AgileStriker — Punho Esmeralda
+            Assert.AreEqual(1.70f, isaac.heightMeters, 0.001f);
+            Assert.AreEqual(72f, isaac.weightKg, 0.01f);
             Assert.AreEqual(WeightClass.Light, isaac.WeightCategory);
             Assert.AreEqual(FightingArchetype.AgileStriker, isaac.archetype);
             Assert.IsTrue(isaac.fbxHeightPrebaked);
-            Assert.AreEqual(1.0f, isaac.VisualScale, 1e-5f);
+            Assert.AreEqual(1.70f / 1.81f, isaac.HurtboxScale, 1e-5f);
+            Assert.AreEqual(1.70f / 1.73f, isaac.VisualScale, 1e-5f);
             AssertLightTicks(isaac);
             Assert.AreEqual("Punho Esmeralda", isaac.specialMove.moveName);
             Assert.AreEqual(SpecialMechanicType.AntiAirSpin, isaac.specialMove.specialMechanic);
@@ -148,13 +149,14 @@ namespace UnDFight.Tests
             Assert.AreEqual(14, isaac.specialMove.superFreezeTicks);
             Assert.AreEqual(27, isaac.specialMove.TotalTicks);
 
-            // Enomoto: 1.77 m / 80 kg / Medium / TechnicalStriker — Estocada do Cavalheiro
-            Assert.AreEqual(1.77f, enomoto.heightMeters, 0.001f);
-            Assert.AreEqual(80f, enomoto.weightKg, 0.01f);
+            // Enomoto: 1.78 m / 81 kg / Medium / TechnicalStriker — Estocada do Cavalheiro
+            Assert.AreEqual(1.78f, enomoto.heightMeters, 0.001f);
+            Assert.AreEqual(81f, enomoto.weightKg, 0.01f);
             Assert.AreEqual(WeightClass.Medium, enomoto.WeightCategory);
             Assert.AreEqual(FightingArchetype.TechnicalStriker, enomoto.archetype);
             Assert.IsTrue(enomoto.fbxHeightPrebaked);
-            Assert.AreEqual(1.0f, enomoto.VisualScale, 1e-5f);
+            Assert.AreEqual(1.78f / 1.81f, enomoto.HurtboxScale, 1e-5f);
+            Assert.AreEqual(1.78f / 1.77f, enomoto.VisualScale, 1e-5f);
             AssertMediumTicks(enomoto);
             Assert.AreEqual("Estocada do Cavalheiro", enomoto.specialMove.moveName);
             Assert.AreEqual(SpecialMechanicType.ProjectileShot, enomoto.specialMove.specialMechanic);
@@ -243,13 +245,13 @@ namespace UnDFight.Tests
             Assert.AreEqual(1.65f / 1.81f, jompes.HurtboxScale, 1e-5f);
             Assert.AreEqual(1.0f, jompes.VisualScale, 1e-5f);
 
-            Assert.AreEqual(1.75f, rochard.heightMeters, 0.001f);
-            Assert.AreEqual(67f, rochard.weightKg, 0.01f);
+            Assert.AreEqual(1.77f, rochard.heightMeters, 0.001f);
+            Assert.AreEqual(60f, rochard.weightKg, 0.01f);
             Assert.AreEqual(WeightClass.Light, rochard.WeightCategory);
             Assert.AreEqual(FightingArchetype.AgileStriker, rochard.archetype);
-            Assert.AreEqual(1.75f / 1.81f, rochard.ModelScale, 1e-5f);
-            Assert.AreEqual(1.75f / 1.81f, rochard.HurtboxScale, 1e-5f);
-            Assert.AreEqual(1.0f, rochard.VisualScale, 1e-5f);
+            Assert.AreEqual(1.77f / 1.81f, rochard.ModelScale, 1e-5f);
+            Assert.AreEqual(1.77f / 1.81f, rochard.HurtboxScale, 1e-5f);
+            Assert.AreEqual(1.77f / 1.75f, rochard.VisualScale, 1e-5f);
 
             Assert.AreNotSame(jompes.lightPunch, rochard.lightPunch);
             Assert.AreNotSame(jompes.heavyPunch, rochard.heavyPunch);
@@ -307,13 +309,23 @@ namespace UnDFight.Tests
             Assert.IsNotNull(lucas);
             Assert.IsNotNull(tiago);
 
-            Assert.AreEqual(92f, lucas.weightKg, 0.01f);
+            Assert.AreEqual(1.81f, lucas.heightMeters, 0.001f);
+            Assert.AreEqual(95f, lucas.weightKg, 0.01f);
             Assert.AreEqual(WeightClass.Heavy, lucas.WeightCategory);
             Assert.AreEqual(FightingArchetype.HeavyBrawler, lucas.archetype);
+            Assert.IsTrue(lucas.fbxHeightPrebaked);
+            Assert.AreEqual(1.0f, lucas.ModelScale, 1e-5f);
+            Assert.AreEqual(1.0f, lucas.HurtboxScale, 1e-5f);
+            Assert.AreEqual(1.0f, lucas.VisualScale, 1e-5f);
 
-            Assert.AreEqual(87f, tiago.weightKg, 0.01f);
+            Assert.AreEqual(1.78f, tiago.heightMeters, 0.001f);
+            Assert.AreEqual(88f, tiago.weightKg, 0.01f);
             Assert.AreEqual(WeightClass.Medium, tiago.WeightCategory);
             Assert.AreEqual(FightingArchetype.StreetScrappy, tiago.archetype);
+            Assert.IsTrue(tiago.fbxHeightPrebaked);
+            Assert.AreEqual(1.78f / 1.81f, tiago.ModelScale, 1e-5f);
+            Assert.AreEqual(1.78f / 1.81f, tiago.HurtboxScale, 1e-5f);
+            Assert.AreEqual(1.78f / 1.79f, tiago.VisualScale, 1e-5f);
 
             // Distinct MoveData assets
             Assert.AreNotSame(lucas.lightPunch, tiago.lightPunch);
@@ -461,6 +473,24 @@ namespace UnDFight.Tests
             Assert.IsNotNull(anim);
             Assert.IsInstanceOf<AnimatorOverrideController>(anim.runtimeAnimatorController);
             Assert.AreEqual(expectedControllerName, anim.runtimeAnimatorController.name);
+
+            CapsuleCollider rootHurtbox = data.prefab.GetComponent<CapsuleCollider>();
+            Assert.IsNotNull(rootHurtbox, $"{data.fighterName} prefab missing root CapsuleCollider");
+            Assert.AreEqual(data.heightMeters, rootHurtbox.height, 0.001f, $"{data.fighterName} root CapsuleCollider.height must match heightMeters");
+            Assert.AreEqual(data.heightMeters * 0.5f, rootHurtbox.center.y, 0.001f, $"{data.fighterName} root CapsuleCollider.center.y must match heightMeters * 0.5");
+
+            FighterDebrisPusher pusher = data.prefab.GetComponentInChildren<FighterDebrisPusher>(true);
+            if (pusher != null)
+            {
+                CapsuleCollider pusherCol = pusher.GetComponent<CapsuleCollider>();
+                Assert.IsNotNull(pusherCol, $"{data.fighterName} FighterDebrisPusher missing CapsuleCollider");
+                Assert.AreEqual(data.heightMeters, pusherCol.height, 0.001f, $"{data.fighterName} FighterDebrisPusher height must match heightMeters");
+                Assert.AreEqual(data.heightMeters * 0.5f, pusherCol.center.y, 0.001f, $"{data.fighterName} FighterDebrisPusher center.y must match heightMeters * 0.5");
+            }
+
+            Transform visual = data.prefab.transform.Find("Visual");
+            Assert.IsNotNull(visual, $"{data.fighterName} prefab missing Visual child");
+            Assert.AreEqual(Vector3.one, visual.localScale, $"{data.fighterName} Visual.localScale must stay Vector3.one to avoid double-scaling");
         }
 
         [Test]

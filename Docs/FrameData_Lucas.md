@@ -1,6 +1,6 @@
 # Frame Data — Lucas (`heavy_brawler`)
 
-- **Altura:** `1,81 m` | **Peso:** `92 kg` | **Faixa de Peso:** `Pesado (> 90 kg)` | **Arquétipo:** `Heavy Brawler`
+- **Altura:** `1,81 m` | **Peso:** `95 kg` | **Faixa de Peso:** `Pesado (> 90 kg)` | **Arquétipo:** `Heavy Brawler`
 - **Taxa de Quadros:** **`60 fps`** (`1 frame = 1 tick de simulação = 16,667 ms`)
 - **Rig:** Humanoid (`Lucas_Armature`, `52` ossos, escala `1.0`, sem *root motion*)
 - **FBX:** `Assets/UnDFight/Art/Models/Lucas/Lucas.fbx`

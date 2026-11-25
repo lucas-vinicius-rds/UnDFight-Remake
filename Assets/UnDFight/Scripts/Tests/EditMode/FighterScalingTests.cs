@@ -48,5 +48,31 @@ namespace UnDFight.Tests
             Assert.Less(lucasKb, tiagoKb);
             Assert.AreEqual(1.0f, lucasKb, 1e-4f);
         }
+
+        [Test]
+        public void VisualScale_WhenFbxHeightPrebaked_AppliesBakedCorrectionOrFallbackOne()
+        {
+            FighterData data = ScriptableObject.CreateInstance<FighterData>();
+            try
+            {
+                data.fbxHeightPrebaked = true;
+
+                data.heightMeters = 1.77f;
+                data.fbxBakedHeightMeters = 0f;
+                Assert.AreEqual(1.0f, data.VisualScale, 1e-5f);
+
+                data.heightMeters = 1.77f;
+                data.fbxBakedHeightMeters = 1.75f;
+                Assert.AreEqual(1.77f / 1.75f, data.VisualScale, 1e-5f);
+
+                data.heightMeters = 1.70f;
+                data.fbxBakedHeightMeters = 1.73f;
+                Assert.AreEqual(1.70f / 1.73f, data.VisualScale, 1e-5f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(data);
+            }
+        }
     }
 }
