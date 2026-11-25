@@ -225,6 +225,16 @@ namespace UnDFight
             return affected;
         }
 
+        public static int ApplyStageShockwaveInScene(Vector3 origin, float radius, float force)
+        {
+            StageInteractableManager manager = FindAnyObjectByType<StageInteractableManager>();
+            if (manager != null)
+            {
+                return manager.ApplyStageShockwave(origin, radius, force);
+            }
+            return 0;
+        }
+
         private static bool TryComputeShockwaveImpulse(
             Vector3 origin,
             Vector3 targetPos,
@@ -454,6 +464,7 @@ namespace UnDFight
                  (hit.Move.attackType == AttackType.HeavyPunch ||
                   hit.Move.attackType == AttackType.HeavyKick ||
                   hit.Move.attackType == AttackType.Special ||
+                  hit.Move.attackType == AttackType.Ultimate ||
                   hit.Move.causesKnockdown));
 
             int propDamage = isStrongImpact ? 2 : 1;

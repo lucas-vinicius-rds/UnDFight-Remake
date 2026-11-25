@@ -48,6 +48,69 @@ MonoBehaviour:
   specialMove: {fileID: 11400000, guid: e177c194a1b0a0d46bbdabdb674e8e5c, type: 2}
   comboPunchFinisher: {fileID: 11400000, guid: f61cbbe8890a7bc46a0d57c745598997, type: 2}
   comboKickFinisher: {fileID: 11400000, guid: 8d5d1def6bacfda4a93323e76f97ee30, type: 2}
+  ultimateStarter: {fileID: 11400000, guid: 51bb067f5e32b9c4087af5c20e73b78d, type: 2}
+  ultimateMove:
+    ultimateName: ATROPELO DA RUA
+    flashFreezeTicks: 22
+    minimumComboDamageScale: 0.7
+    finisherKnockback: 5.4
+    steps:
+    - animationAttack: 1
+      durationTicks: 16
+      impactTick: 8
+      damage: 55
+      hitstopTicks: 7
+      attackerAdvanceX: 0.22
+      defenderPushX: 0.12
+      cameraDistance: 3.9
+      cameraSideOffset: 0.35
+      cameraHeightBias: 0
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 2
+      durationTicks: 18
+      impactTick: 9
+      damage: 70
+      hitstopTicks: 8
+      attackerAdvanceX: 0.22
+      defenderPushX: 0.14
+      cameraDistance: 3.6
+      cameraSideOffset: -0.35
+      cameraHeightBias: 0.06
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 12
+      durationTicks: 18
+      impactTick: 9
+      damage: 85
+      hitstopTicks: 9
+      attackerAdvanceX: 0.24
+      defenderPushX: 0.16
+      cameraDistance: 3.4
+      cameraSideOffset: 0.25
+      cameraHeightBias: 0.1
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 5
+      durationTicks: 28
+      impactTick: 13
+      damage: 125
+      hitstopTicks: 14
+      attackerAdvanceX: 0.28
+      defenderPushX: 0
+      cameraDistance: 3.2
+      cameraSideOffset: 0
+      cameraHeightBias: 0.04
+      triggerStageShockwave: 1
+      shockwaveRadius: 5.8
+      shockwaveImpulse: 8.2
+      isFinisher: 1
   comboStrings:
   - stringName: "QUEBRA-CR\xC2NIO"
     steps:

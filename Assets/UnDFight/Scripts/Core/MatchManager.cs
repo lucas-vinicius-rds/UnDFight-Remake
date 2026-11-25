@@ -337,10 +337,20 @@ namespace UnDFight
                 return;
             }
 
+            bool ultimateActive = simulation != null && simulation.IsUltimateSequenceActive;
+
             if (IsTrainingMode)
             {
-                TryRegenerateTrainingFighter(p1);
-                TryRegenerateTrainingFighter(p2);
+                if (!ultimateActive)
+                {
+                    TryRegenerateTrainingFighter(p1);
+                    TryRegenerateTrainingFighter(p2);
+                }
+                return;
+            }
+
+            if (ultimateActive)
+            {
                 return;
             }
 

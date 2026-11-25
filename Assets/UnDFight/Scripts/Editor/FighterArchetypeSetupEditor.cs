@@ -491,6 +491,48 @@ namespace UnDFight.Editor
             return $"Phase 17.4 complete: {updatedDataCount} FighterData assets and {updatedPrefabCount} fighter prefabs updated with real dimensions (Visual.localScale preserved at Vector3.one).";
         }
 
+        [MenuItem("UnDFight/Setup Fase 18.1 - 3 Barras e Golpe Definitivo (8 Lutadores)")]
+        public static void ApplyPhase18_1UltimateSetupMenu()
+        {
+            string summary = ApplyPhase18_1UltimateSetup();
+            Debug.Log("[FighterArchetypeSetupEditor] " + summary);
+        }
+
+        public static string ApplyPhase18_1UltimateSetup()
+        {
+            EnsureAttackExitTransitions(BaseControllerPath);
+
+            (string fighterName, string dataPath)[] roster =
+            {
+                ("Lucas",   LucasDataPath),
+                ("Tiago",   TiagoDataPath),
+                ("Jompes",  JompesDataPath),
+                ("Rochard", RochardDataPath),
+                ("Isaac",   IsaacDataPath),
+                ("Enomoto", EnomotoDataPath),
+                ("Gabubu",  GabubuDataPath),
+                ("Ibaneis", IbaneisDataPath),
+            };
+
+            int configuredCount = 0;
+            foreach (var (fighterName, dataPath) in roster)
+            {
+                FighterData data = AssetDatabase.LoadAssetAtPath<FighterData>(dataPath);
+                if (data == null)
+                {
+                    throw new InvalidOperationException($"Missing FighterData asset at {dataPath}");
+                }
+
+                CreateOrUpdateFighterUltimate(fighterName, data);
+                configuredCount++;
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            return $"Phase 18.1 complete: AC_Fighter.controller updated for AttackType.Ultimate and {configuredCount} fighters configured with UltimateStarter + 4-step deterministic UltimateMoveDefinition.";
+        }
+
         public static int CountMappedHumanBones(string fbxPath)
         {
             var importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
@@ -689,6 +731,7 @@ namespace UnDFight.Editor
                 ("HeavyKick", AttackType.ExHeavyKick),
                 ("ComboPunchFinisher", AttackType.ComboPunchFinisher),
                 ("ComboKickFinisher", AttackType.ComboKickFinisher),
+                ("HeavyPunch", AttackType.Ultimate),
             };
 
             foreach (var (stateName, atkType) in attackAnyStates)
@@ -1400,7 +1443,232 @@ namespace UnDFight.Editor
             MoveData overheadFinisher = CreateOrUpdateOverheadFinisherOverride(fighterName, archetype, folder, data.comboPunchFinisher);
             data.comboStrings = BuildArchetypeComboStrings(archetype, overheadFinisher);
             data.archetype = archetype;
+            CreateOrUpdateFighterUltimate(fighterName, data);
             EditorUtility.SetDirty(data);
+        }
+
+        public static void CreateOrUpdateFighterUltimate(string fighterName, FighterData data)
+        {
+            if (data == null)
+            {
+                return;
+            }
+
+            string folder = $"Assets/UnDFight/Data/Moves/{fighterName}";
+            EnsureFolderExists(folder);
+
+            UltimateMoveDefinition ultDef = BuildFighterUltimateDefinition(fighterName);
+            int startup = data.WeightCategory switch
+            {
+                WeightClass.Light => 11,
+                WeightClass.Medium => 12,
+                _ => 13
+            };
+
+            string starterPath = $"{folder}/MoveData_{fighterName}_UltimateStarter.asset";
+            MoveData starter = AssetDatabase.LoadAssetAtPath<MoveData>(starterPath);
+            if (starter == null)
+            {
+                starter = ScriptableObject.CreateInstance<MoveData>();
+                AssetDatabase.CreateAsset(starter, starterPath);
+            }
+
+            starter.Configure(
+                ultDef.ultimateName,
+                AttackType.Ultimate,
+                startup: startup,
+                active: 5,
+                recovery: 26,
+                dmg: 0,
+                hitstun: 24,
+                blockstun: 16,
+                hitstop: 10,
+                kb: 2.6f,
+                height: HitHeight.Mid,
+                knockdown: false,
+                centerOffset: new Vector2(0.88f, 1.16f),
+                size: new Vector2(1.16f, 0.72f),
+                chip: 25,
+                lungeSpeedValue: 4.2f,
+                isThrowValue: false,
+                airOnlyValue: false);
+            starter.superCost = FighterData.UltimateSuperCost;
+            starter.superFreezeTicks = ultDef.flashFreezeTicks;
+            starter.armorStartTick = 2;
+            starter.armorEndTick = 12;
+            EditorUtility.SetDirty(starter);
+
+            data.ultimateStarter = starter;
+            data.ultimateMove = ultDef;
+            EditorUtility.SetDirty(data);
+        }
+
+        private static UltimateMoveDefinition BuildFighterUltimateDefinition(string fighterName)
+        {
+            return fighterName switch
+            {
+                "Lucas" => CreateFourStepUltimate(
+                    "COLAPSO DO ASFALTO",
+                    (AttackType.HeavyPunch, 65),
+                    (AttackType.ComboPunchFinisher, 75),
+                    (AttackType.ComboKickFinisher, 85),
+                    (AttackType.Special, 130),
+                    shockwaveRadius: 6.2f,
+                    shockwaveImpulse: 9.0f),
+                "Tiago" => CreateFourStepUltimate(
+                    "ATROPELO DA RUA",
+                    (AttackType.LightPunch, 55),
+                    (AttackType.HeavyPunch, 70),
+                    (AttackType.ComboKickFinisher, 85),
+                    (AttackType.Special, 125),
+                    shockwaveRadius: 5.8f,
+                    shockwaveImpulse: 8.2f),
+                "Jompes" => CreateFourStepUltimate(
+                    "PRECISÃO CIRÚRGICA",
+                    (AttackType.LightKick, 55),
+                    (AttackType.ComboPunchFinisher, 70),
+                    (AttackType.HeavyKick, 80),
+                    (AttackType.Special, 125),
+                    shockwaveRadius: 5.6f,
+                    shockwaveImpulse: 8.0f),
+                "Rochard" => CreateFourStepUltimate(
+                    "TEMPESTADE RELÂMPAGO",
+                    (AttackType.LightKick, 55),
+                    (AttackType.HeavyKick, 70),
+                    (AttackType.ComboKickFinisher, 80),
+                    (AttackType.Special, 120),
+                    shockwaveRadius: 5.6f,
+                    shockwaveImpulse: 7.8f),
+                "Isaac" => CreateFourStepUltimate(
+                    "ASCENSÃO ESMERALDA",
+                    (AttackType.LightPunch, 55),
+                    (AttackType.ComboPunchFinisher, 70),
+                    (AttackType.HeavyKick, 80),
+                    (AttackType.Special, 125),
+                    shockwaveRadius: 5.8f,
+                    shockwaveImpulse: 8.0f),
+                "Enomoto" => CreateFourStepUltimate(
+                    "DUELO DO CAVALHEIRO",
+                    (AttackType.HeavyPunch, 60),
+                    (AttackType.ComboPunchFinisher, 75),
+                    (AttackType.HeavyKick, 80),
+                    (AttackType.Special, 125),
+                    shockwaveRadius: 5.8f,
+                    shockwaveImpulse: 8.2f),
+                "Gabubu" => CreateFourStepUltimate(
+                    "SOLO DESTRUIDOR",
+                    (AttackType.LightPunch, 55),
+                    (AttackType.ComboPunchFinisher, 70),
+                    (AttackType.ComboKickFinisher, 80),
+                    (AttackType.Special, 125),
+                    shockwaveRadius: 5.8f,
+                    shockwaveImpulse: 8.2f),
+                "Ibaneis" => CreateFourStepUltimate(
+                    "DECRETO SUPREMO",
+                    (AttackType.HeavyPunch, 70),
+                    (AttackType.ComboPunchFinisher, 80),
+                    (AttackType.ComboKickFinisher, 90),
+                    (AttackType.Special, 130),
+                    shockwaveRadius: 6.5f,
+                    shockwaveImpulse: 9.6f),
+                _ => CreateFourStepUltimate(
+                    "GOLPE DEFINITIVO",
+                    (AttackType.HeavyPunch, 60),
+                    (AttackType.ComboPunchFinisher, 70),
+                    (AttackType.ComboKickFinisher, 80),
+                    (AttackType.Special, 120),
+                    shockwaveRadius: 5.8f,
+                    shockwaveImpulse: 8.0f),
+            };
+        }
+
+        private static UltimateMoveDefinition CreateFourStepUltimate(
+            string ultimateName,
+            (AttackType anim, int dmg) s1,
+            (AttackType anim, int dmg) s2,
+            (AttackType anim, int dmg) s3,
+            (AttackType anim, int dmg) s4,
+            float shockwaveRadius,
+            float shockwaveImpulse)
+        {
+            return new UltimateMoveDefinition
+            {
+                ultimateName = ultimateName,
+                flashFreezeTicks = 22,
+                minimumComboDamageScale = 0.70f,
+                finisherKnockback = 5.4f,
+                steps = new[]
+                {
+                    new UltimateChoreographyStep
+                    {
+                        animationAttack = s1.anim,
+                        durationTicks = 16,
+                        impactTick = 8,
+                        damage = s1.dmg,
+                        hitstopTicks = 7,
+                        attackerAdvanceX = 0.22f,
+                        defenderPushX = 0.12f,
+                        cameraDistance = 3.9f,
+                        cameraSideOffset = 0.35f,
+                        cameraHeightBias = 0.00f,
+                        triggerStageShockwave = false,
+                        shockwaveRadius = 0f,
+                        shockwaveImpulse = 0f,
+                        isFinisher = false
+                    },
+                    new UltimateChoreographyStep
+                    {
+                        animationAttack = s2.anim,
+                        durationTicks = 18,
+                        impactTick = 9,
+                        damage = s2.dmg,
+                        hitstopTicks = 8,
+                        attackerAdvanceX = 0.22f,
+                        defenderPushX = 0.14f,
+                        cameraDistance = 3.6f,
+                        cameraSideOffset = -0.35f,
+                        cameraHeightBias = 0.06f,
+                        triggerStageShockwave = false,
+                        shockwaveRadius = 0f,
+                        shockwaveImpulse = 0f,
+                        isFinisher = false
+                    },
+                    new UltimateChoreographyStep
+                    {
+                        animationAttack = s3.anim,
+                        durationTicks = 18,
+                        impactTick = 9,
+                        damage = s3.dmg,
+                        hitstopTicks = 9,
+                        attackerAdvanceX = 0.24f,
+                        defenderPushX = 0.16f,
+                        cameraDistance = 3.4f,
+                        cameraSideOffset = 0.25f,
+                        cameraHeightBias = 0.10f,
+                        triggerStageShockwave = false,
+                        shockwaveRadius = 0f,
+                        shockwaveImpulse = 0f,
+                        isFinisher = false
+                    },
+                    new UltimateChoreographyStep
+                    {
+                        animationAttack = s4.anim,
+                        durationTicks = 28,
+                        impactTick = 13,
+                        damage = s4.dmg,
+                        hitstopTicks = 14,
+                        attackerAdvanceX = 0.28f,
+                        defenderPushX = 0.0f,
+                        cameraDistance = 3.2f,
+                        cameraSideOffset = 0.0f,
+                        cameraHeightBias = 0.04f,
+                        triggerStageShockwave = true,
+                        shockwaveRadius = shockwaveRadius,
+                        shockwaveImpulse = shockwaveImpulse,
+                        isFinisher = true
+                    }
+                }
+            };
         }
 
         private static MoveData CreateOrUpdateOverheadFinisherOverride(

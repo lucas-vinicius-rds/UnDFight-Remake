@@ -416,7 +416,7 @@ namespace UnDFight.Tests
             rig.P1.InputHandler.BufferButton(FighterInputButton.Special);
             rig.Sim.StepSimulationTicks(1 + 9);
             Assert.AreEqual(AttackType.Special, rig.P1.CurrentAttack);
-            Assert.AreEqual(0, rig.P1.SuperGauge);
+            Assert.AreEqual(34, rig.P1.SuperGauge); // 100 + 14 (LP) + 20 (HP) - 100 (Special) = 34 in 0..150 3-bar economy
             Assert.AreEqual(3, events.Count);
             Assert.IsTrue(events[2].IsSpecial);
             Assert.AreEqual(3, events[2].ComboCount);
@@ -522,11 +522,12 @@ namespace UnDFight.Tests
             Assert.AreEqual(0, rig.P1.SuperGauge);
             Assert.AreEqual(0, rig.P2.SuperGauge);
 
-            // Training mode starts with 100 and refills after Special ends
+            // Training mode starts with 150 (3 bars), Special spends 100 leaving 50, and refills to 150 after attack ends
             GameSessionState.CurrentMode = GameMode.Training;
             rig.Match.SetTrainingMode(true);
             rig.Match.RestartMatch();
-            Assert.AreEqual(100, rig.P1.SuperGauge);
+            Assert.AreEqual(FighterController.MaxSuperGauge, rig.P1.SuperGauge);
+            Assert.AreEqual(150, rig.P1.SuperGauge);
             rig.Sim.StepSimulationTicks(90);
             rig.P1.SetSimPositionX(-0.55f);
             rig.P2.SetSimPositionX(0.55f);
@@ -534,12 +535,12 @@ namespace UnDFight.Tests
             rig.P1.InputHandler.BufferButton(FighterInputButton.HeavyPunch); // Simultaneous LP+HP triggers Special
             rig.Sim.StepSimulationTicks(2);
             Assert.AreEqual(AttackType.Special, rig.P1.CurrentAttack);
-            Assert.AreEqual(0, rig.P1.SuperGauge);
+            Assert.AreEqual(50, rig.P1.SuperGauge);
 
-            // Finish Special recovery + hitstop (28 + 12 = 40 ticks) -> Training refills back to 100
+            // Finish Special recovery + hitstop (28 + 12 = 40 ticks) -> Training refills back to 150
             rig.Sim.StepSimulationTicks(45);
             Assert.AreNotEqual(FighterState.Attack, rig.P1.State);
-            Assert.AreEqual(100, rig.P1.SuperGauge);
+            Assert.AreEqual(150, rig.P1.SuperGauge);
         }
 
         [Test]

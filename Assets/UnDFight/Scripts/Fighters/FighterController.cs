@@ -19,7 +19,7 @@ namespace UnDFight
         public const int WakeupInvincibilityGraceTicks = 6;
         public const float BaseKnockbackVelocityScale = 2.0f;
 
-        public const int MaxSuperGauge = 100;
+        public const int MaxSuperGauge = 150;
         public const int SuperGainLightHitAttacker = 14;
         public const int SuperGainHeavyHitAttacker = 20;
         public const int SuperGainHitDefender = 7;
@@ -128,8 +128,10 @@ namespace UnDFight
         public int MaxHealth => fighterData != null ? fighterData.maxHealth : 1000;
         public int SuperGauge => _superGauge;
         public float SuperNormalized => Mathf.Clamp01((float)_superGauge / MaxSuperGauge);
-        public bool CanUseSpecial => _superGauge >= MaxSuperGauge;
+        public bool CanUseSpecial => _superGauge >= FighterData.SpecialSuperCost;
         public bool CanUseEx => _superGauge >= FighterData.ExSuperCost;
+        public bool CanUseUltimate => _superGauge >= FighterData.UltimateSuperCost;
+        public int FullSuperBars => _superGauge / FighterData.SuperBarUnit;
         public int AttackHitCount => _attackHitCount;
         public bool HasActiveSuperArmor =>
             _state == FighterState.Attack &&
@@ -839,7 +841,8 @@ namespace UnDFight
             bool armorBreaks = move == null ||
                                move.isThrow ||
                                move.attackType == AttackType.Throw ||
-                               move.attackType == AttackType.Special;
+                               move.attackType == AttackType.Special ||
+                               move.attackType == AttackType.Ultimate;
             if (HasActiveSuperArmor && !armorBreaks)
             {
                 _hasAbsorbedArmorThisAttack = true;
@@ -921,6 +924,171 @@ namespace UnDFight
                 }
                 outcome = HitOutcomeType.Hit;
             }
+        }
+
+        public void PrepareForUltimateSequence(int facingSign, bool isDefender, bool resetComboCounters = false)
+        {
+            _simVelocity = Vector2.zero;
+            _knockbackDecelPerSec = 0f;
+            _isGrounded = true;
+            _blockFromCrouch = false;
+            _hasUsedAirAttackThisJump = false;
+            _jumpElapsedSeconds = 0f;
+            _jumpProgress = 0f;
+            SetFacing(facingSign, immediate: true);
+
+            if (resetComboCounters)
+            {
+                _receivedComboHits = 0;
+                _receivedComboDamage = 0;
+            }
+
+            if (isDefender)
+            {
+                _stateTotalTicks = 120;
+                EnterState(FighterState.Hit, forceResetTicks: true);
+                if (fighterAnimator != null && fighterAnimator.runtimeAnimatorController != null)
+                {
+                    fighterAnimator.Play(HitReactStateHash, 0, 0f);
+                }
+            }
+        }
+
+        public void BeginChoreographedTick()
+        {
+            _prevSimPos = _currSimPos;
+            _prevVisualYaw = _visualYaw;
+            _ticksSinceLastHit++;
+            _stateTicks++;
+        }
+
+        public void SetChoreographedPosition(Vector2 simPosition, int facingSign)
+        {
+            _currSimPos = simPosition;
+            _prevSimPos = simPosition;
+            _isGrounded = true;
+            SetFacing(facingSign, immediate: true);
+            transform.position = new Vector3(_currSimPos.x, _currSimPos.y, 0f);
+            _debrisPusher?.SyncFromFighter(useMovePosition: false);
+        }
+
+        public void PlayChoreographedAttackAnim(AttackType animationAttack, int durationTicks)
+        {
+            _simVelocity = Vector2.zero;
+            _knockbackDecelPerSec = 0f;
+            _blockFromCrouch = false;
+            _hasRegisteredHit = true;
+            _hasRegisteredBlock = false;
+            _hasRegisteredContactOnMove = true;
+            _hasAbsorbedArmorThisAttack = false;
+            _hasResetSecondActiveWindow = false;
+            _hasSpawnedProjectileThisAttack = false;
+            _currentAttack = animationAttack;
+            _currentMoveData = null;
+            _stateTotalTicks = Mathf.Max(1, durationTicks);
+            EnterState(FighterState.Attack, triggerAttack: true, forceResetTicks: true);
+        }
+
+        public void ApplyUltimateSequenceHit(
+            int stepDamage,
+            float minimumScale,
+            bool isFinisher,
+            int attackerFacingSign,
+            float finisherKnockback,
+            out int damageDealt,
+            out HitOutcomeType outcome,
+            out int comboCount,
+            out int comboDamage,
+            float damageScaleOverride = -1f)
+        {
+            _receivedComboHits++;
+            float minFloor = Mathf.Clamp(minimumScale, 0.1f, 1.0f);
+            float effectiveScale = damageScaleOverride > 0f
+                ? damageScaleOverride
+                : (_receivedComboHits <= 1
+                    ? 1.0f
+                    : Mathf.Max(minFloor, ComputeComboScalingMultiplier(_receivedComboHits)));
+
+            int scaledDamage = stepDamage <= 0 ? 0 : Mathf.Max(1, Mathf.RoundToInt(stepDamage * effectiveScale));
+            int prevHealth = _currentHealth;
+            if (!isFinisher)
+            {
+                if (_currentHealth > 0)
+                {
+                    _currentHealth = Mathf.Max(1, _currentHealth - scaledDamage);
+                }
+            }
+            else
+            {
+                _currentHealth = Mathf.Max(0, _currentHealth - scaledDamage);
+            }
+
+            damageDealt = prevHealth - _currentHealth;
+            _receivedComboDamage += damageDealt;
+            comboCount = _receivedComboHits;
+            comboDamage = _receivedComboDamage;
+            _blockFromCrouch = false;
+            _ticksSinceLastHit = 0;
+
+            if (isFinisher)
+            {
+                float pushDir = attackerFacingSign >= 0 ? 1f : -1f;
+                float kbMult = fighterData != null ? fighterData.KnockbackMultiplier : 1f;
+                float hitKbSpeed = Mathf.Max(0f, finisherKnockback) * BaseKnockbackVelocityScale * kbMult;
+                _simVelocity.x = pushDir * hitKbSpeed;
+                _simVelocity.y = 0f;
+                _stateTotalTicks = KnockDownDurationTicks;
+                _knockbackDecelPerSec = Mathf.Abs(hitKbSpeed) / (KnockDownDurationTicks * FightSimulation.TickDeltaTime);
+                EnterState(FighterState.KnockDown, forceResetTicks: true);
+                outcome = HitOutcomeType.KnockDown;
+            }
+            else
+            {
+                _simVelocity = Vector2.zero;
+                _knockbackDecelPerSec = 0f;
+                _stateTotalTicks = 60;
+                EnterState(FighterState.Hit, forceResetTicks: true);
+                if (fighterAnimator != null && fighterAnimator.runtimeAnimatorController != null)
+                {
+                    fighterAnimator.Play(HitReactStateHash, 0, 0f);
+                }
+                outcome = HitOutcomeType.Hit;
+            }
+        }
+
+        public void StepChoreographedKnockbackTick(float dt)
+        {
+            ApplyHorizontalDecel(dt);
+            ApplyGravityAndIntegrate(dt);
+        }
+
+        public void StepChoreographedVisualTick(float dt)
+        {
+            transform.position = new Vector3(_currSimPos.x, _currSimPos.y, 0f);
+            UpdateHurtboxDimensions();
+            StepAnimatorTick(dt);
+            _debrisPusher?.SyncFromFighter(useMovePosition: false);
+        }
+
+        public void FinishChoreographedAttackerToIdle()
+        {
+            _simVelocity = Vector2.zero;
+            _knockbackDecelPerSec = 0f;
+            _stateTotalTicks = 0;
+            EnterState(FighterState.Idle, forceResetTicks: true);
+            UpdateHurtboxDimensions();
+            StepAnimatorTick(0f);
+        }
+
+        public void EnsureChoreographedDefenderKnockDown()
+        {
+            if (_state != FighterState.KnockDown)
+            {
+                _stateTotalTicks = KnockDownDurationTicks;
+                EnterState(FighterState.KnockDown, forceResetTicks: true);
+            }
+            UpdateHurtboxDimensions();
+            StepAnimatorTick(0f);
         }
 
         public void StepTick(int tick, float dt)
@@ -1061,7 +1229,8 @@ namespace UnDFight
                     hitstopCleared &&
                     _inputHandler != null)
                 {
-                    if (_hasRegisteredContactOnMove && TryAdvanceComboString(tick))
+                    bool ultimatePriorityCancel = _hasRegisteredHit && CanUseUltimate && _inputHandler.HasUltimateCombo(tick);
+                    if (!ultimatePriorityCancel && _hasRegisteredContactOnMove && TryAdvanceComboString(tick))
                     {
                         UpdateHurtboxDimensions();
                         StepAnimatorTick(dt);
@@ -1072,7 +1241,7 @@ namespace UnDFight
                                             (_activeComboString == null ||
                                              _activeComboString.allowSpecialOrExCancelOnEnd);
                     if (allowChainCancel &&
-                        _inputHandler.ConsumeChainAttackInput(tick, _currentAttack, CanUseSpecial, CanUseEx, out AttackType cancelAttack) &&
+                        _inputHandler.ConsumeChainAttackInput(tick, _currentAttack, CanUseSpecial, CanUseEx, CanUseUltimate, out AttackType cancelAttack) &&
                         StartAttack(cancelAttack, moveOverride: null, isComboChain: true))
                     {
                         UpdateHurtboxDimensions();
@@ -1140,7 +1309,7 @@ namespace UnDFight
                 if (isForward && _inputsEnabled && _stateTicks >= 8)
                 {
                     if (_inputHandler != null &&
-                        _inputHandler.ConsumeAttackInput(tick, CanUseSpecial, isGrounded: true, isCrouchingInput: input.MoveY < -0.5f, allowEx: CanUseEx, out AttackType dashCancelAttack) &&
+                        _inputHandler.ConsumeAttackInput(tick, CanUseSpecial, isGrounded: true, isCrouchingInput: input.MoveY < -0.5f, allowEx: CanUseEx, allowUltimate: CanUseUltimate, out AttackType dashCancelAttack) &&
                         StartAttack(dashCancelAttack))
                     {
                         UpdateHurtboxDimensions();
@@ -1231,8 +1400,10 @@ namespace UnDFight
                 return;
             }
 
-            // Grounded input consumption: Stage Interact > Attack > Jump > Dash > Block/Crouch > Walk > Idle
+            // Grounded input consumption: Ultimate > Stage Interact > Attack > Jump > Dash > Block/Crouch > Walk > Idle
+            bool ultimatePending = _inputHandler != null && CanUseUltimate && _inputHandler.HasUltimateCombo(tick);
             if (_inputHandler != null &&
+                !ultimatePending &&
                 CanAttemptStageInteract() &&
                 _inputHandler.HasStageInteractCombo(tick) &&
                 FindNearestReadyStageProp() != null &&
@@ -1245,7 +1416,7 @@ namespace UnDFight
             }
 
             if (_inputHandler != null &&
-                _inputHandler.ConsumeAttackInput(tick, CanUseSpecial, isGrounded: true, isCrouchingInput: input.MoveY < -0.5f, allowEx: CanUseEx, out AttackType attackType) &&
+                _inputHandler.ConsumeAttackInput(tick, CanUseSpecial, isGrounded: true, isCrouchingInput: input.MoveY < -0.5f, allowEx: CanUseEx, allowUltimate: CanUseUltimate, out AttackType attackType) &&
                 StartAttack(attackType))
             {
                 UpdateHurtboxDimensions();
@@ -1524,9 +1695,19 @@ namespace UnDFight
                 : (fighterData != null ? fighterData.GetMoveData(attackType) : null);
             bool isEx = attackType == AttackType.ExHeavyPunch || attackType == AttackType.ExHeavyKick;
 
-            if (attackType == AttackType.Special)
+            if (attackType == AttackType.Ultimate)
             {
-                int spCost = resolvedMove != null && resolvedMove.superCost > 0 ? resolvedMove.superCost : MaxSuperGauge;
+                int ultCost = resolvedMove != null && resolvedMove.superCost > 0 ? resolvedMove.superCost : FighterData.UltimateSuperCost;
+                if (_superGauge < ultCost)
+                {
+                    return false;
+                }
+                _superGauge = Mathf.Max(0, _superGauge - ultCost);
+                _grantedStartSuperOnCurrentMove = false;
+            }
+            else if (attackType == AttackType.Special)
+            {
+                int spCost = resolvedMove != null && resolvedMove.superCost > 0 ? resolvedMove.superCost : FighterData.SpecialSuperCost;
                 if (_superGauge < spCost)
                 {
                     return false;
@@ -1576,7 +1757,20 @@ namespace UnDFight
 
             EnterState(FighterState.Attack, triggerAttack: true, forceResetTicks: true);
 
-            if (attackType == AttackType.Special && _currentMoveData != null && _currentMoveData.superFreezeTicks > 0)
+            if (attackType == AttackType.Ultimate)
+            {
+                int freezeTicks = _currentMoveData != null && _currentMoveData.superFreezeTicks > 0
+                    ? _currentMoveData.superFreezeTicks
+                    : (fighterData != null && fighterData.ultimateMove != null ? fighterData.ultimateMove.flashFreezeTicks : 22);
+                string ultName = fighterData != null && fighterData.ultimateMove != null && !string.IsNullOrWhiteSpace(fighterData.ultimateMove.ultimateName)
+                    ? fighterData.ultimateMove.ultimateName
+                    : (_currentMoveData != null ? _currentMoveData.moveName : "GOLPE DEFINITIVO");
+                if (freezeTicks > 0)
+                {
+                    _simulation?.TriggerUltimateFlash(this, ultName, freezeTicks);
+                }
+            }
+            else if (attackType == AttackType.Special && _currentMoveData != null && _currentMoveData.superFreezeTicks > 0)
             {
                 _simulation?.TriggerSuperFlash(this, _currentMoveData.superFreezeTicks);
             }
@@ -1893,6 +2087,7 @@ namespace UnDFight
                 AttackType.ExHeavyKick => 30,
                 AttackType.ComboPunchFinisher => 27,
                 AttackType.ComboKickFinisher => 29,
+                AttackType.Ultimate => 42,
                 _ => 16
             };
         }

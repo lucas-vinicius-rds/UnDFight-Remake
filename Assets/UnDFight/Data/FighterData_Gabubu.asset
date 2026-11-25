@@ -48,6 +48,69 @@ MonoBehaviour:
   specialMove: {fileID: 11400000, guid: ab2e46092ae580544b2d0dae6124c0af, type: 2}
   comboPunchFinisher: {fileID: 11400000, guid: c2bcf78ee027e93489c4bb925bac6b8f, type: 2}
   comboKickFinisher: {fileID: 11400000, guid: bba674da09520b84cb6ca8948ddbd405, type: 2}
+  ultimateStarter: {fileID: 11400000, guid: a5e42c74ee8537e46abc44c8291d8012, type: 2}
+  ultimateMove:
+    ultimateName: SOLO DESTRUIDOR
+    flashFreezeTicks: 22
+    minimumComboDamageScale: 0.7
+    finisherKnockback: 5.4
+    steps:
+    - animationAttack: 1
+      durationTicks: 16
+      impactTick: 8
+      damage: 55
+      hitstopTicks: 7
+      attackerAdvanceX: 0.22
+      defenderPushX: 0.12
+      cameraDistance: 3.9
+      cameraSideOffset: 0.35
+      cameraHeightBias: 0
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 11
+      durationTicks: 18
+      impactTick: 9
+      damage: 70
+      hitstopTicks: 8
+      attackerAdvanceX: 0.22
+      defenderPushX: 0.14
+      cameraDistance: 3.6
+      cameraSideOffset: -0.35
+      cameraHeightBias: 0.06
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 12
+      durationTicks: 18
+      impactTick: 9
+      damage: 80
+      hitstopTicks: 9
+      attackerAdvanceX: 0.24
+      defenderPushX: 0.16
+      cameraDistance: 3.4
+      cameraSideOffset: 0.25
+      cameraHeightBias: 0.1
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 5
+      durationTicks: 28
+      impactTick: 13
+      damage: 125
+      hitstopTicks: 14
+      attackerAdvanceX: 0.28
+      defenderPushX: 0
+      cameraDistance: 3.2
+      cameraSideOffset: 0
+      cameraHeightBias: 0.04
+      triggerStageShockwave: 1
+      shockwaveRadius: 5.8
+      shockwaveImpulse: 8.2
+      isFinisher: 1
   comboStrings:
   - stringName: "QUEBRA-CR\xC2NIO"
     steps:

@@ -48,6 +48,69 @@ MonoBehaviour:
   specialMove: {fileID: 11400000, guid: d967afcb26237454185c0a7ba34ef44b, type: 2}
   comboPunchFinisher: {fileID: 11400000, guid: dab1c3a183886c24685aaeed9f759203, type: 2}
   comboKickFinisher: {fileID: 11400000, guid: 85e08e98f535fc04cb95c169f2cdccb1, type: 2}
+  ultimateStarter: {fileID: 11400000, guid: 7b8c0711d566277459099638fb576d19, type: 2}
+  ultimateMove:
+    ultimateName: COLAPSO DO ASFALTO
+    flashFreezeTicks: 22
+    minimumComboDamageScale: 0.7
+    finisherKnockback: 5.4
+    steps:
+    - animationAttack: 2
+      durationTicks: 16
+      impactTick: 8
+      damage: 65
+      hitstopTicks: 7
+      attackerAdvanceX: 0.22
+      defenderPushX: 0.12
+      cameraDistance: 3.9
+      cameraSideOffset: 0.35
+      cameraHeightBias: 0
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 11
+      durationTicks: 18
+      impactTick: 9
+      damage: 75
+      hitstopTicks: 8
+      attackerAdvanceX: 0.22
+      defenderPushX: 0.14
+      cameraDistance: 3.6
+      cameraSideOffset: -0.35
+      cameraHeightBias: 0.06
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 12
+      durationTicks: 18
+      impactTick: 9
+      damage: 85
+      hitstopTicks: 9
+      attackerAdvanceX: 0.24
+      defenderPushX: 0.16
+      cameraDistance: 3.4
+      cameraSideOffset: 0.25
+      cameraHeightBias: 0.1
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 5
+      durationTicks: 28
+      impactTick: 13
+      damage: 130
+      hitstopTicks: 14
+      attackerAdvanceX: 0.28
+      defenderPushX: 0
+      cameraDistance: 3.2
+      cameraSideOffset: 0
+      cameraHeightBias: 0.04
+      triggerStageShockwave: 1
+      shockwaveRadius: 6.2
+      shockwaveImpulse: 9
+      isFinisher: 1
   comboStrings:
   - stringName: QUEBRA-GUARDA
     steps:

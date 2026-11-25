@@ -48,6 +48,69 @@ MonoBehaviour:
   specialMove: {fileID: 11400000, guid: 1c42c43bb13ec2c4f970a3847fb4cc57, type: 2}
   comboPunchFinisher: {fileID: 11400000, guid: 8d6d01638b861cf4a8e52501f9a1e09b, type: 2}
   comboKickFinisher: {fileID: 11400000, guid: 78458027b7c71b6469677a2d44ee17aa, type: 2}
+  ultimateStarter: {fileID: 11400000, guid: a442d12fb80d3bd42bdc3e7c34898528, type: 2}
+  ultimateMove:
+    ultimateName: "ASCENS\xC3O ESMERALDA"
+    flashFreezeTicks: 22
+    minimumComboDamageScale: 0.7
+    finisherKnockback: 5.4
+    steps:
+    - animationAttack: 1
+      durationTicks: 16
+      impactTick: 8
+      damage: 55
+      hitstopTicks: 7
+      attackerAdvanceX: 0.22
+      defenderPushX: 0.12
+      cameraDistance: 3.9
+      cameraSideOffset: 0.35
+      cameraHeightBias: 0
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 11
+      durationTicks: 18
+      impactTick: 9
+      damage: 70
+      hitstopTicks: 8
+      attackerAdvanceX: 0.22
+      defenderPushX: 0.14
+      cameraDistance: 3.6
+      cameraSideOffset: -0.35
+      cameraHeightBias: 0.06
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 4
+      durationTicks: 18
+      impactTick: 9
+      damage: 80
+      hitstopTicks: 9
+      attackerAdvanceX: 0.24
+      defenderPushX: 0.16
+      cameraDistance: 3.4
+      cameraSideOffset: 0.25
+      cameraHeightBias: 0.1
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 5
+      durationTicks: 28
+      impactTick: 13
+      damage: 125
+      hitstopTicks: 14
+      attackerAdvanceX: 0.28
+      defenderPushX: 0
+      cameraDistance: 3.2
+      cameraSideOffset: 0
+      cameraHeightBias: 0.04
+      triggerStageShockwave: 1
+      shockwaveRadius: 5.8
+      shockwaveImpulse: 8
+      isFinisher: 1
   comboStrings:
   - stringName: IMPACTO VELOZ
     steps:

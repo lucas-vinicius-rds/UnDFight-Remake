@@ -349,7 +349,21 @@ namespace UnDFight
                 absDx <= CloseRange + 0.35f &&
                 _attackCooldownTicks <= 24)
             {
+                bool isBoss = controlledFighter.Data != null && controlledFighter.Data.archetype == FightingArchetype.BossExecutive;
                 float chainChance = difficulty == CpuDifficulty.Hard ? 0.78f : 0.42f;
+                if (controlledFighter.CanUseUltimate &&
+                    PlayerInputHandler.IsChainCancelAllowed(controlledFighter.CurrentAttack, AttackType.Ultimate, controlledFighter.CanUseSpecial, controlledFighter.CanUseEx, allowUltimate: true))
+                {
+                    float ultChainChance = isBoss
+                        ? (difficulty == CpuDifficulty.Hard ? 0.72f : 0.48f)
+                        : (difficulty == CpuDifficulty.Hard ? 0.48f : 0.26f);
+                    if (_rng.NextDouble() < ultChainChance)
+                    {
+                        TriggerAttack(AttackType.Ultimate, inputHandler, currentTick);
+                        return;
+                    }
+                }
+
                 if (controlledFighter.CanUseSpecial &&
                     PlayerInputHandler.IsChainCancelAllowed(controlledFighter.CurrentAttack, AttackType.Special, true, controlledFighter.CanUseEx) &&
                     _rng.NextDouble() < chainChance)
@@ -472,6 +486,24 @@ namespace UnDFight
             float facing = controlledFighter.FacingSign;
             bool canAct = IsControlledActionable();
 
+            // Ultimate opportunity in Medium/Hard when 3 bars are full and opponent is inside melee lunge range (<= 2.2m)
+            if (canAct &&
+                _attackCooldownTicks <= 0 &&
+                difficulty != CpuDifficulty.Easy &&
+                controlledFighter.CanUseUltimate &&
+                absDx <= 2.2f)
+            {
+                bool isBoss = controlledFighter.Data != null && controlledFighter.Data.archetype == FightingArchetype.BossExecutive;
+                float ultChance = isBoss
+                    ? (difficulty == CpuDifficulty.Hard ? 0.46f : 0.30f)
+                    : (difficulty == CpuDifficulty.Hard ? 0.28f : 0.16f);
+                if (_rng.NextDouble() < ultChance)
+                {
+                    TriggerAttack(AttackType.Ultimate, inputHandler, currentTick);
+                    return;
+                }
+            }
+
             if (absDx > ApproachThreshold)
             {
                 // Jompes ProjectileShot Special at mid/long range on Medium/Hard
@@ -570,6 +602,18 @@ namespace UnDFight
         {
             if (controlledFighter != null && difficulty != CpuDifficulty.Easy)
             {
+                if (controlledFighter.CanUseUltimate && absDx <= 2.2f)
+                {
+                    bool isBoss = controlledFighter.Data != null && controlledFighter.Data.archetype == FightingArchetype.BossExecutive;
+                    float rawUltProb = isBoss
+                        ? (difficulty == CpuDifficulty.Hard ? 0.50f : 0.32f)
+                        : (difficulty == CpuDifficulty.Hard ? 0.30f : 0.18f);
+                    if (_rng.NextDouble() < rawUltProb)
+                    {
+                        return AttackType.Ultimate;
+                    }
+                }
+
                 if (controlledFighter.CanUseSpecial)
                 {
                     float rawSpecialProb = difficulty == CpuDifficulty.Hard ? 0.35f : 0.20f;
@@ -619,7 +663,11 @@ namespace UnDFight
             inputHandler.SyncSimulationTick(currentTick);
             inputHandler.SetSimulatedInput(_plannedInput, true);
 
-            if (attack == AttackType.Throw)
+            if (attack == AttackType.Ultimate)
+            {
+                inputHandler.BufferUltimateInput(currentTick);
+            }
+            else if (attack == AttackType.Throw)
             {
                 inputHandler.BufferThrowInput(currentTick);
             }
@@ -644,6 +692,7 @@ namespace UnDFight
                 AttackType.ExHeavyPunch => 28,
                 AttackType.ExHeavyKick => 32,
                 AttackType.Special => 38,
+                AttackType.Ultimate => 48,
                 _ => 20
             };
         }
@@ -771,6 +820,7 @@ namespace UnDFight
                 AttackType.JumpAttack => 12,
                 AttackType.Throw => 8,
                 AttackType.Special => 15,
+                AttackType.Ultimate => 17,
                 _ => 8
             };
         }

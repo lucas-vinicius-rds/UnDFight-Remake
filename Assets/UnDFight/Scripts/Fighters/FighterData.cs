@@ -45,6 +45,8 @@ namespace UnDFight
 
         public const int ExSuperCost = 50;
         public const int SpecialSuperCost = 100;
+        public const int UltimateSuperCost = 150;
+        public const int SuperBarUnit = 50;
 
         [Header("Moveset (60 Hz Frame Data)")]
         public MoveData lightPunch;
@@ -59,6 +61,10 @@ namespace UnDFight
         public MoveData specialMove;
         public MoveData comboPunchFinisher;
         public MoveData comboKickFinisher;
+
+        [Header("Ultimate Move (3 Bars / 150 Gauge)")]
+        public MoveData ultimateStarter;
+        public UltimateMoveDefinition ultimateMove;
 
         [Header("Combo Strings (MK-Style Dial-a-Combo)")]
         public ComboStringDefinition[] comboStrings;
@@ -96,6 +102,7 @@ namespace UnDFight
                 AttackType.Special => specialMove,
                 AttackType.ComboPunchFinisher => comboPunchFinisher,
                 AttackType.ComboKickFinisher => comboKickFinisher,
+                AttackType.Ultimate => ultimateStarter,
                 _ => null
             };
         }

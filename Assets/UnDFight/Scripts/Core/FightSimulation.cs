@@ -127,6 +127,16 @@ namespace UnDFight
         private int _manualTickCounter;
         private bool _isPaused;
 
+        private bool _isUltimateSequenceActive;
+        private FighterController _ultimateAttacker;
+        private FighterController _ultimateDefender;
+        private UltimateMoveDefinition _ultimateMove;
+        private MoveData _ultimateStarterMove;
+        private int _ultimateStepIndex;
+        private int _ultimateStepTick;
+        private int _ultimateFacingSign = 1;
+        private float _ultimateDamageScale = 1f;
+
         public int CurrentTick => _clock != null && _clock.CurrentTick > 0 ? _clock.CurrentTick : _manualTickCounter;
         public float InterpolationAlpha => _clock != null ? _clock.InterpolationAlpha : 1f;
         public float StageMinX => stageMinX;
@@ -142,12 +152,21 @@ namespace UnDFight
         public FighterController SuperFlashCaster => _superFlashCaster;
         public IReadOnlyList<SimulatedProjectile> ActiveProjectiles => _activeProjectiles;
         public bool IsPaused => _isPaused;
+        public bool IsUltimateSequenceActive => _isUltimateSequenceActive;
+        public FighterController UltimateAttacker => _ultimateAttacker;
+        public FighterController UltimateDefender => _ultimateDefender;
+        public int UltimateCurrentStepIndex => _ultimateStepIndex;
+        public string UltimateActiveMoveName => _ultimateMove != null ? _ultimateMove.ultimateName : string.Empty;
 
         public event Action<CombatHitEvent> OnCombatHit;
         public event Action<FighterController> OnFighterGroundImpact;
         public event Action<FighterController, FighterController> OnParticipantsChanged;
         public event Action<FighterController, int> OnSuperFlashTriggered;
         public event Action<Vector2> OnProjectileClashed;
+        public event Action<FighterController, string, int> OnUltimateFlashTriggered;
+        public event Action<FighterController, FighterController, string> OnUltimateSequenceStarted;
+        public event Action<FighterController, FighterController, int, int, Vector2, int, bool, UltimateChoreographyStep> OnUltimateSequenceStepImpact;
+        public event Action<FighterController, FighterController> OnUltimateSequenceEnded;
 
         private void Awake()
         {
@@ -175,6 +194,7 @@ namespace UnDFight
             _hitstopTicksRemaining = 0;
             _superFlashTicksRemaining = 0;
             _superFlashCaster = null;
+            ResetUltimateSequenceState();
             ClearProjectiles();
             if (fighter1 != null) fighter1.InitializeSimulation(this, 0);
             if (fighter2 != null) fighter2.InitializeSimulation(this, 1);
@@ -218,7 +238,37 @@ namespace UnDFight
             _hitstopTicksRemaining = 0;
             _superFlashTicksRemaining = 0;
             _superFlashCaster = null;
+            ResetUltimateSequenceState();
             ClearProjectiles();
+        }
+
+        private void ResetUltimateSequenceState()
+        {
+            _isUltimateSequenceActive = false;
+            _ultimateAttacker = null;
+            _ultimateDefender = null;
+            _ultimateMove = null;
+            _ultimateStarterMove = null;
+            _ultimateStepIndex = 0;
+            _ultimateStepTick = 0;
+            _ultimateFacingSign = 1;
+            _ultimateDamageScale = 1f;
+        }
+
+        public void TriggerUltimateFlash(FighterController caster, string moveName, int freezeTicks)
+        {
+            if (freezeTicks <= 0)
+            {
+                return;
+            }
+
+            _superFlashTicksRemaining = Mathf.Max(_superFlashTicksRemaining, freezeTicks);
+            _superFlashCaster = caster;
+            if (fightCamera != null && caster != null)
+            {
+                fightCamera.TriggerSuperCameraFocus(caster.transform, freezeTicks * TickDeltaTime);
+            }
+            OnUltimateFlashTriggered?.Invoke(caster, moveName ?? string.Empty, freezeTicks);
         }
 
         public void TriggerSuperFlash(FighterController caster, int freezeTicks)
@@ -343,6 +393,12 @@ namespace UnDFight
                 fighter2?.InputHandler?.SyncSimulationTick(tick);
                 fighter1?.HoldVisualForHitstop();
                 fighter2?.HoldVisualForHitstop();
+                return;
+            }
+
+            if (_isUltimateSequenceActive)
+            {
+                StepUltimateSequenceTick(tick, dt);
                 return;
             }
 
@@ -531,6 +587,22 @@ namespace UnDFight
                 return;
             }
 
+            bool isUltimate = strike.Move != null && strike.Move.attackType == AttackType.Ultimate;
+            UltimateMoveDefinition ultDef = isUltimate && strike.Attacker != null && strike.Attacker.Data != null
+                ? strike.Attacker.Data.ultimateMove
+                : null;
+
+            if (isUltimate && ultDef != null && ultDef.HasValidSteps && !strike.Defender.CanBlockMove(strike.Move, strike.Attacker.FacingSign))
+            {
+                bool defenderWasInCombo = strike.Defender.State == FighterState.Hit || strike.Defender.State == FighterState.KnockDown;
+                int priorComboHits = defenderWasInCombo ? strike.Defender.ReceivedComboHits : 0;
+
+                strike.Attacker.MarkContactRegistered(HitOutcomeType.Hit);
+                strike.Attacker.ConsumeStartSuperBonus();
+                BeginUltimateSequence(strike.Attacker, strike.Defender, ultDef, strike.Move, priorComboHits);
+                return;
+            }
+
             bool isSecondaryHit = strike.Move != null &&
                                   strike.Move.specialMechanic == SpecialMechanicType.MultiHitRush &&
                                   strike.Move.IsSecondaryActiveTick(strike.Attacker.StateTicks);
@@ -547,7 +619,7 @@ namespace UnDFight
                 isSecondaryMultiHit: isSecondaryHit);
             strike.Attacker.MarkContactRegistered(outcome);
 
-            bool isSpecial = strike.Move.attackType == AttackType.Special;
+            bool isSpecial = strike.Move.attackType == AttackType.Special || isUltimate;
             bool isExMove = strike.Move.isExMove ||
                             strike.Move.attackType == AttackType.ExHeavyPunch ||
                             strike.Move.attackType == AttackType.ExHeavyKick;
@@ -597,6 +669,197 @@ namespace UnDFight
                 isSpecial,
                 isExMove,
                 wasArmorAbsorbed);
+        }
+
+        private void BeginUltimateSequence(
+            FighterController attacker,
+            FighterController defender,
+            UltimateMoveDefinition definition,
+            MoveData starterMove,
+            int priorComboHits)
+        {
+            if (attacker == null || defender == null || definition == null || !definition.HasValidSteps)
+            {
+                return;
+            }
+
+            ClearProjectiles();
+            _isUltimateSequenceActive = true;
+            _ultimateAttacker = attacker;
+            _ultimateDefender = defender;
+            _ultimateMove = definition;
+            _ultimateStarterMove = starterMove;
+            _ultimateStepIndex = 0;
+            _ultimateStepTick = 0;
+            _ultimateFacingSign = defender.SimPosition.x >= attacker.SimPosition.x ? 1 : -1;
+            _ultimateDamageScale = priorComboHits <= 0
+                ? 1.0f
+                : Mathf.Max(
+                    Mathf.Clamp(definition.minimumComboDamageScale, 0.1f, 1.0f),
+                    FighterController.ComputeComboScalingMultiplier(priorComboHits + 1));
+
+            attacker.PrepareForUltimateSequence(_ultimateFacingSign, isDefender: false, resetComboCounters: false);
+            defender.PrepareForUltimateSequence(-_ultimateFacingSign, isDefender: true, resetComboCounters: priorComboHits <= 0);
+            OnUltimateSequenceStarted?.Invoke(attacker, defender, definition.ultimateName ?? string.Empty);
+        }
+
+        private void StepUltimateSequenceTick(int tick, float dt)
+        {
+            if (_ultimateAttacker == null ||
+                _ultimateDefender == null ||
+                _ultimateMove == null ||
+                !_ultimateMove.HasValidSteps ||
+                _ultimateStepIndex >= _ultimateMove.steps.Length)
+            {
+                EndUltimateSequence();
+                matchManager?.StepTick(tick);
+                fightCamera?.StepTick(dt);
+                return;
+            }
+
+            fighter1?.InputHandler?.SyncSimulationTick(tick);
+            fighter2?.InputHandler?.SyncSimulationTick(tick);
+
+            FighterController attacker = _ultimateAttacker;
+            FighterController defender = _ultimateDefender;
+            UltimateChoreographyStep step = _ultimateMove.steps[_ultimateStepIndex];
+            int durationTicks = Mathf.Max(1, step.durationTicks);
+            int impactTick = Mathf.Clamp(step.impactTick, 1, durationTicks);
+
+            _ultimateStepTick++;
+            attacker.BeginChoreographedTick();
+            defender.BeginChoreographedTick();
+
+            if (_ultimateStepTick == 1)
+            {
+                float minSafeX = stageMinX + 0.9f;
+                float maxSafeX = stageMaxX - 0.9f;
+                const float combatSpacing = 1.05f;
+                float halfSpan = combatSpacing * 0.5f;
+                float midX = (attacker.SimPosition.x + defender.SimPosition.x) * 0.5f;
+                float clampedMidX = Mathf.Clamp(midX, minSafeX + halfSpan, maxSafeX - halfSpan);
+                float attackerX = clampedMidX - _ultimateFacingSign * halfSpan;
+                float defenderX = clampedMidX + _ultimateFacingSign * halfSpan;
+
+                attacker.SetChoreographedPosition(new Vector2(attackerX, groundY), _ultimateFacingSign);
+                defender.SetChoreographedPosition(new Vector2(defenderX, groundY), -_ultimateFacingSign);
+                attacker.PlayChoreographedAttackAnim(step.animationAttack, durationTicks);
+            }
+
+            if (_ultimateStepTick <= impactTick && Mathf.Abs(step.attackerAdvanceX) > 0.0001f)
+            {
+                float stepDx = (_ultimateFacingSign * step.attackerAdvanceX) / impactTick;
+                float nextAttackerX = Mathf.Clamp(attacker.SimPosition.x + stepDx, stageMinX + 0.9f, stageMaxX - 0.9f);
+                float minSep = attacker.PushboxRadius + defender.PushboxRadius;
+                if (_ultimateFacingSign > 0)
+                {
+                    nextAttackerX = Mathf.Min(nextAttackerX, defender.SimPosition.x - minSep);
+                }
+                else
+                {
+                    nextAttackerX = Mathf.Max(nextAttackerX, defender.SimPosition.x + minSep);
+                }
+                attacker.SetSimPositionX(nextAttackerX);
+            }
+
+            if (_ultimateStepTick > impactTick && step.isFinisher)
+            {
+                defender.StepChoreographedKnockbackTick(dt);
+            }
+
+            if (_ultimateStepTick == impactTick)
+            {
+                if (!step.isFinisher && Mathf.Abs(step.defenderPushX) > 0.0001f)
+                {
+                    float pushedX = Mathf.Clamp(
+                        defender.SimPosition.x + _ultimateFacingSign * step.defenderPushX,
+                        stageMinX + 0.9f,
+                        stageMaxX - 0.9f);
+                    defender.SetSimPositionX(pushedX);
+                }
+
+                defender.ApplyUltimateSequenceHit(
+                    step.damage,
+                    _ultimateMove.minimumComboDamageScale,
+                    step.isFinisher,
+                    _ultimateFacingSign,
+                    _ultimateMove.finisherKnockback,
+                    out int dealt,
+                    out HitOutcomeType hitOutcome,
+                    out int comboCount,
+                    out int comboDmg,
+                    damageScaleOverride: _ultimateDamageScale);
+
+                float contactX = Mathf.Lerp(attacker.SimPosition.x, defender.SimPosition.x, 0.65f);
+                float contactY = groundY + defender.CurrentHurtboxHeight * 0.62f;
+                Vector2 contactPt = new Vector2(contactX, contactY);
+
+                if (step.hitstopTicks > 0)
+                {
+                    _hitstopTicksRemaining = Mathf.Max(_hitstopTicksRemaining, step.hitstopTicks);
+                }
+
+                EmitCombatHitEffects(
+                    attacker,
+                    defender,
+                    _ultimateStarterMove,
+                    contactPt,
+                    hitOutcome,
+                    dealt,
+                    defender.SimVelocity.x,
+                    wasTrade: false,
+                    comboCount: comboCount,
+                    comboDamage: comboDmg,
+                    isSpecial: true,
+                    isExMove: false,
+                    wasArmorAbsorbed: false,
+                    hitstopOverride: step.hitstopTicks);
+
+                OnUltimateSequenceStepImpact?.Invoke(
+                    attacker,
+                    defender,
+                    _ultimateStepIndex,
+                    _ultimateMove.steps.Length,
+                    contactPt,
+                    dealt,
+                    step.isFinisher,
+                    step);
+
+                if (step.triggerStageShockwave)
+                {
+                    StageInteractableManager.ApplyStageShockwaveInScene(
+                        new Vector3(contactPt.x, contactPt.y, 0f),
+                        step.shockwaveRadius,
+                        step.shockwaveImpulse);
+                }
+            }
+
+            attacker.StepChoreographedVisualTick(dt);
+            defender.StepChoreographedVisualTick(dt);
+
+            if (_ultimateStepTick >= durationTicks)
+            {
+                _ultimateStepIndex++;
+                _ultimateStepTick = 0;
+                if (_ultimateStepIndex >= _ultimateMove.steps.Length)
+                {
+                    EndUltimateSequence();
+                }
+            }
+
+            matchManager?.StepTick(tick);
+            fightCamera?.StepTick(dt);
+        }
+
+        private void EndUltimateSequence()
+        {
+            FighterController attacker = _ultimateAttacker;
+            FighterController defender = _ultimateDefender;
+            ResetUltimateSequenceState();
+
+            attacker?.FinishChoreographedAttackerToIdle();
+            defender?.EnsureChoreographedDefenderKnockDown();
+            OnUltimateSequenceEnded?.Invoke(attacker, defender);
         }
 
         private void StepProjectiles(float dt)
@@ -834,11 +1097,14 @@ namespace UnDFight
             int comboDamage,
             bool isSpecial,
             bool isExMove = false,
-            bool wasArmorAbsorbed = false)
+            bool wasArmorAbsorbed = false,
+            int hitstopOverride = -1)
         {
-            int hitstop = outcome == HitOutcomeType.ThrowTech
-                ? 6
-                : (move != null ? move.hitstopTicks : 0);
+            int hitstop = hitstopOverride >= 0
+                ? hitstopOverride
+                : (outcome == HitOutcomeType.ThrowTech
+                    ? 6
+                    : (move != null ? move.hitstopTicks : 0));
 
             if (fightCamera != null)
             {
