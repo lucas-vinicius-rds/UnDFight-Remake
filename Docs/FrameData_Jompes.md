@@ -38,7 +38,10 @@
 | **Jump** | 48 (1–49) | 0,800 s | Não | Não | Arco aéreo puro (`0.0` decolagem → `0.50` ápice → `1.0` contato no solo) sincronizado com `JumpProgress` |
 | **Crouch** | 30 (1–31) | 0,500 s | Não | Não | Agachamento em guarda baixa mantido até o frame 31 enquanto segurado |
 | **BlockStand** | 24 (1–25) | 0,400 s | Não | Não | Bloqueio marcial peek-a-boo fechado até o último frame |
-| **HitReact** | 20 (1–21) | 0,333 s | Não | Não | Recuo de tronco e cabeça ao sofrer golpe, recuperando para `Idle` |
+| **BlockCrouch** | 24 (1–25) | 0,400 s | Não | Não | Guarda baixa agachada protegendo rosto e costelas com absorção de impacto e sustentação firme até o último frame |
+| **RangedThrow** | 25 (1–26) | 0,417 s | Não | Não | Arremesso atlético de 1 braço (`RightHand`, `9/4/12`) com chicote de quadril/ombro, soltura no frame 10 (`relaxed_grip`) e retorno limpo ao `Idle` |
+| **HitReact** | 20 (1–21) | 0,333 s | Não | Não | Recuo rápido de tronco e cabeça com contra-rotação de ombros ao sofrer golpe leve/médio, recuperando para `Idle` |
+| **HitReactHeavy** | 26 (1–27) | 0,433 s | Não | Não | Reação pesada de impacto (whip forte de cabeça/peito, absorção no joelho dianteiro e contra-balanço firme de recuperação) |
 | **KnockDown** | 45 (1–46) | 0,750 s | Não | Não | Queda pesada em cadeia (quadril -> costas -> atraso de cabeça/braços -> quique e repouso relaxado no chão) |
 | **GetUp** | 40 (1–41) | 0,667 s | Não | Não | Levantamento a partir do chão até `Idle` |
 | **Victory** | 60 (1–61) | 1,000 s | Não | Não | Postura firme e disciplinada de sentinela/artes marciais até o último frame |

@@ -116,11 +116,11 @@ namespace UnDFight.Editor
         {
             "Idle", "WalkForward", "WalkBackward", "CrouchWalkForward", "CrouchWalkBackward",
             "DashForward", "DashBackward",
-            "Jump", "Crouch", "BlockStand",
+            "Jump", "Crouch", "BlockStand", "BlockCrouch",
             "LightPunch", "HeavyPunch", "LightKick", "HeavyKick",
             "ComboPunchFinisher", "ComboKickFinisher",
-            "CrouchKick", "JumpAttack", "Throw", "Special",
-            "HitReact", "KnockDown", "GetUp", "Victory", "Defeat", "Turn180"
+            "CrouchKick", "JumpAttack", "Throw", "RangedThrow", "Special",
+            "HitReact", "HitReactHeavy", "KnockDown", "GetUp", "Victory", "Defeat", "Turn180"
         };
 
         public static MoveSpec[] GetWeightClassPresetSpecs(WeightClass weightClass)
@@ -503,6 +503,49 @@ namespace UnDFight.Editor
         {
             string summary = ApplyPhase18_1UltimateSetup();
             Debug.Log("[FighterArchetypeSetupEditor] " + summary);
+        }
+
+        [MenuItem("UnDFight/Setup Fase 18.5 - Reimportar 29 Animações (8 Lutadores)")]
+        public static void ReimportAllEightFightersAnimationsOnlyMenu()
+        {
+            string summary = ReimportAllEightFightersAnimationsOnly();
+            Debug.Log("[FighterArchetypeSetupEditor] " + summary);
+        }
+
+        /// <summary>
+        /// Phase 18.5 safe reimport: reimports all 8 fighter FBXs with 52 Humanoid bones and 29 60fps clips
+        /// (heightFromFeet=false, locked root transforms) and refreshes all 8 AnimatorOverrideControllers
+        /// without touching FighterData_*, MoveData_* (RangedSpecial/Ultimate/ProjectileVisualPrefab), or prefab Visual.localScale.
+        /// </summary>
+        public static string ReimportAllEightFightersAnimationsOnly()
+        {
+            (string name, string fbxPath, string takePrefix, string overridePath)[] fighters =
+            {
+                ("Lucas",   LucasFbxPath,   "Lucas_Armature|",   LucasOverridePath),
+                ("Tiago",   TiagoFbxPath,   "Tiago_Armature|",   TiagoOverridePath),
+                ("Jompes",  JompesFbxPath,  "Jompes_Armature|",  JompesOverridePath),
+                ("Rochard", RochardFbxPath, "Rochard_Armature|", RochardOverridePath),
+                ("Isaac",   IsaacFbxPath,   "Isaac_Armature|",   IsaacOverridePath),
+                ("Enomoto", EnomotoFbxPath, "Enomoto_Armature|", EnomotoOverridePath),
+                ("Gabubu",  GabubuFbxPath,  "Gabubu_Armature|",  GabubuOverridePath),
+                ("Ibaneis", IbaneisFbxPath, "Ibaneis_Armature|", IbaneisOverridePath),
+            };
+
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            var counts = new List<string>(fighters.Length);
+            foreach (var (name, fbxPath, takePrefix, overridePath) in fighters)
+            {
+                ReimportAndConfigureFbxClips(fbxPath, takePrefix);
+                CreateOrUpdateOverrideController(overridePath, BaseControllerPath, fbxPath);
+                int bones = CountMappedHumanBones(fbxPath);
+                counts.Add($"{name}({bones})");
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            return $"Phase 18.5 animations-only reimport complete ({RequiredClips.Length} clips @ 60fps, heightFromFeet=false): {string.Join(", ", counts)}.";
         }
 
         public static string ApplyPhase18_1UltimateSetup()

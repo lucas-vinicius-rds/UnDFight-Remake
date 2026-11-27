@@ -213,6 +213,117 @@ def _build_enomoto_special(idle0, framedata):
     return kf
 
 
+def _build_gabubu_special(idle0, framedata):
+    """Riff Destruidor (Gabubu): stage-rocker dual flurry — ripping left rising hook (10..13) into heavy descending right guitar-pick slash (15..17), 29f: 9/4/16."""
+    s, a, r = framedata["Special"]
+    ant_f, hit_start, _, hit_end, _, end_f = _attack_subframes(s, a, r)
+    # Align Hit 1 on hit_start (10), whip swap at 13, Hit 2 peak at 16 (matching secondActiveStartTick 15..17), follow at 18, rechamber at 23
+    f_trans = min(hit_end - 1, hit_start + 3)
+    f_hit2 = min(end_f - 6, hit_start + 6)
+    f_follow = min(end_f - 4, f_hit2 + 2)
+    f_rechamber = min(end_f - 2, f_follow + 5)
+
+    sp_ant = merge_pose(idle0, {
+        "HipsOffset":    (0.0, 0.0, -0.058),
+        "Hips":          (3.0, -4.0, -24.0),
+        "Spine":         (5.0, -5.0, -18.0),
+        "Chest":         (5.0, -5.0, -18.0),
+        "Neck":          (-4.0, 0.0, 22.0),
+        "Head":          (-3.0, 0.0, 18.0),
+        "LeftShoulder":  (0.0, 6.0, -14.0),
+        "LeftUpperArm":  (14.0, 48.0, -24.0),
+        "LeftLowerArm":  (12.0, -26.0, -98.0),
+        "RightUpperArm": (6.0, -48.0, 38.0),
+        "RightLowerArm": (10.0, 26.0, 92.0),
+        "LeftUpperLeg":  (-32.0, -6.0, 6.0),
+        "LeftLowerLeg":  (24.0, 0.0, 0.0),
+        "RightUpperLeg": (16.0, 6.0, -5.0),
+        "RightLowerLeg": (12.0, 0.0, 0.0),
+    })
+    sp_hit1 = merge_pose(idle0, {
+        "HipsOffset":    (0.0, 0.0, -0.042),
+        "Hips":          (-2.5, 4.0, 16.0),
+        "Spine":         (-3.5, 5.0, 16.0),
+        "Chest":         (-3.0, 5.0, 18.0),
+        "UpperChest":    (-2.0, 3.0, 10.0),
+        "Neck":          (-4.0, -2.0, -20.0),
+        "Head":          (-3.5, -2.0, -18.0),
+        "LeftShoulder":  (0.0, 16.0, -22.0),
+        "LeftUpperArm":  (-22.0, -12.0, -46.0),
+        "LeftLowerArm":  (10.0, -32.0, -34.0),
+        "LeftHand":      (-14.0, -24.0, 0.0),
+        "RightShoulder": (0.0, -14.0, 12.0),
+        "RightUpperArm": (-18.0, 22.0, 22.0),
+        "RightLowerArm": (8.0, 20.0, 76.0),
+        "LeftUpperLeg":  (-29.0, -6.0, 6.0),
+        "LeftLowerLeg":  (18.0, 0.0, 0.0),
+        "RightUpperLeg": (16.0, 6.0, -5.0),
+        "RightLowerLeg": (10.0, 0.0, 0.0),
+    })
+    sp_trans = merge_pose(idle0, {
+        "HipsOffset":    (0.0, 0.0, -0.048),
+        "Hips":          (-2.0, -4.0, -18.0),
+        "Spine":         (-4.0, -6.0, -16.0),
+        "Chest":         (-4.0, -6.0, -18.0),
+        "Neck":          (-3.0, 0.0, 18.0),
+        "RightShoulder": (0.0, 18.0, -16.0),
+        "RightUpperArm": (-28.0, 26.0, 14.0),
+        "RightLowerArm": (8.0, 24.0, 74.0),
+        "LeftUpperArm":  (-6.0, 56.0, -36.0),
+        "LeftLowerArm":  (10.0, -24.0, -86.0),
+    })
+    sp_hit2 = merge_pose(idle0, {
+        "HipsOffset":    (0.0, 0.0, -0.060),
+        "Hips":          (5.0, 5.0, 24.0),
+        "Spine":         (7.0, 5.0, 20.0),
+        "Chest":         (7.0, 5.0, 22.0),
+        "UpperChest":    (4.5, 3.0, 14.0),
+        "Neck":          (-7.0, -4.0, -28.0),
+        "Head":          (-6.0, -3.0, -26.0),
+        "RightShoulder": (0.0, 14.0, 22.0),
+        "RightUpperArm": (-18.0, -10.0, 30.0),
+        "RightLowerArm": (6.0, 40.0, 14.0),
+        "RightHand":     (-20.0, 34.0, 0.0),
+        "LeftShoulder":  (0.0, 8.0, -10.0),
+        "LeftUpperArm":  (4.0, 62.0, -20.0),
+        "LeftLowerArm":  (10.0, -22.0, -82.0),
+        "LeftUpperLeg":  (-34.0, -5.0, 6.0),
+        "LeftLowerLeg":  (28.0, 0.0, 0.0),
+        "RightUpperLeg": (18.0, 6.0, -5.0),
+        "RightLowerLeg": (12.0, 0.0, 0.0),
+    })
+    sp_follow = merge_pose(sp_hit2, {
+        "HipsOffset":    (0.0, 0.0, -0.066),
+        "Hips":          (6.0, 6.0, 28.0),
+        "Spine":         (8.0, 6.0, 23.0),
+        "RightUpperArm": (-22.0, -8.0, 34.0),
+        "RightLowerArm": (8.0, 44.0, 10.0),
+        "LeftUpperLeg":  (-36.0, -5.0, 6.0),
+        "LeftLowerLeg":  (32.0, 0.0, 0.0),
+    })
+    sp_rechamber = merge_pose(idle0, {
+        "HipsOffset":    (0.0, 0.0, -0.050),
+        "Hips":          (1.5, 1.5, 22.0),
+        "Spine":         (3.0, 1.5, 8.0),
+        "RightUpperArm": (-8.0, -46.0, 44.0),
+        "RightLowerArm": (10.0, 28.0, 92.0),
+        "LeftUpperLeg":  (-30.0, -5.0, 6.0),
+        "LeftLowerLeg":  (18.0, 0.0, 0.0),
+    })
+
+    kf = {
+        1: idle0,
+        ant_f: sp_ant,
+        hit_start: sp_hit1,
+        f_trans: sp_trans,
+        f_hit2: sp_hit2,
+        f_follow: sp_follow,
+        f_rechamber: sp_rechamber,
+        end_f: idle0,
+    }
+    return kf
+
+
 CHARACTER_CONFIGS = {
     "Lucas": {
         "name": "Lucas",
@@ -289,6 +400,9 @@ CHARACTER_CONFIGS = {
         "hair_z_threshold": 1.48,
         "center_x": 0.0025,
         "fps": 60,
+        "extra_attack_doc_rows": [
+            "| **RangedSpecial** | 9 | 4 | 12 | 25 | 0,417 s | 10–13 | **Arremesso de Doritos** (`Baixo + Especial`, 1 barra / `50` energia): dispara prop 3D giratório em 60 Hz (`8,8 m/s`, `105` dano / `16` chip, `HitHeight.Mid`, máx. 1 projétil ativo, *Projectile Clash*) |",
+        ],
         "anim_overrides": {},
         "joints": {
             "Hips":          ((0.0038, -0.0110, 0.9668), (0.0032, -0.0022, 1.0948)),
@@ -439,6 +553,8 @@ CHARACTER_CONFIGS = {
         "center_x": 0.0000,
         "fps": 60,
         "special_doc_note": "Especial **Punho Esmeralda**: agachamento elástico seguido de gancho ascendente anti-aéreo explosivo (`RightHand`)",
+        "idle_doc_note": "Base atlética esmeralda plantada nos ombros com pulsação de força nos antebraços e punhos cerrados",
+        "victory_doc_note": "Pose firme de exibição de força esmeralda com punho direito em destaque alto e guarda esquerda tensionada até o último frame",
         "anim_overrides": {"Special": _build_isaac_special},
         "joints": {
             "Hips":          ((0.0000, -0.0390, 0.9270), (0.0000, -0.0261, 1.0489)),
@@ -490,6 +606,8 @@ CHARACTER_CONFIGS = {
         "center_x": 0.0038,
         "fps": 60,
         "special_doc_note": "Especial **Estocada do Cavalheiro**: postura elegante seguida de estocada perfurante de mão aberta disparando projétil (`RightHand`)",
+        "idle_doc_note": "Postura elegante e lateralizada de duelo/esgrimista, tronco ereto, mão traseira junto ao peito/cintura e guarda dianteira clássica alta",
+        "victory_doc_note": "Reverência sutil de cavalheiro seguida de ajuste elegante de postura/lapela erguendo o queixo com calma até o último frame",
         "anim_overrides": {"Special": _build_enomoto_special},
         "joints": {
             "Hips":          ((0.0038, -0.0235, 0.9911), (0.0039, -0.0138, 1.1240)),
@@ -539,8 +657,10 @@ CHARACTER_CONFIGS = {
         "hair_z_threshold": 1.37,
         "center_x": 0.0008,
         "fps": 60,
-        "special_doc_note": "Especial **Riff Destruidor**: investida dupla feroz em 2 acertos combinando cruzado de esquerda e golpe descendente pesado (`LeftHand`+`RightHand`)",
-        "anim_overrides": {},
+        "special_doc_note": "Especial **Riff Destruidor**: investida dupla de palco — cruzado ascendente rasgado de esquerda emendando em corte cruzado descendente potente de direita/palheta (`LeftHand`+`RightHand`)",
+        "idle_doc_note": "Ginga rítmica de rocker de palco no tempo, cabeça e ombros marcando a batida e punhos em guarda média energética",
+        "victory_doc_note": "Pose icônica de palco/rockstar: tronco levemente inclinado para trás, braço direito erguido alto em celebração e mão esquerda firme na cintura",
+        "anim_overrides": {"Special": _build_gabubu_special},
         "joints": {
             "Hips":          ((0.0008, -0.0177, 0.8294), (0.0023, -0.0082, 0.9730)),
             "Spine":         ((0.0023, -0.0082, 0.9730), (0.0038,  0.0013, 1.1166)),
@@ -723,6 +843,16 @@ def relaxed_grip(intensity=0.45):
         (2.0,  10.0, 16.0),
     ]
     return _finger_curl_pose(fingers, thumb, intensity=intensity / 0.45)
+
+
+def _right_hand_relaxed_grip(intensity=0.35):
+    """Closed left fist with relaxed right-hand grip for 1-arm athletic projectile throwing (RangedThrow)."""
+    pose = closed_fist(1.0)
+    rg = relaxed_grip(intensity)
+    for k, v in rg.items():
+        if k.startswith("Right"):
+            pose[k] = v
+    return pose
 
 
 def _collect_foot_vertex_groups(mesh_obj):
@@ -1099,10 +1229,13 @@ def _enforce_continuous_grounding_and_knees(arm_obj, act, clip_name, mesh_obj, f
     arm_obj.animation_data.action = act
 
     # Determine whether every frame is a grounded two-foot/one-foot contact clip
-    all_both = clip_name in ("Idle", "BlockStand", "Crouch", "Victory", "HitReact", "LightPunch", "HeavyPunch", "Throw")
+    all_both = clip_name in (
+        "Idle", "BlockStand", "Crouch", "Victory", "HitReact", "HitReactHeavy",
+        "LightPunch", "HeavyPunch", "ComboPunchFinisher", "Throw", "RangedThrow",
+    )
     keep_support_floor = clip_name in (
         "WalkForward", "WalkBackward", "CrouchWalkForward", "CrouchWalkBackward",
-        "DashForward", "DashBackward", "Turn180",
+        "DashForward", "DashBackward", "Turn180", "BlockCrouch",
     )
 
     pb_hips = arm_obj.pose.bones["Hips"]
@@ -1211,13 +1344,161 @@ def merge_pose(base, overrides):
     return p
 
 
-def get_idle_stance(breath=0.0, style="heavy_brawler", phase=0.0):
+def _lerp_bone_tuple(a, b, t):
+    if len(a) >= 3 and len(b) >= 3:
+        x = a[0] + (b[0] - a[0]) * t
+        y = a[1] + (b[1] - a[1]) * t
+        z = a[2] + (b[2] - a[2]) * t
+        if len(a) > 3:
+            return (x, y, z, a[3])
+        if len(b) > 3:
+            return (x, y, z, b[3])
+        return (x, y, z)
+    return b
+
+
+def _build_kinetic_lead_pose(ant_pose, hit_pose, is_kick=False):
+    """Create overlapping-action anticipation->impact lead pose: hips lead (~65%), torso follows (~35%), limbs/head lag (~15%)."""
+    lead = dict(ant_pose)
+    hips_bones = ("HipsOffset", "Hips", "LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg")
+    torso_bones = ("Spine", "Chest", "UpperChest")
+    limb_bones = (
+        "Neck", "Head",
+        "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+        "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
+    )
+    for b in hips_bones:
+        if b in ant_pose and b in hit_pose:
+            t = 0.45 if (is_kick and b.startswith("Left")) else 0.65
+            lead[b] = _lerp_bone_tuple(ant_pose[b], hit_pose[b], t)
+    for b in torso_bones:
+        if b in ant_pose and b in hit_pose:
+            lead[b] = _lerp_bone_tuple(ant_pose[b], hit_pose[b], 0.35)
+    for b in limb_bones:
+        if b in ant_pose and b in hit_pose:
+            lead[b] = _lerp_bone_tuple(ant_pose[b], hit_pose[b], 0.14)
+    return lead
+
+
+def _build_weight_shift_overlap_pose(hit_pose, follow_pose):
+    """Mid-active follow pose: hips/knees absorb weight shift slightly ahead of upper-body follow-through (zero XZ root motion)."""
+    ov = dict(hit_pose)
+    for b, t in (
+        ("HipsOffset", 0.70),
+        ("Hips", 0.80),
+        ("LeftUpperLeg", 0.75),
+        ("LeftLowerLeg", 0.75),
+        ("RightUpperLeg", 0.75),
+        ("RightLowerLeg", 0.75),
+        ("Spine", 0.55),
+        ("Chest", 0.50),
+        ("UpperChest", 0.45),
+        ("Neck", 0.35),
+        ("Head", 0.30),
+    ):
+        if b in hit_pose and b in follow_pose:
+            val = _lerp_bone_tuple(hit_pose[b], follow_pose[b], t)
+            if b == "HipsOffset":
+                val = (0.0, 0.0, val[2])
+            ov[b] = val
+    return ov
+
+
+def get_idle_stance(breath=0.0, style="heavy_brawler", phase=0.0, fighter_name=None):
     """
-    Balanced fighting stance facing -Y (side-on to 2.5D camera) customized per fighting_style.
+    Balanced fighting stance facing -Y (side-on to 2.5D camera) customized per fighter_name and fighting_style.
     Hips keep rx = 0.0 so the pelvis/torso stay upright, Spine+Chest+UpperChest sum stays in 2-6 deg,
     front LeftFoot stays clearly ahead of Hips (shin near vertical), and RightFoot sits behind Hips.
     Optional `phase` modulates subtle asymmetric bounce, shoulder sway, head tracking & wrist tension.
     """
+    if fighter_name == "Gabubu":
+        # Gabubu (Stage Rocker): rhythmic on-beat rock groove, head/shoulders nodding cleanly on beat, energetic mid-high fists
+        beat = math.sin(phase * 1.45)
+        return {
+            "HipsOffset":    (0.0, 0.0, -0.040 - 0.008 * abs(beat) - 0.005 * breath),
+            "Hips":          (0.0, 1.8 * beat, 21.0 + 2.2 * beat + 1.2 * breath),
+            "Spine":         (1.6 + 1.2 * breath, -1.6 * beat, 3.0 - 1.5 * beat),
+            "Chest":         (1.6 + 1.1 * breath, 1.4 * beat, 3.5 + 1.2 * beat),
+            "UpperChest":    (1.2 + 0.8 * beat, 0.0, 2.0 - 0.8 * beat),
+            "Neck":          (-2.0 + 2.6 * beat - 0.8 * breath, 0.8 * beat, -12.0 - 1.4 * beat),
+            "Head":          (-1.5 + 3.2 * beat, 1.2 * beat, -12.0 - 1.0 * beat),
+            # Lead left fist held at energetic mid-high concert guard marking rhythm
+            "LeftShoulder":  (0.0, 12.0 + 2.8 * beat, -12.0 - 1.5 * breath),
+            "LeftUpperArm":  (-10.0 + 2.2 * beat, 48.0 - 3.5 * breath, -54.0 + 3.5 * beat),
+            "LeftLowerArm":  (12.0, -30.0 + 2.0 * beat, -94.0 + 4.5 * breath),
+            "LeftHand":      (-10.0 + 2.5 * beat, 0.0, 10.0),
+            # Rear right fist coiled tightly near sternum/ribcage ready to shred/strike
+            "RightShoulder": (0.0, -12.0 - 2.8 * beat, 12.0 + 1.5 * breath),
+            "RightUpperArm": (-6.0 - 2.2 * beat, -52.0 + 3.5 * breath, 48.0 - 3.0 * beat),
+            "RightLowerArm": (12.0, 32.0 - 2.0 * beat, 98.0 - 4.5 * breath),
+            "RightHand":     (-10.0 - 2.5 * beat, 0.0, -10.0),
+            # Planted rhythmic rocker base (auto-leveled to Z=0)
+            "LeftUpperLeg":  (-28.0 - 1.8 * abs(beat), -5.0, 6.0),
+            "LeftLowerLeg":  (10.0 + 3.2 * abs(beat), 0.0, 0.0),
+            "LeftFoot":      (18.0 - 1.2 * abs(beat), 0.0, 0.0),
+            "RightUpperLeg": (15.0 - 1.2 * abs(beat), 6.0, -5.0),
+            "RightLowerLeg": (8.0 + 2.4 * abs(beat), 0.0, 0.0),
+            "RightFoot":     (-23.0 - 1.0 * abs(beat), 0.0, 0.0),
+        }
+
+    if fighter_name == "Enomoto":
+        # Enomoto (Modern Gentleman / Duelist): upright bladed fencing posture, calm aristocratic poise
+        return {
+            "HipsOffset":    (0.0, 0.0, -0.032 - 0.003 * breath),
+            "Hips":          (0.0, 0.0, 32.0 + 0.7 * phase),
+            "Spine":         (0.8 + 0.7 * breath, 0.0, 3.0 - 0.5 * phase),
+            "Chest":         (1.0 + 0.8 * breath, 0.0, 3.0),
+            "UpperChest":    (0.8 + 0.4 * breath, 0.0, 2.0),
+            "Neck":          (-2.0 - 0.5 * breath, 0.0, -22.0 - 0.6 * phase),
+            "Head":          (-1.5 - 0.4 * phase, 0.0, -18.0),
+            # Lead left arm extended in classic poised high duelist guard
+            "LeftShoulder":  (0.0, 10.0 + 1.0 * breath, -14.0),
+            "LeftUpperArm":  (-14.0 + 0.8 * phase, 34.0 - 1.8 * breath, -46.0 + 1.5 * breath),
+            "LeftLowerArm":  (10.0, -28.0, -78.0 + 2.0 * phase),
+            "LeftHand":      (-8.0 + 1.2 * breath, 0.0, 10.0),
+            # Rear right hand poised refinedly close to chest/waist ready for Estocada
+            "RightShoulder": (0.0, -12.0 - 1.0 * breath, 12.0),
+            "RightUpperArm": (-2.0 - 0.8 * phase, -52.0 + 1.8 * breath, 48.0 - 1.2 * breath),
+            "RightLowerArm": (12.0, 34.0, 104.0 - 1.8 * phase),
+            "RightHand":     (-10.0 - 1.0 * breath, 0.0, -10.0),
+            # Refined bladed fencing footwork base (auto-leveled to Z=0)
+            "LeftUpperLeg":  (-27.0 - 0.6 * breath, -4.0, 5.0),
+            "LeftLowerLeg":  (8.0 + 1.1 * breath, 0.0, 0.0),
+            "LeftFoot":      (19.0, 0.0, 0.0),
+            "RightUpperLeg": (16.0 - 0.5 * breath, 5.0, -5.0),
+            "RightLowerLeg": (7.0 + 1.0 * breath, 0.0, 0.0),
+            "RightFoot":     (-23.0, 0.0, 0.0),
+        }
+
+    if fighter_name == "Isaac":
+        # Isaac (Emerald Strength): planted elastic athletic stance with strong shoulder presence & forearm power pulse
+        pulse = 0.6 * breath + 0.4 * phase
+        return {
+            "HipsOffset":    (0.0, 0.0, -0.042 - 0.006 * abs(breath)),
+            "Hips":          (0.0, 0.6 * phase, 20.0 + 1.4 * phase),
+            "Spine":         (1.6 + 1.2 * breath, 0.0, 3.0 - 0.8 * phase),
+            "Chest":         (1.8 + 1.4 * breath, 0.0, 3.5 + 0.6 * phase),
+            "UpperChest":    (1.2 + 0.8 * breath, 0.0, 2.0),
+            "Neck":          (-2.5 - 0.8 * breath, 0.0, -13.0 - 0.8 * phase),
+            "Head":          (-2.0 - 0.5 * phase, 0.0, -13.0),
+            # Strong emerald-power guard: compact broad shoulders & rhythmic clenched forearm tension
+            "LeftShoulder":  (0.0, 14.0 + 2.2 * pulse, -14.0),
+            "LeftUpperArm":  (-10.0 + 1.4 * pulse, 46.0 - 3.0 * pulse, -62.0 + 2.5 * pulse),
+            "LeftLowerArm":  (14.0, -36.0 + 1.5 * pulse, -106.0 + 4.0 * pulse),
+            "LeftHand":      (-12.0 + 1.8 * pulse, 0.0, 12.0),
+            "RightShoulder": (0.0, -14.0 - 2.2 * pulse, 14.0),
+            "RightUpperArm": (-10.0 - 1.4 * pulse, -46.0 + 3.0 * pulse, 62.0 - 2.5 * pulse),
+            "RightLowerArm": (14.0, 36.0 - 1.5 * pulse, 108.0 - 4.0 * pulse),
+            "RightHand":     (-12.0 - 1.8 * pulse, 0.0, -12.0),
+            # Grounded spring-loaded emerald base (auto-leveled to Z=0)
+            "LeftUpperLeg":  (-29.0 - 1.2 * abs(breath), -5.0, 6.0),
+            "LeftLowerLeg":  (10.0 + 2.2 * abs(breath), 0.0, 0.0),
+            "LeftFoot":      (19.0 - 0.8 * abs(breath), 0.0, 0.0),
+            "RightUpperLeg": (16.0 - 0.9 * abs(breath), 6.0, -5.0),
+            "RightLowerLeg": (9.0 + 1.8 * abs(breath), 0.0, 0.0),
+            "RightFoot":     (-25.0 - 0.8 * abs(breath), 0.0, 0.0),
+        }
+
     if style == "street_scrappy":
         # Tiago: open asymmetrical street stance, looser/lower hands, rhythmic street ginga
         return {
@@ -1869,7 +2150,7 @@ def build_style_locomotion(style, idle0):
     return anims
 
 
-def build_style_block_and_victory(style, idle0):
+def build_style_block_and_victory(style, idle0, fighter_name=None):
     anims = {}
 
     if style == "street_scrappy":
@@ -1889,10 +2170,15 @@ def build_style_block_and_victory(style, idle0):
             "RightHand":     (-14.0, -12.0, -18.0),
         })
         block_absorb = merge_pose(block_snap, {
-            "HipsOffset":    (0.0, 0.0, -0.062),
-            "Spine":         (1.5, 0.0, 2.0),
-            "Chest":         (1.0, 0.0, 1.0),
+            "HipsOffset":    (0.0, 0.0, -0.064),
+            "Hips":          (-2.5, -2.0, 14.0),
+            "Spine":         (1.0, -3.0, -2.0),
+            "Chest":         (0.5, -3.0, -3.0),
+            "Neck":          (11.0, 2.0, -4.0),
+            "Head":          (9.0, 2.0, -4.0),
+            "LeftShoulder":  (0.0, -14.0, -24.0),
             "LeftUpperArm":  (-20.0, 22.0, -82.0),
+            "RightShoulder": (0.0, 14.0, 24.0),
             "RightUpperArm": (-22.0, -24.0, 80.0),
         })
         vic_ant = merge_pose(idle0, {
@@ -1950,10 +2236,15 @@ def build_style_block_and_victory(style, idle0):
             "RightHand":     (-14.0, -8.0, -14.0),
         })
         block_absorb = merge_pose(block_snap, {
-            "HipsOffset":    (0.0, 0.0, -0.058),
-            "Spine":         (1.0, 0.0, 2.0),
-            "Chest":         (1.0, 0.0, 2.0),
+            "HipsOffset":    (0.0, 0.0, -0.060),
+            "Hips":          (-2.0, -1.5, 22.0),
+            "Spine":         (0.5, -2.5, -2.0),
+            "Chest":         (0.5, -2.5, -3.0),
+            "Neck":          (-1.0, 2.0, -10.0),
+            "Head":          (2.0, 2.0, -8.0),
+            "LeftShoulder":  (0.0, 20.0, -22.0),
             "LeftUpperArm":  (-20.0, 32.0, -76.0),
+            "RightShoulder": (0.0, -20.0, 22.0),
             "RightUpperArm": (-20.0, -32.0, 76.0),
         })
         vic_ant = merge_pose(idle0, {
@@ -2008,9 +2299,15 @@ def build_style_block_and_victory(style, idle0):
             "RightLowerArm": (18.0, 46.0, 114.0),
         })
         block_absorb = merge_pose(block_snap, {
-            "HipsOffset":    (0.0, 0.0, -0.056),
-            "Spine":         (1.0, 0.0, 2.0),
+            "HipsOffset":    (0.0, 0.0, -0.058),
+            "Hips":          (-2.5, -1.8, 18.0),
+            "Spine":         (0.5, -2.5, -2.0),
+            "Chest":         (0.5, -2.5, -2.5),
+            "Neck":          (-2.0, 2.0, -8.0),
+            "Head":          (2.0, 2.0, -8.0),
+            "LeftShoulder":  (0.0, 18.0, -20.0),
             "LeftUpperArm":  (-18.0, 36.0, -74.0),
+            "RightShoulder": (0.0, -18.0, 20.0),
             "RightUpperArm": (-18.0, -36.0, 74.0),
         })
         vic_ant = merge_pose(idle0, {
@@ -2068,10 +2365,15 @@ def build_style_block_and_victory(style, idle0):
             "RightHand":     (-18.0, -12.0, -16.0),
         })
         block_absorb = merge_pose(block_snap, {
-            "HipsOffset":    (0.0, 0.0, -0.072),
-            "Spine":         (0.5, 0.0, 1.0),
-            "Chest":         (1.2, 0.0, 1.0),
+            "HipsOffset":    (0.0, 0.0, -0.074),
+            "Hips":          (-2.0, -1.5, 16.0),
+            "Spine":         (0.0, -2.0, -2.0),
+            "Chest":         (0.8, -2.0, -2.0),
+            "Neck":          (-1.5, 1.5, -7.0),
+            "Head":          (1.5, 1.5, -6.0),
+            "LeftShoulder":  (0.0, 22.0, -24.0),
             "LeftUpperArm":  (-20.0, 30.0, -80.0),
+            "RightShoulder": (0.0, -22.0, 24.0),
             "RightUpperArm": (-20.0, -30.0, 80.0),
         })
         vic_ant = merge_pose(idle0, {
@@ -2128,10 +2430,15 @@ def build_style_block_and_victory(style, idle0):
             "RightHand":     (-18.0, -10.0, -15.0),
         })
         block_absorb = merge_pose(block_snap, {
-            "HipsOffset":    (0.0, 0.0, -0.070),
-            "Spine":         (0.5, 0.0, 1.0),
-            "Chest":         (1.5, 0.0, 1.0),
+            "HipsOffset":    (0.0, 0.0, -0.072),
+            "Hips":          (-2.0, -1.5, 18.0),
+            "Spine":         (0.0, -2.5, -2.0),
+            "Chest":         (1.0, -2.5, -2.0),
+            "Neck":          (-2.0, 2.0, -8.0),
+            "Head":          (2.0, 2.0, -6.0),
+            "LeftShoulder":  (0.0, 20.0, -22.0),
             "LeftUpperArm":  (-18.0, 34.0, -76.0),
+            "RightShoulder": (0.0, -20.0, 22.0),
             "RightUpperArm": (-18.0, -34.0, 76.0),
         })
         vic_ant = merge_pose(idle0, {
@@ -2171,7 +2478,195 @@ def build_style_block_and_victory(style, idle0):
             "RightUpperArm": (-14.0, 44.0, 14.0),
         })
 
+    # Exclusive personalized Victory animations for Gabubu, Enomoto, and Isaac
+    if fighter_name == "Gabubu":
+        # Rockstar stage celebration: proud slight back-lean, right arm raised high to the sky, left hand firm on waist
+        vic_ant = merge_pose(idle0, {
+            "HipsOffset":    (0.0, 0.0, -0.056),
+            "Hips":          (2.0, -2.0, 18.0),
+            "Spine":         (5.0, -2.0, 4.0),
+            "RightUpperArm": (4.0, -44.0, 34.0),
+            "RightLowerArm": (10.0, 26.0, 92.0),
+            "LeftUpperArm":  (6.0, 56.0, -28.0),
+            "LeftLowerArm":  (10.0, -24.0, -84.0),
+        })
+        vic_peak = merge_pose(idle0, {
+            "HipsOffset":    (0.0, 0.0, -0.008),
+            "Hips":          (-2.0, 3.0, 10.0),
+            "Spine":         (-4.5, 3.0, 2.0),
+            "Chest":         (-4.5, 2.0, 3.0),
+            "UpperChest":    (-2.5, 1.0, 2.0),
+            "Neck":          (-5.0, -2.0, -10.0),
+            "Head":          (-4.0, -2.0, -6.0),
+            "RightShoulder": (0.0, 22.0, 12.0),
+            "RightUpperArm": (-22.0, 58.0, 16.0),
+            "RightLowerArm": (0.0, 8.0, 22.0),
+            "RightHand":     (0.0, 0.0, 0.0),
+            "LeftShoulder":  (0.0, -8.0, -8.0),
+            "LeftUpperArm":  (10.0, 62.0, -18.0),
+            "LeftLowerArm":  (12.0, -26.0, -88.0),
+            "LeftHand":      (-6.0, 0.0, 8.0),
+            "LeftUpperLeg":  (-18.0, -5.0, 6.0),
+            "LeftLowerLeg":  (12.0, 0.0, 0.0),
+            "LeftFoot":      (6.0, 0.0, 0.0),
+            "RightUpperLeg": (14.0, 5.0, -6.0),
+            "RightLowerLeg": (5.0, 0.0, 0.0),
+            "RightFoot":     (-19.0, 0.0, 0.0),
+        })
+        vic_settle = merge_pose(vic_peak, {
+            "HipsOffset":    (0.0, 0.0, -0.012),
+            "Spine":         (-3.8, 2.5, 2.0),
+            "RightUpperArm": (-18.0, 52.0, 18.0),
+            "RightLowerArm": (0.0, 10.0, 30.0),
+        })
+        vic_breathe = merge_pose(vic_settle, {
+            "Chest":         (-2.8, 2.0, 3.0),
+            "RightUpperArm": (-20.0, 55.0, 17.0),
+            "Head":          (-2.5, -1.0, -6.0),
+        })
+    elif fighter_name == "Enomoto":
+        # Refined gentleman victory: graceful subtle bow -> poised coat-lapel adjustment -> calm raised chin
+        vic_ant = merge_pose(idle0, {
+            "HipsOffset":    (0.0, 0.0, -0.036),
+            "Hips":          (3.0, 0.0, 22.0),
+            "Spine":         (11.0, 0.0, 2.0),
+            "Chest":         (10.0, 0.0, 2.0),
+            "UpperChest":    (5.0, 0.0, 1.0),
+            "Neck":          (6.0, 0.0, -14.0),
+            "Head":          (6.0, 0.0, -12.0),
+            "RightShoulder": (0.0, -12.0, 14.0),
+            "RightUpperArm": (-10.0, -38.0, 58.0),
+            "RightLowerArm": (16.0, 40.0, 124.0),
+            "LeftShoulder":  (0.0, 8.0, -6.0),
+            "LeftUpperArm":  (12.0, 62.0, -14.0),
+            "LeftLowerArm":  (8.0, -20.0, -64.0),
+        })
+        vic_peak = merge_pose(idle0, {
+            "HipsOffset":    (0.0, 0.0, -0.012),
+            "Hips":          (0.0, 0.0, 18.0),
+            "Spine":         (-2.5, 0.0, 2.0),
+            "Chest":         (-2.0, 0.0, 2.0),
+            "UpperChest":    (-1.5, 0.0, 1.0),
+            "Neck":          (-4.5, 0.0, -14.0),
+            "Head":          (-4.5, 0.0, -10.0),
+            "RightShoulder": (0.0, -10.0, 16.0),
+            "RightUpperArm": (-12.0, -32.0, 62.0),
+            "RightLowerArm": (18.0, 44.0, 130.0),
+            "RightHand":     (-8.0, 10.0, -14.0),
+            "LeftShoulder":  (0.0, 6.0, -8.0),
+            "LeftUpperArm":  (8.0, 66.0, -16.0),
+            "LeftLowerArm":  (6.0, -16.0, -48.0),
+            "LeftUpperLeg":  (-14.0, -4.0, 4.0),
+            "LeftLowerLeg":  (10.0, 0.0, 0.0),
+            "LeftFoot":      (4.0, 0.0, 0.0),
+            "RightUpperLeg": (10.0, 4.0, -4.0),
+            "RightLowerLeg": (5.0, 0.0, 0.0),
+            "RightFoot":     (-15.0, 0.0, 0.0),
+        })
+        vic_settle = merge_pose(vic_peak, {
+            "HipsOffset":    (0.0, 0.0, -0.014),
+            "RightUpperArm": (-4.0, -52.0, 44.0),
+            "RightLowerArm": (12.0, 32.0, 98.0),
+            "RightHand":     (-4.0, 0.0, -6.0),
+            "Head":          (-5.0, 0.0, -8.0),
+        })
+        vic_breathe = merge_pose(vic_settle, {
+            "Chest":         (-0.6, 0.0, 2.0),
+            "Head":          (-4.0, 0.0, -8.0),
+        })
+    elif fighter_name == "Isaac":
+        # Emerald Strength victory: solid planted stance with prominent right power-fist showcase & tensioned left guard
+        vic_ant = merge_pose(idle0, {
+            "HipsOffset":    (0.0, 0.0, -0.062),
+            "Hips":          (3.0, 0.0, 18.0),
+            "Spine":         (5.0, 0.0, 4.0),
+            "Chest":         (4.0, 0.0, 3.0),
+            "RightUpperArm": (6.0, -44.0, 46.0),
+            "RightLowerArm": (14.0, 38.0, 114.0),
+            "LeftUpperArm":  (6.0, 44.0, -46.0),
+            "LeftLowerArm":  (14.0, -38.0, -114.0),
+            "LeftUpperLeg":  (-34.0, -5.0, 6.0),
+            "LeftLowerLeg":  (26.0, 0.0, 0.0),
+        })
+        vic_peak = merge_pose(idle0, {
+            "HipsOffset":    (0.0, 0.0, -0.018),
+            "Hips":          (0.0, 0.0, 10.0),
+            "Spine":         (-3.0, 0.0, 2.0),
+            "Chest":         (-4.0, 0.0, 2.0),
+            "UpperChest":    (-2.5, 0.0, 1.0),
+            "Neck":          (-4.0, 0.0, -8.0),
+            "Head":          (-3.0, 0.0, -6.0),
+            "RightShoulder": (0.0, 16.0, 18.0),
+            "RightUpperArm": (-18.0, 22.0, 38.0),
+            "RightLowerArm": (14.0, 38.0, 96.0),
+            "RightHand":     (-12.0, 16.0, -10.0),
+            "LeftShoulder":  (0.0, -14.0, -16.0),
+            "LeftUpperArm":  (-12.0, 24.0, -52.0),
+            "LeftLowerArm":  (16.0, -40.0, -110.0),
+            "LeftHand":      (-12.0, -16.0, 10.0),
+            "LeftUpperLeg":  (-20.0, -6.0, 6.0),
+            "LeftLowerLeg":  (14.0, 0.0, 0.0),
+            "LeftFoot":      (6.0, 0.0, 0.0),
+            "RightUpperLeg": (14.0, 6.0, -6.0),
+            "RightLowerLeg": (8.0, 0.0, 0.0),
+            "RightFoot":     (-22.0, 0.0, 0.0),
+        })
+        vic_settle = merge_pose(vic_peak, {
+            "HipsOffset":    (0.0, 0.0, -0.022),
+            "RightUpperArm": (-16.0, 26.0, 36.0),
+            "RightLowerArm": (14.0, 40.0, 90.0),
+            "LeftUpperArm":  (-10.0, 28.0, -50.0),
+        })
+        vic_breathe = merge_pose(vic_settle, {
+            "Chest":         (-2.2, 0.0, 2.0),
+            "RightUpperArm": (-18.0, 28.0, 35.0),
+        })
+
+    # BlockCrouch (24 frames: 1..25, non-loop, min_z grounded) — low crouch guard compatible with Crouch/crouch_base
+    bc_crouch_base = merge_pose(idle0, {
+        "HipsOffset":    (0.0, 0.0, -0.34),
+        "Hips":          (14.0, 0.0, 20.0),
+        "Spine":         (11.0, 0.0, 4.0),
+        "Chest":         (9.0, 0.0, 2.0),
+        "Neck":          (-10.0, 0.0, -12.0),
+        "Head":          (-8.0, 0.0, -10.0),
+        "LeftUpperLeg":  (-92.0, -8.0, 10.0),
+        "LeftLowerLeg":  (98.0, 0.0, 0.0),
+        "LeftFoot":      (-6.0, 0.0, 0.0),
+        "RightUpperLeg": (-88.0, 8.0, -10.0),
+        "RightLowerLeg": (96.0, 0.0, 0.0),
+        "RightFoot":     (-8.0, 0.0, 0.0),
+    })
+    bc_guard_arms = {
+        k: block_snap[k]
+        for k in (
+            "LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+            "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
+        )
+        if k in block_snap
+    }
+    bc_snap = merge_pose(bc_crouch_base, merge_pose(bc_guard_arms, {
+        "HipsOffset":    (0.0, 0.0, -0.36),
+        "Spine":         (13.0, 0.0, 3.0),
+        "Chest":         (11.0, 0.0, 2.0),
+        "Neck":          (-6.0, 0.0, -10.0),
+        "Head":          (-3.0, 0.0, -8.0),
+    }))
+    bc_absorb = merge_pose(bc_snap, {
+        "HipsOffset":    (0.0, 0.0, -0.39),
+        "Hips":          (12.0, -2.0, 16.0),
+        "Spine":         (10.0, -2.5, -1.0),
+        "Chest":         (8.0, -2.5, -2.0),
+        "Neck":          (-3.0, 2.0, -7.0),
+        "Head":          (0.0, 2.0, -6.0),
+        "LeftUpperLeg":  (-96.0, -8.0, 10.0),
+        "LeftLowerLeg":  (104.0, 0.0, 0.0),
+        "RightUpperLeg": (-92.0, 8.0, -10.0),
+        "RightLowerLeg": (102.0, 0.0, 0.0),
+    })
+
     anims["BlockStand"] = {1: idle0, 4: block_snap, 8: block_absorb, 13: block_snap, 25: block_snap}
+    anims["BlockCrouch"] = {1: bc_crouch_base, 4: bc_snap, 8: bc_absorb, 13: bc_snap, 25: bc_snap}
     anims["Victory"] = {1: idle0, 7: vic_ant, 18: vic_peak, 32: vic_settle, 46: vic_breathe, 61: vic_settle}
     return anims
 
@@ -2492,48 +2987,53 @@ def build_style_attacks(style, idle0, framedata):
             "LeftLowerLeg":  (16.0, 0.0, 0.0),
         })
 
-        # ComboKickFinisher (street_scrappy): chute giratório baixo/médio estiloso de rua
+        # ComboKickFinisher (street_scrappy): expressive spinning mid-level whip kick (clearly distinct from high leaning HeavyKick)
         ckf_ant = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.030),
-            "Hips":          (-8.0, 4.0, -14.0),
-            "Spine":         (-6.0, -4.0, 6.0),
-            "RightUpperArm": (-8.0, 16.0, 32.0),
-            "LeftUpperLeg":  (-78.0, -6.0, 8.0),
-            "LeftLowerLeg":  (96.0, 0.0, 0.0),
-            "RightUpperLeg": (8.0, -4.0, 6.0),
-            "RightLowerLeg": (14.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.044),
+            "Hips":          (-6.0, -10.0, -34.0),
+            "Spine":         (-4.0, -8.0, -14.0),
+            "Chest":         (2.0, -6.0, -10.0),
+            "RightUpperArm": (-12.0, 14.0, 44.0),
+            "LeftUpperArm":  (-12.0, 56.0, -28.0),
+            "LeftUpperLeg":  (-70.0, -12.0, 16.0),
+            "LeftLowerLeg":  (98.0, 0.0, 0.0),
+            "RightUpperLeg": (10.0, -4.0, 6.0),
+            "RightLowerLeg": (18.0, 0.0, 0.0),
         })
         ckf_hit = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.024),
-            "Hips":          (-14.0, 6.0, -22.0),
-            "Spine":         (-10.0, -6.0, 8.0),
-            "Chest":         (4.0, -4.0, 8.0),
-            "Neck":          (8.0, 0.0, 6.0),
-            "RightUpperArm": (-12.0, 34.0, 28.0),
-            "RightLowerArm": (0.0, 16.0, 36.0),
-            "LeftUpperArm":  (-10.0, 38.0, -52.0),
-            "LeftUpperLeg":  (-82.0, -8.0, 12.0),
+            "HipsOffset":    (0.0, 0.0, -0.026),
+            "Hips":          (-14.0, 14.0, -46.0),
+            "Spine":         (-10.0, 6.0, 16.0),
+            "Chest":         (4.0, 6.0, 14.0),
+            "Neck":          (8.0, -4.0, 18.0),
+            "Head":          (6.0, -4.0, 16.0),
+            "RightShoulder": (0.0, 14.0, 16.0),
+            "RightUpperArm": (-16.0, 22.0, 42.0),
+            "RightLowerArm": (6.0, 20.0, 44.0),
+            "LeftUpperArm":  (-14.0, 54.0, -24.0),
+            "LeftLowerArm":  (10.0, -26.0, -76.0),
+            "LeftUpperLeg":  (-86.0, -20.0, 24.0),
             "LeftLowerLeg":  (8.0, 0.0, 0.0),
-            "LeftFoot":      (28.0, 0.0, 0.0),
-            "RightUpperLeg": (10.0, -6.0, 8.0),
-            "RightLowerLeg": (16.0, 0.0, 0.0),
+            "LeftFoot":      (30.0, 0.0, 0.0),
+            "RightUpperLeg": (12.0, -8.0, 10.0),
+            "RightLowerLeg": (18.0, 0.0, 0.0),
             "RightFoot":     (-12.0, 0.0, 0.0),
         })
         ckf_follow = merge_pose(ckf_hit, {
-            "Hips":          (-16.0, 7.0, -25.0),
-            "LeftUpperLeg":  (-86.0, -8.0, 12.0),
-            "LeftLowerLeg":  (6.0, 0.0, 0.0),
-            "LeftFoot":      (30.0, 0.0, 0.0),
+            "Hips":          (-16.0, 16.0, -52.0),
+            "LeftUpperLeg":  (-90.0, -22.0, 26.0),
+            "LeftLowerLeg":  (18.0, 0.0, 0.0),
+            "LeftFoot":      (32.0, 0.0, 0.0),
         })
         ckf_rechamber = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.030),
-            "Hips":          (-6.0, 2.0, 2.0),
-            "Spine":         (-4.0, -2.0, 4.0),
-            "LeftUpperLeg":  (-68.0, -5.0, 8.0),
-            "LeftLowerLeg":  (92.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.032),
+            "Hips":          (-6.0, 4.0, -8.0),
+            "Spine":         (-4.0, 0.0, 4.0),
+            "LeftUpperLeg":  (-66.0, -8.0, 10.0),
+            "LeftLowerLeg":  (94.0, 0.0, 0.0),
             "LeftFoot":      (10.0, 0.0, 0.0),
             "RightUpperLeg": (10.0, 4.0, -4.0),
-            "RightLowerLeg": (14.0, 0.0, 0.0),
+            "RightLowerLeg": (16.0, 0.0, 0.0),
         })
 
     elif style == "technical_striker":
@@ -2795,42 +3295,49 @@ def build_style_attacks(style, idle0, framedata):
             "LeftLowerArm":  (12.0, -32.0, -98.0),
         })
 
-        # ComboKickFinisher (technical_striker): chute giratório alto técnico (back kick / spinning hook)
+        # ComboKickFinisher (technical_striker): sharp angular side-thrust / spinning hook kick (clearly distinct from HeavyKick)
         ckf_ant = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.030),
-            "Hips":          (-10.0, 12.0, -24.0),
-            "Spine":         (-6.0, 0.0, 8.0),
-            "LeftUpperLeg":  (-94.0, -10.0, 12.0),
-            "LeftLowerLeg":  (108.0, 0.0, 0.0),
-            "RightUpperLeg": (8.0, -4.0, 5.0),
-            "RightLowerLeg": (14.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.034),
+            "Hips":          (-6.0, 18.0, -44.0),
+            "Spine":         (-4.0, 6.0, 14.0),
+            "Chest":         (2.0, 4.0, 10.0),
+            "Neck":          (4.0, -4.0, 16.0),
+            "LeftUpperLeg":  (-92.0, -18.0, 22.0),
+            "LeftLowerLeg":  (114.0, 0.0, 0.0),
+            "RightUpperLeg": (10.0, -6.0, 8.0),
+            "RightLowerLeg": (16.0, 0.0, 0.0),
         })
         ckf_hit = merge_pose(idle0, {
             "HipsOffset":    (0.0, 0.0, -0.028),
-            "Hips":          (-14.0, 16.0, -30.0),
-            "Spine":         (-9.0, 0.0, 10.0),
-            "Chest":         (4.0, 0.0, 8.0),
-            "Neck":          (6.0, 0.0, 6.0),
-            "LeftUpperLeg":  (-106.0, -14.0, 16.0),
+            "Hips":          (-10.0, 24.0, -56.0),
+            "Spine":         (-8.0, 10.0, 20.0),
+            "Chest":         (2.0, 6.0, 16.0),
+            "Neck":          (4.0, -6.0, 22.0),
+            "Head":          (4.0, -6.0, 18.0),
+            "LeftUpperArm":  (-14.0, 36.0, -62.0),
+            "LeftLowerArm":  (16.0, -40.0, -112.0),
+            "RightUpperArm": (-14.0, -34.0, 64.0),
+            "RightLowerArm": (16.0, 40.0, 114.0),
+            "LeftUpperLeg":  (-102.0, -26.0, 28.0),
             "LeftLowerLeg":  (7.0, 0.0, 0.0),
-            "LeftFoot":      (26.0, 0.0, 0.0),
-            "RightUpperLeg": (10.0, -6.0, 6.0),
-            "RightLowerLeg": (16.0, 0.0, 0.0),
+            "LeftFoot":      (-22.0, -14.0, 0.0),
+            "RightUpperLeg": (12.0, -8.0, 10.0),
+            "RightLowerLeg": (18.0, 0.0, 0.0),
         })
         ckf_follow = merge_pose(ckf_hit, {
-            "Hips":          (-16.0, 17.0, -34.0),
-            "LeftUpperLeg":  (-110.0, -15.0, 18.0),
-            "LeftLowerLeg":  (5.5, 0.0, 0.0),
-            "LeftFoot":      (28.0, 0.0, 0.0),
+            "Hips":          (-12.0, 26.0, -62.0),
+            "LeftUpperLeg":  (-108.0, -28.0, 30.0),
+            "LeftLowerLeg":  (24.0, 0.0, 0.0),
+            "LeftFoot":      (-18.0, -12.0, 0.0),
         })
         ckf_rechamber = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.030),
-            "Hips":          (-6.0, 6.0, -4.0),
-            "LeftUpperLeg":  (-80.0, -8.0, 10.0),
-            "LeftLowerLeg":  (102.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.032),
+            "Hips":          (-6.0, 10.0, -14.0),
+            "LeftUpperLeg":  (-82.0, -12.0, 14.0),
+            "LeftLowerLeg":  (104.0, 0.0, 0.0),
             "LeftFoot":      (10.0, 0.0, 0.0),
             "RightUpperLeg": (10.0, 4.0, -4.0),
-            "RightLowerLeg": (14.0, 0.0, 0.0),
+            "RightLowerLeg": (16.0, 0.0, 0.0),
         })
 
     elif style == "agile_striker":
@@ -2873,7 +3380,7 @@ def build_style_attacks(style, idle0, framedata):
             "RightLowerArm": (8.0, 24.0, 108.0),
         })
         hp_hit = merge_pose(idle0, {
-            "HipsOffset":    (0.0, -0.03, -0.044),
+            "HipsOffset":    (0.0, 0.0, -0.044),
             "Hips":          (3.5, 0.0, 20.0),
             "Spine":         (4.5, 0.0, 14.0),
             "Chest":         (4.5, 0.0, 16.0),
@@ -3012,7 +3519,7 @@ def build_style_attacks(style, idle0, framedata):
             "RightLowerArm": (10.0, 26.0, 110.0),
         })
         cpf_hit = merge_pose(idle0, {
-            "HipsOffset":    (0.0, -0.03, -0.038),
+            "HipsOffset":    (0.0, 0.0, -0.038),
             "Hips":          (-3.0, 2.0, 24.0),
             "Spine":         (-4.0, 2.0, 16.0),
             "Chest":         (-4.0, 2.0, 18.0),
@@ -3038,35 +3545,49 @@ def build_style_attacks(style, idle0, framedata):
             "RightLowerArm": (10.0, 32.0, 98.0),
         })
 
-        # ComboKickFinisher (agile_striker): chute duplo/ascendente acrobático rápido
+        # ComboKickFinisher (agile_striker): dynamic high rising crescent / axe-chop kick (distinct from HeavyKick)
         ckf_ant = merge_pose(idle0, {
-            "Hips":          (-12.0, 8.0, -16.0),
-            "RightUpperArm": (-14.0, -48.0, 44.0),
-            "LeftUpperLeg":  (-96.0, -8.0, 8.0),
-            "LeftLowerLeg":  (110.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.055),
+            "Hips":          (-8.0, 6.0, -12.0),
+            "Spine":         (-4.0, 0.0, 6.0),
+            "RightUpperArm": (-12.0, -46.0, 40.0),
+            "LeftUpperLeg":  (-76.0, -14.0, 16.0),
+            "LeftLowerLeg":  (72.0, 0.0, 0.0),
+            "RightUpperLeg": (14.0, 4.0, -4.0),
+            "RightLowerLeg": (28.0, 0.0, 0.0),
         })
         ckf_hit = merge_pose(idle0, {
-            "Hips":          (-20.0, 12.0, -22.0),
-            "Spine":         (-12.0, 0.0, 8.0),
-            "Chest":         (4.0, 0.0, 6.0),
-            "RightUpperArm": (-18.0, -52.0, 46.0),
-            "RightLowerArm": (6.0, 22.0, 84.0),
-            "LeftUpperLeg":  (-110.0, -8.0, 10.0),
+            "HipsOffset":    (0.0, 0.0, -0.015),
+            "Hips":          (-26.0, 14.0, -24.0),
+            "Spine":         (-14.0, 4.0, 10.0),
+            "Chest":         (5.0, 2.0, 8.0),
+            "Neck":          (10.0, 0.0, 8.0),
+            "LeftUpperArm":  (-16.0, 48.0, -34.0),
+            "LeftLowerArm":  (10.0, -26.0, -74.0),
+            "RightUpperArm": (-22.0, -32.0, 34.0),
+            "RightLowerArm": (6.0, 20.0, 74.0),
+            "LeftUpperLeg":  (-124.0, -14.0, 14.0),
             "LeftLowerLeg":  (7.0, 0.0, 0.0),
-            "LeftFoot":      (28.0, 0.0, 0.0),
+            "LeftFoot":      (34.0, 0.0, 0.0),
+            "RightUpperLeg": (10.0, -4.0, 6.0),
+            "RightLowerLeg": (16.0, 0.0, 0.0),
         })
         ckf_follow = merge_pose(ckf_hit, {
-            "Hips":          (-22.0, 13.0, -24.0),
-            "LeftUpperLeg":  (-114.0, -8.0, 10.0),
-            "LeftLowerLeg":  (5.5, 0.0, 0.0),
-            "LeftFoot":      (30.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.032),
+            "Hips":          (-18.0, 8.0, -16.0),
+            "Spine":         (-6.0, 0.0, 6.0),
+            "LeftUpperLeg":  (-94.0, -8.0, 10.0),
+            "LeftLowerLeg":  (12.0, 0.0, 0.0),
+            "LeftFoot":      (-18.0, 0.0, 0.0),
         })
         ckf_rechamber = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.028),
-            "Hips":          (-8.0, 4.0, 0.0),
-            "LeftUpperLeg":  (-80.0, -6.0, 6.0),
-            "LeftLowerLeg":  (100.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.036),
+            "Hips":          (-6.0, 4.0, 4.0),
+            "LeftUpperLeg":  (-74.0, -6.0, 6.0),
+            "LeftLowerLeg":  (96.0, 0.0, 0.0),
             "LeftFoot":      (10.0, 0.0, 0.0),
+            "RightUpperLeg": (12.0, 4.0, -4.0),
+            "RightLowerLeg": (18.0, 0.0, 0.0),
         })
 
     elif style == "boss_executive":
@@ -3352,43 +3873,53 @@ def build_style_attacks(style, idle0, framedata):
             "LeftLowerLeg":  (18.0, 0.0, 0.0),
         })
 
-        # ComboKickFinisher (boss_executive): pisão/empurrão frontal imperial devastador (Veto Absoluto / Demissão Sumária)
+        # ComboKickFinisher (boss_executive): explosive high knee chamber into crushing straight-ahead imperial front push stomp (clearly distinct from side-angled HeavyKick)
         ckf_ant = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.050),
-            "Hips":          (-12.0, 6.0, -16.0),
-            "Spine":         (-6.0, 0.0, 8.0),
-            "Chest":         (4.0, 0.0, 8.0),
-            "LeftUpperLeg":  (-88.0, -8.0, 10.0),
-            "LeftLowerLeg":  (106.0, 0.0, 0.0),
-            "RightUpperLeg": (10.0, -6.0, 6.0),
-            "RightLowerLeg": (18.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.056),
+            "Hips":          (2.0, -3.0, 12.0),
+            "Spine":         (5.0, 0.0, 6.0),
+            "Chest":         (4.0, 0.0, 6.0),
+            "LeftUpperArm":  (-12.0, 40.0, -56.0),
+            "RightUpperArm": (-12.0, -40.0, 56.0),
+            "LeftUpperLeg":  (-104.0, -2.0, 3.0),
+            "LeftLowerLeg":  (118.0, 0.0, 0.0),
+            "RightUpperLeg": (12.0, 4.0, -4.0),
+            "RightLowerLeg": (22.0, 0.0, 0.0),
         })
         ckf_hit = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.050),
-            "Hips":          (-16.0, 8.0, -22.0),
-            "Spine":         (-10.0, 0.0, 8.0),
-            "Chest":         (6.0, 0.0, 10.0),
-            "Neck":          (10.0, 0.0, 6.0),
-            "LeftUpperLeg":  (-88.0, -8.0, 10.0),
-            "LeftLowerLeg":  (7.0, 0.0, 0.0),
-            "LeftFoot":      (-18.0, 0.0, 0.0),
-            "RightUpperLeg": (10.0, -6.0, 8.0),
+            "HipsOffset":    (0.0, 0.0, -0.044),
+            "Hips":          (-15.0, 0.0, 14.0),
+            "Spine":         (-11.0, 0.0, 4.0),
+            "Chest":         (-4.0, 0.0, 4.0),
+            "Neck":          (12.0, 0.0, -8.0),
+            "Head":          (8.0, 0.0, -6.0),
+            "LeftShoulder":  (0.0, 14.0, -14.0),
+            "LeftUpperArm":  (10.0, 56.0, -34.0),
+            "LeftLowerArm":  (10.0, -26.0, -84.0),
+            "RightShoulder": (0.0, -14.0, 14.0),
+            "RightUpperArm": (10.0, -56.0, 34.0),
+            "RightLowerArm": (10.0, 26.0, 84.0),
+            "LeftUpperLeg":  (-88.0, -2.0, 3.0),
+            "LeftLowerLeg":  (8.0, 0.0, 0.0),
+            "LeftFoot":      (-28.0, 0.0, 0.0),
+            "RightUpperLeg": (12.0, 4.0, -4.0),
             "RightLowerLeg": (18.0, 0.0, 0.0),
-            "RightFoot":     (-12.0, 0.0, 0.0),
+            "RightFoot":     (-14.0, 0.0, 0.0),
         })
         ckf_follow = merge_pose(ckf_hit, {
-            "Hips":          (-18.0, 9.0, -24.0),
-            "LeftUpperLeg":  (-92.0, -8.0, 10.0),
-            "LeftLowerLeg":  (5.5, 0.0, 0.0),
+            "Hips":          (-18.0, 0.0, 16.0),
+            "LeftUpperLeg":  (-92.0, -2.0, 3.0),
+            "LeftLowerLeg":  (6.0, 0.0, 0.0),
+            "LeftFoot":      (-30.0, 0.0, 0.0),
         })
         ckf_rechamber = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.050),
-            "Hips":          (-8.0, 4.0, -4.0),
-            "LeftUpperLeg":  (-70.0, -8.0, 8.0),
-            "LeftLowerLeg":  (94.0, 0.0, 0.0),
-            "LeftFoot":      (8.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.052),
+            "Hips":          (-4.0, 0.0, 16.0),
+            "LeftUpperLeg":  (-82.0, -3.0, 4.0),
+            "LeftLowerLeg":  (102.0, 0.0, 0.0),
+            "LeftFoot":      (6.0, 0.0, 0.0),
             "RightUpperLeg": (12.0, 4.0, -4.0),
-            "RightLowerLeg": (16.0, 0.0, 0.0),
+            "RightLowerLeg": (18.0, 0.0, 0.0),
         })
 
     else:
@@ -3670,43 +4201,53 @@ def build_style_attacks(style, idle0, framedata):
             "LeftLowerLeg":  (18.0, 0.0, 0.0),
         })
 
-        # ComboKickFinisher (heavy_brawler): joelhada/pisão frontal pesado com empurrão potente
+        # ComboKickFinisher (heavy_brawler): explosive high knee drive into heavy straight-ahead front stomp/push kick (distinct from HeavyKick)
         ckf_ant = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.048),
-            "Hips":          (-12.0, 6.0, -16.0),
-            "Spine":         (-6.0, 0.0, 8.0),
-            "Chest":         (4.0, 0.0, 8.0),
-            "LeftUpperLeg":  (-86.0, -8.0, 10.0),
-            "LeftLowerLeg":  (104.0, 0.0, 0.0),
-            "RightUpperLeg": (10.0, -6.0, 6.0),
-            "RightLowerLeg": (18.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.054),
+            "Hips":          (2.0, -3.0, 12.0),
+            "Spine":         (5.0, 0.0, 6.0),
+            "Chest":         (4.0, 0.0, 6.0),
+            "LeftUpperArm":  (-12.0, 42.0, -58.0),
+            "RightUpperArm": (-12.0, -42.0, 58.0),
+            "LeftUpperLeg":  (-104.0, -2.0, 3.0),
+            "LeftLowerLeg":  (118.0, 0.0, 0.0),
+            "RightUpperLeg": (12.0, 4.0, -4.0),
+            "RightLowerLeg": (22.0, 0.0, 0.0),
         })
         ckf_hit = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.048),
-            "Hips":          (-16.0, 8.0, -22.0),
-            "Spine":         (-10.0, 0.0, 8.0),
-            "Chest":         (6.0, 0.0, 10.0),
-            "Neck":          (10.0, 0.0, 6.0),
-            "LeftUpperLeg":  (-86.0, -8.0, 10.0),
-            "LeftLowerLeg":  (7.0, 0.0, 0.0),
-            "LeftFoot":      (-16.0, 0.0, 0.0),
-            "RightUpperLeg": (10.0, -6.0, 8.0),
+            "HipsOffset":    (0.0, 0.0, -0.044),
+            "Hips":          (-15.0, 0.0, 14.0),
+            "Spine":         (-11.0, 0.0, 4.0),
+            "Chest":         (-4.0, 0.0, 4.0),
+            "Neck":          (12.0, 0.0, -8.0),
+            "Head":          (8.0, 0.0, -6.0),
+            "LeftShoulder":  (0.0, 14.0, -14.0),
+            "LeftUpperArm":  (10.0, 56.0, -34.0),
+            "LeftLowerArm":  (10.0, -26.0, -84.0),
+            "RightShoulder": (0.0, -14.0, 14.0),
+            "RightUpperArm": (10.0, -56.0, 34.0),
+            "RightLowerArm": (10.0, 26.0, 84.0),
+            "LeftUpperLeg":  (-88.0, -2.0, 3.0),
+            "LeftLowerLeg":  (8.0, 0.0, 0.0),
+            "LeftFoot":      (-28.0, 0.0, 0.0),
+            "RightUpperLeg": (12.0, 4.0, -4.0),
             "RightLowerLeg": (18.0, 0.0, 0.0),
-            "RightFoot":     (-12.0, 0.0, 0.0),
+            "RightFoot":     (-14.0, 0.0, 0.0),
         })
         ckf_follow = merge_pose(ckf_hit, {
-            "Hips":          (-18.0, 9.0, -24.0),
-            "LeftUpperLeg":  (-90.0, -8.0, 10.0),
-            "LeftLowerLeg":  (5.5, 0.0, 0.0),
+            "Hips":          (-18.0, 0.0, 16.0),
+            "LeftUpperLeg":  (-92.0, -2.0, 3.0),
+            "LeftLowerLeg":  (6.0, 0.0, 0.0),
+            "LeftFoot":      (-30.0, 0.0, 0.0),
         })
         ckf_rechamber = merge_pose(idle0, {
-            "HipsOffset":    (0.0, 0.0, -0.048),
-            "Hips":          (-8.0, 4.0, -4.0),
-            "LeftUpperLeg":  (-70.0, -8.0, 8.0),
-            "LeftLowerLeg":  (94.0, 0.0, 0.0),
-            "LeftFoot":      (8.0, 0.0, 0.0),
+            "HipsOffset":    (0.0, 0.0, -0.052),
+            "Hips":          (-4.0, 0.0, 16.0),
+            "LeftUpperLeg":  (-82.0, -3.0, 4.0),
+            "LeftLowerLeg":  (102.0, 0.0, 0.0),
+            "LeftFoot":      (6.0, 0.0, 0.0),
             "RightUpperLeg": (12.0, 4.0, -4.0),
-            "RightLowerLeg": (16.0, 0.0, 0.0),
+            "RightLowerLeg": (18.0, 0.0, 0.0),
         })
 
     move_poses = {
@@ -3718,6 +4259,7 @@ def build_style_attacks(style, idle0, framedata):
         "ComboKickFinisher":  (ckf_ant, ckf_hit, ckf_follow, ckf_rechamber),
     }
 
+    overlap_moves = {"HeavyPunch", "HeavyKick", "ComboPunchFinisher", "ComboKickFinisher"}
     for move_name, (ant_pose, hit_pose, follow_pose, rechamber_pose) in move_poses.items():
         startup, active, recovery = framedata[move_name]
         ant_f, hit_start, hit_follow, hit_end, rechamber_f, end_f = _attack_subframes(startup, active, recovery)
@@ -3728,8 +4270,18 @@ def build_style_attacks(style, idle0, framedata):
             hit_end: follow_pose,
             end_f: idle0,
         }
+        # Overlapping kinetic chain (hips -> torso -> arm/leg) on heavy & finisher strikes (zero XZ root motion)
+        if move_name in overlap_moves and (hit_start - ant_f) >= 3:
+            lead_f = hit_start - 2
+            if lead_f > ant_f:
+                kf[lead_f] = _build_kinetic_lead_pose(
+                    ant_pose, hit_pose, is_kick=("Kick" in move_name)
+                )
         if hit_follow is not None:
-            kf[hit_follow] = merge_pose(hit_pose, {"Hips": follow_pose.get("Hips", hit_pose.get("Hips", (0.0, 0.0, 0.0)))})
+            if move_name in overlap_moves:
+                kf[hit_follow] = _build_weight_shift_overlap_pose(hit_pose, follow_pose)
+            else:
+                kf[hit_follow] = merge_pose(hit_pose, {"Hips": follow_pose.get("Hips", hit_pose.get("Hips", (0.0, 0.0, 0.0)))})
         if rechamber_f is not None:
             kf[rechamber_f] = rechamber_pose
         anims[move_name] = kf
@@ -3752,6 +4304,10 @@ def build_style_attacks(style, idle0, framedata):
             sp_hit_end: sp_follow,
             sp_end_f: idle0,
         }
+        if (sp_hit_start - sp_ant_f) >= 3:
+            sp_lead_f = sp_hit_start - 2
+            if sp_lead_f > sp_ant_f:
+                sp_kf[sp_lead_f] = _build_kinetic_lead_pose(sp_ant, sp_hit1, is_kick=False)
         if sp_rechamber_f is not None:
             sp_kf[sp_rechamber_f] = sp_rechamber
         anims["Special"] = sp_kf
@@ -3764,8 +4320,12 @@ def build_style_attacks(style, idle0, framedata):
             sp_hit_end: sp_follow,
             sp_end_f: idle0,
         }
+        if (sp_hit_start - sp_ant_f) >= 3:
+            sp_lead_f = sp_hit_start - 2
+            if sp_lead_f > sp_ant_f:
+                sp_kf[sp_lead_f] = _build_kinetic_lead_pose(sp_ant, sp_hit, is_kick=(style == "agile_striker"))
         if sp_hit_follow is not None:
-            sp_kf[sp_hit_follow] = sp_hit
+            sp_kf[sp_hit_follow] = _build_weight_shift_overlap_pose(sp_hit, sp_follow)
         if sp_rechamber_f is not None:
             sp_kf[sp_rechamber_f] = sp_rechamber
         anims["Special"] = sp_kf
@@ -3981,6 +4541,100 @@ def build_style_attacks(style, idle0, framedata):
         th_kf[th_rechamber_f] = th_rechamber
     anims["Throw"] = th_kf
 
+    # RangedThrow (25 frames: 1..26 — calibrated for 9 startup + 4 active + 12 recovery = 25 ticks)
+    # Athletic 1-arm right-handed throw (RightHand uses relaxed_grip(0.35) on windup/release/follow, closed_fist(1.0) on recovery)
+    rt_grip = _right_hand_relaxed_grip(0.35)
+    rt_windup = merge_pose(idle0, merge_pose(rt_grip, {
+        "HipsOffset":    (0.0, 0.0, -0.056),
+        "Hips":          (2.0, -2.0, -24.0),
+        "Spine":         (3.0, -3.5, -18.0),
+        "Chest":         (3.0, -3.5, -20.0),
+        "UpperChest":    (2.0, -2.0, -10.0),
+        "Neck":          (-4.0, 0.0, 26.0),
+        "Head":          (-3.0, 0.0, 26.0),
+        "RightShoulder": (0.0, 16.0, -16.0),
+        "RightUpperArm": (-10.0, 24.0, -18.0),
+        "RightLowerArm": (12.0, 22.0, 96.0),
+        "RightHand":     (-8.0, 10.0, -14.0),
+        "LeftShoulder":  (0.0, 10.0, -14.0),
+        "LeftUpperArm":  (-8.0, 26.0, -48.0),
+        "LeftLowerArm":  (8.0, -20.0, -54.0),
+        "LeftUpperLeg":  (-31.0, -5.0, 6.0),
+        "LeftLowerLeg":  (22.0, 0.0, 0.0),
+        "RightUpperLeg": (18.0, 6.0, -6.0),
+        "RightLowerLeg": (16.0, 0.0, 0.0),
+    }))
+    rt_whip = merge_pose(idle0, merge_pose(rt_grip, {
+        "HipsOffset":    (0.0, 0.0, -0.054),
+        "Hips":          (3.0, 1.0, 10.0),
+        "Spine":         (4.0, 1.0, 4.0),
+        "Chest":         (3.0, 0.0, -4.0),
+        "UpperChest":    (2.0, 0.0, -4.0),
+        "Neck":          (-4.5, 0.0, -4.0),
+        "Head":          (-3.5, 0.0, -6.0),
+        "RightShoulder": (0.0, 12.0, 8.0),
+        "RightUpperArm": (-12.0, 18.0, 10.0),
+        "RightLowerArm": (10.0, 28.0, 72.0),
+        "RightHand":     (-10.0, 14.0, -18.0),
+        "LeftShoulder":  (0.0, 12.0, -10.0),
+        "LeftUpperArm":  (-8.0, 46.0, -40.0),
+        "LeftLowerArm":  (10.0, -26.0, -82.0),
+        "LeftUpperLeg":  (-32.0, -5.0, 6.0),
+        "LeftLowerLeg":  (24.0, 0.0, 0.0),
+        "RightUpperLeg": (19.0, 6.0, -6.0),
+        "RightLowerLeg": (14.0, 0.0, 0.0),
+    }))
+    rt_release = merge_pose(idle0, merge_pose(rt_grip, {
+        "HipsOffset":    (0.0, 0.0, -0.058),
+        "Hips":          (3.5, 2.0, 24.0),
+        "Spine":         (5.0, 2.0, 16.0),
+        "Chest":         (5.0, 2.0, 18.0),
+        "UpperChest":    (3.0, 1.0, 12.0),
+        "Neck":          (-6.0, 0.0, -28.0),
+        "Head":          (-4.5, 0.0, -26.0),
+        "RightShoulder": (0.0, 2.0, 18.0),
+        "RightUpperArm": (-10.0, -6.0, 24.0),
+        "RightLowerArm": (2.0, 34.0, 8.0),
+        "RightHand":     (-14.0, 18.0, -22.0),
+        "LeftShoulder":  (0.0, 12.0, -8.0),
+        "LeftUpperArm":  (-6.0, 56.0, -34.0),
+        "LeftLowerArm":  (12.0, -30.0, -96.0),
+        "LeftUpperLeg":  (-33.0, -5.0, 6.0),
+        "LeftLowerLeg":  (26.0, 0.0, 0.0),
+        "RightUpperLeg": (20.0, 6.0, -6.0),
+        "RightLowerLeg": (14.0, 0.0, 0.0),
+    }))
+    rt_follow = merge_pose(rt_release, {
+        "HipsOffset":    (0.0, 0.0, -0.064),
+        "Hips":          (4.5, 3.0, 30.0),
+        "Spine":         (6.0, 3.0, 20.0),
+        "Chest":         (6.0, 3.0, 22.0),
+        "RightShoulder": (0.0, -6.0, 24.0),
+        "RightUpperArm": (-16.0, -20.0, 36.0),
+        "RightLowerArm": (6.0, 38.0, 22.0),
+        "RightHand":     (-18.0, 22.0, -18.0),
+        "LeftUpperLeg":  (-35.0, -5.0, 6.0),
+        "LeftLowerLeg":  (30.0, 0.0, 0.0),
+    })
+    rt_rechamber = merge_pose(idle0, merge_pose(closed_hands, {
+        "HipsOffset":    (0.0, 0.0, -0.048),
+        "Hips":          (1.5, 1.0, 22.0),
+        "Spine":         (3.0, 1.0, 8.0),
+        "RightUpperArm": (-8.0, -44.0, 48.0),
+        "RightLowerArm": (12.0, 34.0, 98.0),
+        "LeftUpperLeg":  (-30.0, -5.0, 6.0),
+        "LeftLowerLeg":  (18.0, 0.0, 0.0),
+    }))
+    anims["RangedThrow"] = {
+        1: merge_pose(closed_hands, idle0),
+        6: rt_windup,
+        8: rt_whip,
+        10: rt_release,
+        14: rt_follow,
+        19: rt_rechamber,
+        26: merge_pose(closed_hands, idle0),
+    }
+
     return anims
 
 
@@ -4072,34 +4726,40 @@ def build_common_actions(idle0):
     })
     anims["Crouch"] = {1: idle0, 6: crouch_pose, 31: crouch_pose}
 
-    # HitReact (20 frames: immediate neck/torso whip at 3 -> peak 6 -> arm recoil 11 -> guard regather 16 -> Idle 21)
+    # HitReact (20 frames: immediate neck/torso whip with subtle shoulder counter-twist -> peak 6 -> arm recoil 11 -> guard regather 16 -> Idle 21)
     hr_whip = merge_pose(idle0, {
-        "HipsOffset":    (0.0, 0.0, -0.048),
-        "Hips":          (-6.0, 0.0, 18.0),
-        "Spine":         (-10.0, 0.0, 2.0),
-        "Chest":         (-14.0, 0.0, 0.0),
-        "Neck":          (-22.0, 0.0, -12.0),
-        "Head":          (-22.0, 0.0, -12.0),
+        "HipsOffset":    (0.0, 0.0, -0.050),
+        "Hips":          (-6.0, -1.5, 16.0),
+        "Spine":         (-10.0, -2.5, -1.0),
+        "Chest":         (-14.0, -3.5, -4.0),
+        "UpperChest":    (-8.0, -2.0, -4.0),
+        "Neck":          (-22.0, -4.0, -16.0),
+        "Head":          (-22.0, -4.0, -16.0),
+        "LeftShoulder":  (0.0, 10.0, -16.0),
+        "RightShoulder": (0.0, -16.0, 16.0),
     })
     hr_peak = merge_pose(idle0, {
-        "HipsOffset":    (0.0, 0.0, -0.068),
-        "Hips":          (-12.0, 0.0, 16.0),
-        "Spine":         (-16.0, 0.0, 0.0),
-        "Chest":         (-18.0, 0.0, 0.0),
-        "Neck":          (-18.0, 0.0, -10.0),
-        "Head":          (-16.0, 0.0, -10.0),
-        "LeftUpperArm":  (-14.0, 38.0, -30.0),
-        "LeftLowerArm":  (10.0, -18.0, -58.0),
-        "RightUpperArm": (-14.0, -38.0, 30.0),
-        "RightLowerArm": (10.0, 18.0, 58.0),
-        "LeftUpperLeg":  (-32.0, -5.0, 6.0),
-        "LeftLowerLeg":  (18.0, 0.0, 0.0),
+        "HipsOffset":    (0.0, 0.0, -0.070),
+        "Hips":          (-12.0, -3.0, 13.0),
+        "Spine":         (-16.0, -4.0, -4.0),
+        "Chest":         (-18.0, -4.5, -5.0),
+        "UpperChest":    (-10.0, -3.0, -4.0),
+        "Neck":          (-18.0, -3.0, -14.0),
+        "Head":          (-16.0, -3.0, -12.0),
+        "LeftUpperArm":  (-14.0, 36.0, -28.0),
+        "LeftLowerArm":  (10.0, -18.0, -56.0),
+        "RightUpperArm": (-14.0, -36.0, 28.0),
+        "RightLowerArm": (10.0, 18.0, 56.0),
+        "LeftUpperLeg":  (-33.0, -5.0, 6.0),
+        "LeftLowerLeg":  (22.0, 0.0, 0.0),
     })
     hr_recover_arms = merge_pose(idle0, {
         "HipsOffset":    (0.0, 0.0, -0.052),
-        "Hips":          (-4.0, 0.0, 20.0),
-        "Spine":         (-6.0, 0.0, 2.0),
-        "Chest":         (-4.0, 0.0, 2.0),
+        "Hips":          (-3.0, -1.0, 19.0),
+        "Spine":         (-5.0, -1.5, 1.0),
+        "Chest":         (-3.5, -1.0, 1.5),
+        "Neck":          (-5.0, 0.0, -12.0),
+        "Head":          (-4.0, 0.0, -12.0),
         "LeftUpperArm":  (-12.0, 48.0, -44.0),
         "LeftLowerArm":  (12.0, -28.0, -82.0),
         "RightUpperArm": (-12.0, -48.0, 44.0),
@@ -4107,10 +4767,94 @@ def build_common_actions(idle0):
     })
     hr_rechamber = merge_pose(idle0, {
         "HipsOffset":    (0.0, 0.0, -0.044),
-        "Hips":          (-1.0, 0.0, 22.0),
-        "Spine":         (0.0, 0.0, 3.0),
+        "Hips":          (-1.0, 0.0, 21.0),
+        "Spine":         (0.5, 0.0, 3.0),
     })
     anims["HitReact"] = {1: idle0, 3: hr_whip, 6: hr_peak, 11: hr_recover_arms, 16: hr_rechamber, 21: idle0}
+
+    # HitReactHeavy (26 frames: 1..27, non-loop, both feet grounded — heavy hit/special/ultimate recoil without KnockDown)
+    hrh_relaxed = relaxed_grip(0.45)
+    hrh_closed = closed_fist(1.0)
+    hrh_whip = merge_pose(idle0, merge_pose(hrh_relaxed, {
+        "HipsOffset":    (0.0, 0.0, -0.058),
+        "Hips":          (-9.0, -3.0, 14.0),
+        "Spine":         (-14.0, -4.0, -4.0),
+        "Chest":         (-18.0, -5.0, -8.0),
+        "UpperChest":    (-12.0, -3.5, -8.0),
+        "Neck":          (-28.0, -6.0, -20.0),
+        "Head":          (-26.0, -6.0, -20.0),
+        "LeftShoulder":  (0.0, 8.0, -10.0),
+        "LeftUpperArm":  (-16.0, 32.0, -26.0),
+        "LeftLowerArm":  (8.0, -14.0, -48.0),
+        "RightShoulder": (0.0, -14.0, 12.0),
+        "RightUpperArm": (-16.0, -32.0, 24.0),
+        "RightLowerArm": (8.0, 14.0, 48.0),
+    }))
+    hrh_peak = merge_pose(idle0, merge_pose(hrh_relaxed, {
+        "HipsOffset":    (0.0, 0.0, -0.095),
+        "Hips":          (-16.0, -5.0, 8.0),
+        "Spine":         (-20.0, -6.0, -8.0),
+        "Chest":         (-22.0, -6.0, -10.0),
+        "UpperChest":    (-14.0, -4.0, -8.0),
+        "Neck":          (-22.0, -5.0, -16.0),
+        "Head":          (-20.0, -5.0, -14.0),
+        "LeftShoulder":  (0.0, 6.0, -4.0),
+        "LeftUpperArm":  (-18.0, 22.0, -18.0),
+        "LeftLowerArm":  (6.0, -10.0, -34.0),
+        "RightShoulder": (0.0, -10.0, 4.0),
+        "RightUpperArm": (-18.0, -22.0, 16.0),
+        "RightLowerArm": (6.0, 10.0, 34.0),
+        "LeftUpperLeg":  (-38.0, -6.0, 6.0),
+        "LeftLowerLeg":  (38.0, 0.0, 0.0),
+        "RightUpperLeg": (20.0, 6.0, -6.0),
+        "RightLowerLeg": (22.0, 0.0, 0.0),
+    }))
+    hrh_stagger = merge_pose(idle0, merge_pose(hrh_relaxed, {
+        "HipsOffset":    (0.0, 0.0, -0.078),
+        "Hips":          (-10.0, -3.0, 12.0),
+        "Spine":         (-11.0, -3.0, -3.0),
+        "Chest":         (-10.0, -3.0, -4.0),
+        "Neck":          (-8.0, -2.0, -10.0),
+        "Head":          (-6.0, -2.0, -10.0),
+        "LeftUpperArm":  (-14.0, 38.0, -32.0),
+        "LeftLowerArm":  (10.0, -20.0, -62.0),
+        "RightUpperArm": (-14.0, -38.0, 32.0),
+        "RightLowerArm": (10.0, 20.0, 62.0),
+        "LeftUpperLeg":  (-36.0, -6.0, 6.0),
+        "LeftLowerLeg":  (30.0, 0.0, 0.0),
+        "RightUpperLeg": (18.0, 6.0, -6.0),
+        "RightLowerLeg": (18.0, 0.0, 0.0),
+    }))
+    hrh_brace = merge_pose(idle0, merge_pose(hrh_closed, {
+        "HipsOffset":    (0.0, 0.0, -0.064),
+        "Hips":          (3.0, 1.0, 19.0),
+        "Spine":         (5.5, 1.0, 4.0),
+        "Chest":         (4.5, 1.0, 3.0),
+        "Neck":          (-6.0, 0.0, -14.0),
+        "Head":          (-5.0, 0.0, -14.0),
+        "LeftUpperArm":  (-12.0, 48.0, -48.0),
+        "LeftLowerArm":  (12.0, -30.0, -88.0),
+        "RightUpperArm": (-12.0, -48.0, 48.0),
+        "RightLowerArm": (12.0, 30.0, 88.0),
+        "LeftUpperLeg":  (-34.0, -5.0, 6.0),
+        "LeftLowerLeg":  (26.0, 0.0, 0.0),
+        "RightUpperLeg": (16.0, 6.0, -5.0),
+        "RightLowerLeg": (14.0, 0.0, 0.0),
+    }))
+    hrh_rechamber = merge_pose(idle0, merge_pose(hrh_closed, {
+        "HipsOffset":    (0.0, 0.0, -0.048),
+        "Hips":          (1.0, 0.0, 21.0),
+        "Spine":         (2.5, 0.0, 3.5),
+    }))
+    anims["HitReactHeavy"] = {
+        1: merge_pose(hrh_closed, idle0),
+        3: hrh_whip,
+        8: hrh_peak,
+        13: hrh_stagger,
+        18: hrh_brace,
+        22: hrh_rechamber,
+        27: merge_pose(hrh_closed, idle0),
+    }
 
     # KnockDown (45 frames: 1..46 — heavy chained fall: stagger 6 -> midfall 15 -> hip touch 26 -> back impact 32 -> limb/head slap 36 -> bounce 39 -> rest 43..46)
     kd_stagger = merge_pose(idle0, {
@@ -4524,11 +5268,16 @@ def build_common_actions(idle0):
 def _get_clip_ground_modes(clip_name, style, keyframes):
     frames = sorted(keyframes.keys())
     first_f, last_f = frames[0], frames[-1]
-    if clip_name in ("Idle", "BlockStand", "Crouch", "Victory", "HitReact", "LightPunch", "HeavyPunch", "ComboPunchFinisher", "Throw"):
+    if clip_name in (
+        "Idle", "BlockStand", "Crouch", "Victory", "HitReact", "HitReactHeavy",
+        "LightPunch", "HeavyPunch", "ComboPunchFinisher", "Throw", "RangedThrow",
+    ):
         return {f: "both" for f in frames}
+    if clip_name == "BlockCrouch":
+        return {f: "min" for f in frames}
     if clip_name == "Special":
         if style == "agile_striker":
-            # Rochard's Tornado Relâmpago launches upward during active spin, lands back on both feet
+            # Rochard's Tornado Relâmpago / Isaac's Punho Esmeralda launch upward during active window, land back on both feet
             out = {}
             for i, f in enumerate(frames):
                 if i == 0 or i >= len(frames) - 2:
@@ -4581,21 +5330,38 @@ def _get_clip_tangent_modes(clip_name, style, keyframes, framedata):
     if clip_name in framedata:
         s, a, r = framedata[clip_name]
         ant_f, hit_start, hit_follow, hit_end, rechamber_f, end_f = _attack_subframes(s, a, r)
-        modes = {f: "AUTO_CLAMPED" for f in frames}
+        modes = {f: "AUTO" for f in frames}
         modes[first_f] = ("AUTO_CLAMPED", "AUTO_CLAMPED")
-        modes[ant_f] = "SNAP_OUT"
-        modes[hit_start] = "SNAP_IN"
+        if ant_f in keyframes:
+            modes[ant_f] = "SNAP_OUT"
+        if hit_start in keyframes:
+            modes[hit_start] = "SNAP_IN"
         if hit_follow is not None and hit_follow in keyframes:
             modes[hit_follow] = "AUTO"
-        modes[hit_end] = ("AUTO_CLAMPED", "EASE_OUT")
+        if hit_end in keyframes:
+            modes[hit_end] = ("AUTO_CLAMPED", "EASE_OUT")
         if rechamber_f is not None and rechamber_f in keyframes:
             modes[rechamber_f] = "AUTO"
         modes[end_f] = "SETTLE_IN"
         return modes
 
+    if clip_name == "RangedThrow":
+        return {
+            1: "AUTO_CLAMPED",
+            6: "SNAP_OUT",
+            8: "AUTO",
+            10: "SNAP_IN",
+            14: ("AUTO_CLAMPED", "EASE_OUT"),
+            19: "AUTO",
+            26: "SETTLE_IN",
+        }
     if clip_name == "HitReact":
         return {1: "AUTO_CLAMPED", 3: "VECTOR", 6: "AUTO_CLAMPED", 11: "AUTO", 16: "EASE_OUT", 21: "SETTLE_IN"}
+    if clip_name == "HitReactHeavy":
+        return {1: "AUTO_CLAMPED", 3: "VECTOR", 8: "AUTO_CLAMPED", 13: "AUTO", 18: "EASE_OUT", 22: "AUTO", 27: "SETTLE_IN"}
     if clip_name == "BlockStand":
+        return {1: "AUTO_CLAMPED", 4: "SNAP_IN", 8: "AUTO", 13: "FLAT", 25: "FLAT"}
+    if clip_name == "BlockCrouch":
         return {1: "AUTO_CLAMPED", 4: "SNAP_IN", 8: "AUTO", 13: "FLAT", 25: "FLAT"}
     if clip_name == "DashForward":
         return {1: "AUTO_CLAMPED", 3: "SNAP_OUT", 6: "SNAP_IN", 10: "AUTO", 12: "EASE_OUT", 15: "SETTLE_IN"}
@@ -4624,7 +5390,7 @@ def _get_clip_tangent_modes(clip_name, style, keyframes, framedata):
 
 def verify_and_report_grounding(arm_obj, mesh_obj, foot_vdata, name, framedata):
     """
-    Dense per-frame audit across ALL 24 clips verifying:
+    Dense per-frame audit across ALL 29 clips verifying:
     - Idle sole Z == 0.000 m and L/R difference
     - All grounded clips stay above Z = -0.003 m on every interpolated frame
     - Knee flexion stays >= MIN_KNEE_FLEX (4.0 deg) on every interpolated frame
@@ -4639,10 +5405,10 @@ def verify_and_report_grounding(arm_obj, mesh_obj, foot_vdata, name, framedata):
     all_ground_audit = [
         "Idle", "WalkForward", "WalkBackward", "CrouchWalkForward", "CrouchWalkBackward",
         "DashForward", "DashBackward",
-        "BlockStand", "Crouch", "Victory", "HitReact",
+        "BlockStand", "BlockCrouch", "Crouch", "Victory", "HitReact", "HitReactHeavy",
         "LightPunch", "HeavyPunch", "LightKick", "HeavyKick",
         "ComboPunchFinisher", "ComboKickFinisher",
-        "CrouchKick", "Throw", "Special", "Turn180",
+        "CrouchKick", "Throw", "RangedThrow", "Special", "Turn180",
         "Jump", "KnockDown", "GetUp", "Defeat",
     ]
 
@@ -4708,11 +5474,12 @@ def generate_all_animations(arm_obj, config=None):
     arm_obj.data.pose_position = 'POSE'
 
     weight_class, style, framedata = get_fighter_framedata(config)
+    fighter_name = config.get("name")
     mesh_name = config.get("mesh_name")
     mesh_obj = bpy.data.objects.get(mesh_name) if mesh_name else None
     foot_vdata = _collect_foot_vertex_groups(mesh_obj)
 
-    idle0 = get_idle_stance(0.0, style=style, phase=0.0)
+    idle0 = get_idle_stance(0.0, style=style, phase=0.0, fighter_name=fighter_name)
 
     # Rich 60-frame breathing & athletic sway Idle loop (frames 1, 11, 21, 31, 41, 51, 61)
     idle_kf = {1: idle0, 61: idle0}
@@ -4720,13 +5487,13 @@ def generate_all_animations(arm_obj, config=None):
         theta = 2.0 * math.pi * ((f - 1) / 60.0)
         breath = math.sin(theta)
         phase = math.sin(2.0 * theta) * 0.65 + math.cos(theta) * 0.35
-        idle_kf[f] = get_idle_stance(breath=breath, style=style, phase=phase)
+        idle_kf[f] = get_idle_stance(breath=breath, style=style, phase=phase, fighter_name=fighter_name)
 
     animations = {}
     animations["Idle"] = idle_kf
     animations.update(build_style_locomotion(style, idle0))
     animations.update(build_common_actions(idle0))
-    animations.update(build_style_block_and_victory(style, idle0))
+    animations.update(build_style_block_and_victory(style, idle0, fighter_name=fighter_name))
     animations.update(build_style_attacks(style, idle0, framedata))
 
     # Individual per-character animation overrides hook
@@ -4737,7 +5504,7 @@ def generate_all_animations(arm_obj, config=None):
         else:
             animations[clip_name] = override_val
 
-    # Apply closed combat fists (or relaxed grip on hit/fall states) without overwriting explicit finger poses (e.g. Throw, Golpe Sombrio)
+    # Apply closed combat fists (or relaxed grip on hit/fall states) without overwriting explicit finger poses (e.g. Throw, RangedThrow, HitReactHeavy, Golpe Sombrio)
     loose_clips = {"HitReact", "KnockDown", "GetUp", "Defeat"}
     for clip_name, kf in animations.items():
         if clip_name in loose_clips:
@@ -4752,11 +5519,11 @@ def generate_all_animations(arm_obj, config=None):
     ordered_names = [
         "Idle", "WalkForward", "WalkBackward", "CrouchWalkForward", "CrouchWalkBackward",
         "DashForward", "DashBackward",
-        "Jump", "Crouch", "BlockStand",
+        "Jump", "Crouch", "BlockStand", "BlockCrouch",
         "LightPunch", "HeavyPunch", "LightKick", "HeavyKick",
         "ComboPunchFinisher", "ComboKickFinisher",
-        "CrouchKick", "JumpAttack", "Throw", "Special",
-        "HitReact", "KnockDown", "GetUp", "Victory", "Defeat", "Turn180",
+        "CrouchKick", "JumpAttack", "Throw", "RangedThrow", "Special",
+        "HitReact", "HitReactHeavy", "KnockDown", "GetUp", "Victory", "Defeat", "Turn180",
     ]
     for name in ordered_names:
         kf = animations[name]
@@ -5774,6 +6541,10 @@ def write_frame_data_doc(config):
             note = style_notes.get(mname) or common_attack_notes[mname]
         return f"| **{mname}** | {s} | {a} | {r} | {tot} | {dur_str} s | {s+1}–{s+a} | {note} |"
 
+    idle_note = config.get("idle_doc_note") or style_notes["Idle"]
+    victory_note = config.get("victory_doc_note") or style_notes["Victory"]
+    extra_attack_rows = list(config.get("extra_attack_doc_rows") or [])
+
     doc_path = os.path.join(PROJECT_ROOT, "Docs", f"FrameData_{name}.md")
     lines = [
         f"# Frame Data — {name} (`{style}`)",
@@ -5799,6 +6570,7 @@ def write_frame_data_doc(config):
         fmt_row("JumpAttack"),
         fmt_row("Throw"),
         fmt_row("Special"),
+        *extra_attack_rows,
         "",
         "---",
         "",
@@ -5806,7 +6578,7 @@ def write_frame_data_doc(config):
         "",
         "| Clipe | Frames | Duração (60 fps) | Loop | Root Motion | Observações |",
         "|---|---:|---:|:---:|:---:|---|",
-        f"| **Idle** | 60 (1–61) | 1,000 s | Sim | Não | {style_notes['Idle']} |",
+        f"| **Idle** | 60 (1–61) | 1,000 s | Sim | Não | {idle_note} |",
         f"| **WalkForward** | 48 (1–49) | 0,800 s | Sim | Não | {style_notes['Walk']} (avanço) |",
         f"| **WalkBackward** | 48 (1–49) | 0,800 s | Sim | Não | {style_notes['Walk']} (recuo) |",
         "| **CrouchWalkForward** | 48 (1–49) | 0,800 s | Sim | Não | Deslocamento tático agachado para frente mantendo guarda baixa e altura de hurtbox reduzida |",
@@ -5816,10 +6588,13 @@ def write_frame_data_doc(config):
         "| **Jump** | 48 (1–49) | 0,800 s | Não | Não | Arco aéreo puro (`0.0` decolagem → `0.50` ápice → `1.0` contato no solo) sincronizado com `JumpProgress` |",
         "| **Crouch** | 30 (1–31) | 0,500 s | Não | Não | Agachamento em guarda baixa mantido até o frame 31 enquanto segurado |",
         f"| **BlockStand** | 24 (1–25) | 0,400 s | Não | Não | {style_notes['BlockStand']} |",
-        "| **HitReact** | 20 (1–21) | 0,333 s | Não | Não | Recuo de tronco e cabeça ao sofrer golpe, recuperando para `Idle` |",
+        "| **BlockCrouch** | 24 (1–25) | 0,400 s | Não | Não | Guarda baixa agachada protegendo rosto e costelas com absorção de impacto e sustentação firme até o último frame |",
+        "| **RangedThrow** | 25 (1–26) | 0,417 s | Não | Não | Arremesso atlético de 1 braço (`RightHand`, `9/4/12`) com chicote de quadril/ombro, soltura no frame 10 (`relaxed_grip`) e retorno limpo ao `Idle` |",
+        "| **HitReact** | 20 (1–21) | 0,333 s | Não | Não | Recuo rápido de tronco e cabeça com contra-rotação de ombros ao sofrer golpe leve/médio, recuperando para `Idle` |",
+        "| **HitReactHeavy** | 26 (1–27) | 0,433 s | Não | Não | Reação pesada de impacto (whip forte de cabeça/peito, absorção no joelho dianteiro e contra-balanço firme de recuperação) |",
         "| **KnockDown** | 45 (1–46) | 0,750 s | Não | Não | Queda pesada em cadeia (quadril -> costas -> atraso de cabeça/braços -> quique e repouso relaxado no chão) |",
         "| **GetUp** | 40 (1–41) | 0,667 s | Não | Não | Levantamento a partir do chão até `Idle` |",
-        f"| **Victory** | 60 (1–61) | 1,000 s | Não | Não | {style_notes['Victory']} |",
+        f"| **Victory** | 60 (1–61) | 1,000 s | Não | Não | {victory_note} |",
         "| **Defeat** | 50 (1–51) | 0,833 s | Não | Não | Queda contínua para frente/lado: joelhos -> apoio breve de mão -> colapso de bruços/lado no chão sem inversão |",
         "| **Turn180** | 8 (1–9) | 0,133 s | Não | Não | Pivô de troca de lado em pé: flexão leve nos joelhos, giro de tronco/cabeça, passo curto e retorno ao `Idle` |",
     ]

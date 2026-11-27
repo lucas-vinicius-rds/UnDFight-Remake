@@ -390,11 +390,24 @@ namespace UnDFight.Tests
                 }
             }
 
-            Assert.AreEqual(26, clips.Count, $"Expected 26 clips in {fbxPath}");
+            Assert.AreEqual(29, clips.Count, $"Expected 29 clips in {fbxPath}");
             Assert.IsTrue(clips.TryGetValue("Turn180", out AnimationClip turnClip), $"Missing Turn180 clip in {fbxPath}");
             Assert.IsFalse(turnClip.isLooping, $"{fbxPath} Turn180 must not loop");
             Assert.AreEqual(60, Mathf.RoundToInt(turnClip.frameRate), $"Turn180 clip must be 60 fps in {fbxPath}");
             Assert.AreEqual(8, Mathf.RoundToInt(turnClip.length * 60f), $"Turn180 clip must be 8 frames in {fbxPath}");
+
+            foreach (var (newClipName, expectedFrames) in new[]
+                     {
+                         ("BlockCrouch", 24),
+                         ("RangedThrow", 25),
+                         ("HitReactHeavy", 26)
+                     })
+            {
+                Assert.IsTrue(clips.TryGetValue(newClipName, out AnimationClip extraClip), $"Missing {newClipName} clip in {fbxPath}");
+                Assert.IsFalse(extraClip.isLooping, $"{fbxPath} {newClipName} must not loop");
+                Assert.AreEqual(60, Mathf.RoundToInt(extraClip.frameRate), $"{newClipName} clip must be 60 fps in {fbxPath}");
+                Assert.AreEqual(expectedFrames, Mathf.RoundToInt(extraClip.length * 60f), $"{newClipName} clip must be {expectedFrames} frames in {fbxPath}");
+            }
 
             foreach (string crouchWalkClipName in new[] { "CrouchWalkForward", "CrouchWalkBackward" })
             {

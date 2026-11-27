@@ -21,7 +21,7 @@
 | **JumpAttack** | 5 | 9 | 7 | 21 | 0,350 s | 6–14 | Voadora aérea descendente em diagonal (`LeftFoot`, `HitHeight.Overhead`, quebra guarda agachada) |
 | **Throw** | 6 | 3 | 16 | 25 | 0,417 s | 7–9 | Agarrão de curto alcance com ambas as mãos (`relaxed_grip`) seguido de arremesso firme de ombro/tronco (`Unblockable`) |
 | **Special** | 10 | 5 | 18 | 33 | 0,550 s | 11–15 | Especial **Sequência de Rua**: cruzado apressado de esquerda emendando em mata-cobra descendente brutal (`LeftHand`+`RightHand`) |
-| **RangedSpecial** | 9 | 4 | 12 | 25 | 0,417 s | 10–13 | **Arremesso de Doritos** (`Baixo + Especial`, 1 barra / `50` energia): reutiliza o clipe `Throw` (25 frames) e dispara prop 3D giratório em 60 Hz (`8,8 m/s`, `105` dano / `16` chip, `HitHeight.Mid`, máx. 1 projétil ativo, *Projectile Clash*) |
+| **RangedSpecial** | 9 | 4 | 12 | 25 | 0,417 s | 10–13 | **Arremesso de Doritos** (`Baixo + Especial`, 1 barra / `50` energia): dispara prop 3D giratório em 60 Hz (`8,8 m/s`, `105` dano / `16` chip, `HitHeight.Mid`, máx. 1 projétil ativo, *Projectile Clash*) |
 
 ---
 
@@ -39,7 +39,10 @@
 | **Jump** | 48 (1–49) | 0,800 s | Não | Não | Arco aéreo puro (`0.0` decolagem → `0.50` ápice → `1.0` contato no solo) sincronizado com `JumpProgress` |
 | **Crouch** | 30 (1–31) | 0,500 s | Não | Não | Agachamento em guarda baixa mantido até o frame 31 enquanto segurado |
 | **BlockStand** | 24 (1–25) | 0,400 s | Não | Não | Encolhe os ombros e cruza os antebraços em frente ao rosto de forma instintiva até o último frame |
-| **HitReact** | 20 (1–21) | 0,333 s | Não | Não | Recuo de tronco e cabeça ao sofrer golpe, recuperando para `Idle` |
+| **BlockCrouch** | 24 (1–25) | 0,400 s | Não | Não | Guarda baixa agachada protegendo rosto e costelas com absorção de impacto e sustentação firme até o último frame |
+| **RangedThrow** | 25 (1–26) | 0,417 s | Não | Não | Arremesso atlético de 1 braço (`RightHand`, `9/4/12`) com chicote de quadril/ombro, soltura no frame 10 (`relaxed_grip`) e retorno limpo ao `Idle` |
+| **HitReact** | 20 (1–21) | 0,333 s | Não | Não | Recuo rápido de tronco e cabeça com contra-rotação de ombros ao sofrer golpe leve/médio, recuperando para `Idle` |
+| **HitReactHeavy** | 26 (1–27) | 0,433 s | Não | Não | Reação pesada de impacto (whip forte de cabeça/peito, absorção no joelho dianteiro e contra-balanço firme de recuperação) |
 | **KnockDown** | 45 (1–46) | 0,750 s | Não | Não | Queda pesada em cadeia (quadril -> costas -> atraso de cabeça/braços -> quique e repouso relaxado no chão) |
 | **GetUp** | 40 (1–41) | 0,667 s | Não | Não | Levantamento a partir do chão até `Idle` |
 | **Victory** | 60 (1–61) | 1,000 s | Não | Não | Comemoração descontraída de rua erguendo o braço e mantendo a pose até o último frame |
