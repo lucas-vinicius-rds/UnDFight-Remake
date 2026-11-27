@@ -46,8 +46,12 @@ namespace UnDFight
         private static readonly int IsTurningParamHash = Animator.StringToHash("IsTurning");
         private static readonly int AlreadyCrouchedParamHash = Animator.StringToHash("AlreadyCrouched");
         private static readonly int JumpProgressParamHash = Animator.StringToHash("JumpProgress");
+        private static readonly int IsCrouchBlockingParamHash = Animator.StringToHash("IsCrouchBlocking");
+        private static readonly int IsHeavyHitReactParamHash = Animator.StringToHash("IsHeavyHitReact");
         private static readonly int HitReactStateHash = Animator.StringToHash("HitReact");
+        private static readonly int HitReactHeavyStateHash = Animator.StringToHash("HitReactHeavy");
         private static readonly int BlockStateHash = Animator.StringToHash("Block");
+        private static readonly int BlockCrouchStateHash = Animator.StringToHash("BlockCrouch");
         private static readonly int IdleStateHash = Animator.StringToHash("Idle");
         private static readonly int Turn180StateHash = Animator.StringToHash("Turn180");
 
@@ -75,6 +79,7 @@ namespace UnDFight
         private readonly bool[] _executedComboCrouch = new bool[4];
         private readonly AttackType[] _executedComboAttacks = new AttackType[4];
         private bool _blockFromCrouch;
+        private bool _useHeavyHitReact;
         private bool _enteredCrouchFromCrouch;
         private bool _inputsEnabled = true;
         private int _wakeupInvincibilityTicks;
@@ -167,6 +172,8 @@ namespace UnDFight
         public bool InputsEnabled => _inputsEnabled;
         public int WakeupInvincibilityTicks => _wakeupInvincibilityTicks;
         public int TicksSinceLastHit => _ticksSinceLastHit;
+        public bool IsCrouchBlocking => _state == FighterState.Block && _blockFromCrouch;
+        public bool UseHeavyHitReact => _useHeavyHitReact;
         public bool IsCrouching =>
             _state == FighterState.Crouch ||
             _state == FighterState.CrouchWalkForward ||
@@ -356,6 +363,7 @@ namespace UnDFight
             _hasRegisteredContactOnMove = false;
             ClearComboStringState();
             _blockFromCrouch = false;
+            _useHeavyHitReact = false;
             _enteredCrouchFromCrouch = false;
             _wakeupInvincibilityTicks = 0;
             _ticksSinceLastHit = 0;
@@ -404,6 +412,7 @@ namespace UnDFight
             _hasRegisteredContactOnMove = false;
             ClearComboStringState();
             _blockFromCrouch = false;
+            _useHeavyHitReact = false;
             _enteredCrouchFromCrouch = false;
             _wakeupInvincibilityTicks = 0;
             _ticksSinceLastHit = 0;
@@ -710,6 +719,7 @@ namespace UnDFight
             const int techStunTicks = 10;
 
             _blockFromCrouch = false;
+            _useHeavyHitReact = false;
             _receivedComboHits = 0;
             _receivedComboDamage = 0;
             _simVelocity.x = pushDir * pushSpeed;
@@ -720,7 +730,8 @@ namespace UnDFight
             EnterState(FighterState.Hit, forceResetTicks: true);
             if (wasInHit && fighterAnimator != null && fighterAnimator.runtimeAnimatorController != null)
             {
-                fighterAnimator.Play(HitReactStateHash, 0, 0f);
+                fighterAnimator.SetBool(IsHeavyHitReactParamHash, false);
+                fighterAnimator.CrossFadeInFixedTime(HitReactStateHash, 0.02f, 0, 0f);
             }
         }
 
@@ -751,6 +762,26 @@ namespace UnDFight
             }
             _grantedStartSuperOnCurrentMove = false;
             return SuperGainWhiff;
+        }
+
+        public static bool IsHeavyHitMove(MoveData move)
+        {
+            if (move == null)
+            {
+                return false;
+            }
+
+            return move.damage >= 90 ||
+                   move.hitstunTicks >= 19 ||
+                   move.attackType == AttackType.HeavyPunch ||
+                   move.attackType == AttackType.HeavyKick ||
+                   move.attackType == AttackType.ComboPunchFinisher ||
+                   move.attackType == AttackType.ComboKickFinisher ||
+                   move.attackType == AttackType.Special ||
+                   move.attackType == AttackType.ExHeavyPunch ||
+                   move.attackType == AttackType.ExHeavyKick ||
+                   move.attackType == AttackType.RangedSpecial ||
+                   move.attackType == AttackType.Ultimate;
         }
 
         public static float ComputeComboScalingMultiplier(int hitIndex)
@@ -847,7 +878,9 @@ namespace UnDFight
                 EnterState(FighterState.Block, forceResetTicks: true);
                 if (wasBlocking && fighterAnimator != null && fighterAnimator.runtimeAnimatorController != null)
                 {
-                    fighterAnimator.Play(BlockStateHash, 0, 0f);
+                    fighterAnimator.SetBool(IsCrouchBlockingParamHash, IsCrouchBlocking);
+                    int targetBlockHash = _blockFromCrouch ? BlockCrouchStateHash : BlockStateHash;
+                    fighterAnimator.CrossFadeInFixedTime(targetBlockHash, 0.02f, 0, 0f);
                 }
 
                 outcome = HitOutcomeType.Blocked;
@@ -934,11 +967,13 @@ namespace UnDFight
             else
             {
                 _stateTotalTicks = hitStun;
+                _useHeavyHitReact = IsHeavyHitMove(move);
                 bool wasInHit = _state == FighterState.Hit;
                 EnterState(FighterState.Hit, forceResetTicks: true);
                 if (wasInHit && fighterAnimator != null && fighterAnimator.runtimeAnimatorController != null)
                 {
-                    fighterAnimator.Play(HitReactStateHash, 0, 0f);
+                    fighterAnimator.SetBool(IsHeavyHitReactParamHash, _useHeavyHitReact);
+                    fighterAnimator.CrossFadeInFixedTime(_useHeavyHitReact ? HitReactHeavyStateHash : HitReactStateHash, 0.02f, 0, 0f);
                 }
                 outcome = HitOutcomeType.Hit;
             }
@@ -950,6 +985,7 @@ namespace UnDFight
             _knockbackDecelPerSec = 0f;
             _isGrounded = true;
             _blockFromCrouch = false;
+            _useHeavyHitReact = false;
             _hasUsedAirAttackThisJump = false;
             _jumpElapsedSeconds = 0f;
             _jumpProgress = 0f;
@@ -972,6 +1008,7 @@ namespace UnDFight
                 EnterState(FighterState.Hit, forceResetTicks: true);
                 if (fighterAnimator != null && fighterAnimator.runtimeAnimatorController != null)
                 {
+                    fighterAnimator.SetBool(IsHeavyHitReactParamHash, false);
                     fighterAnimator.Play(HitReactStateHash, 0, 0f);
                 }
             }
@@ -1090,10 +1127,12 @@ namespace UnDFight
                 {
                     _simVelocity = Vector2.zero;
                 }
+                _useHeavyHitReact = _receivedComboHits >= 2 || stepDamage >= 70 || launchVelocityY > 0.01f;
                 EnterState(FighterState.Hit, forceResetTicks: true);
                 if (fighterAnimator != null && fighterAnimator.runtimeAnimatorController != null)
                 {
-                    fighterAnimator.Play(HitReactStateHash, 0, 0f);
+                    fighterAnimator.SetBool(IsHeavyHitReactParamHash, _useHeavyHitReact);
+                    fighterAnimator.CrossFadeInFixedTime(_useHeavyHitReact ? HitReactHeavyStateHash : HitReactStateHash, 0.02f, 0, 0f);
                 }
                 outcome = HitOutcomeType.Hit;
             }
@@ -2104,6 +2143,11 @@ namespace UnDFight
                 _isTurnAnimActive = false;
             }
 
+            if (newState != FighterState.Hit)
+            {
+                _useHeavyHitReact = false;
+            }
+
             if (newState == FighterState.Idle || newState == FighterState.Block || newState == FighterState.GetUp)
             {
                 _receivedComboHits = 0;
@@ -2213,6 +2257,8 @@ namespace UnDFight
             fighterAnimator.SetBool(IsTurningParamHash, _isTurnAnimActive);
             fighterAnimator.SetBool(AlreadyCrouchedParamHash, _enteredCrouchFromCrouch);
             fighterAnimator.SetFloat(JumpProgressParamHash, _jumpProgress);
+            fighterAnimator.SetBool(IsCrouchBlockingParamHash, IsCrouchBlocking);
+            fighterAnimator.SetBool(IsHeavyHitReactParamHash, _useHeavyHitReact);
             fighterAnimator.Update(dt);
         }
 

@@ -956,5 +956,283 @@ namespace UnDFight.Tests
                 Assert.AreEqual(FighterState.KnockDown, p2.State);
             }
         }
+
+        [Test]
+        public void Phase18_6_AnimatorControllerAndAllEightOverrides_HaveSurgicalCrossfadesNewStatesAnd29Clips()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/UnDFight/Art/Animations/AC_Fighter.controller");
+            Assert.IsNotNull(controller, "AC_Fighter.controller missing");
+
+            // 1. Required Phase 18.6 Bool parameters
+            var boolParams = new HashSet<string>(StringComparer.Ordinal);
+            foreach (AnimatorControllerParameter p in controller.parameters)
+            {
+                if (p.type == AnimatorControllerParameterType.Bool)
+                {
+                    boolParams.Add(p.name);
+                }
+            }
+            Assert.IsTrue(boolParams.Contains("IsCrouchBlocking"), "AC_Fighter missing Bool parameter 'IsCrouchBlocking'");
+            Assert.IsTrue(boolParams.Contains("IsHeavyHitReact"), "AC_Fighter missing Bool parameter 'IsHeavyHitReact'");
+            Assert.IsTrue(boolParams.Contains("IsTurning"), "AC_Fighter missing Bool parameter 'IsTurning'");
+            Assert.IsTrue(boolParams.Contains("AlreadyCrouched"), "AC_Fighter missing Bool parameter 'AlreadyCrouched'");
+
+            // 2. New states exist with valid clips & writeDefaultValues=true
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+            var statesByName = new Dictionary<string, AnimatorState>(StringComparer.Ordinal);
+            foreach (ChildAnimatorState cs in sm.states)
+            {
+                statesByName[cs.state.name] = cs.state;
+            }
+
+            foreach (string requiredState in new[] { "BlockCrouch", "RangedThrow", "HitReactHeavy", "Turn180", "Victory", "Block", "HitReact" })
+            {
+                Assert.IsTrue(statesByName.TryGetValue(requiredState, out AnimatorState st), $"AC_Fighter missing state '{requiredState}'");
+                Assert.IsNotNull(st.motion, $"AC_Fighter state '{requiredState}' missing AnimationClip motion");
+                Assert.IsTrue(st.writeDefaultValues, $"AC_Fighter state '{requiredState}' must have writeDefaultValues=true");
+            }
+
+            // 3. Surgical crossfades: every transition uses fixed duration > 0s and <= 0.1s (no harsh 0s cuts)
+            foreach (AnimatorStateTransition tr in sm.anyStateTransitions)
+            {
+                string dstName = tr.destinationState != null ? tr.destinationState.name : "<null>";
+                Assert.IsTrue(tr.hasFixedDuration, $"AnyState -> {dstName} must use hasFixedDuration=true");
+                Assert.Greater(tr.duration, 0f, $"AnyState -> {dstName} must not use 0s cut");
+                Assert.LessOrEqual(tr.duration, 0.1f, $"AnyState -> {dstName} duration {tr.duration}s exceeds surgical 0.1s cap");
+            }
+
+            foreach (ChildAnimatorState cs in sm.states)
+            {
+                foreach (AnimatorStateTransition tr in cs.state.transitions)
+                {
+                    string dstName = tr.destinationState != null ? tr.destinationState.name : "<null>";
+                    Assert.IsTrue(tr.hasFixedDuration, $"{cs.state.name} -> {dstName} must use hasFixedDuration=true");
+                    Assert.Greater(tr.duration, 0f, $"{cs.state.name} -> {dstName} must not use 0s cut");
+                    Assert.LessOrEqual(tr.duration, 0.1f, $"{cs.state.name} -> {dstName} duration {tr.duration}s exceeds surgical 0.1s cap");
+                }
+            }
+
+            // 4. Specific transition wiring checks (BlockCrouch, HitReactHeavy, RangedThrow, Victory -> Idle)
+            bool hasAnyToBlockStand = false;
+            bool hasAnyToBlockCrouch = false;
+            bool hasAnyToHitLight = false;
+            bool hasAnyToHitHeavy = false;
+            bool hasAnyToRangedThrow = false;
+            bool hasAnyToVictory = false;
+            foreach (AnimatorStateTransition tr in sm.anyStateTransitions)
+            {
+                if (tr.destinationState == null) continue;
+                string dst = tr.destinationState.name;
+                if (dst == "Block")
+                {
+                    bool hasCrouchFalse = Array.Exists(tr.conditions, c => c.parameter == "IsCrouchBlocking" && c.mode == AnimatorConditionMode.IfNot);
+                    if (hasCrouchFalse)
+                    {
+                        hasAnyToBlockStand = true;
+                        Assert.AreEqual(0.035f, tr.duration, 0.001f);
+                        Assert.IsFalse(tr.canTransitionToSelf);
+                    }
+                }
+                else if (dst == "BlockCrouch")
+                {
+                    bool hasCrouchTrue = Array.Exists(tr.conditions, c => c.parameter == "IsCrouchBlocking" && c.mode == AnimatorConditionMode.If);
+                    if (hasCrouchTrue)
+                    {
+                        hasAnyToBlockCrouch = true;
+                        Assert.AreEqual(0.035f, tr.duration, 0.001f);
+                        Assert.IsFalse(tr.canTransitionToSelf);
+                    }
+                }
+                else if (dst == "HitReact")
+                {
+                    bool hasHeavyFalse = Array.Exists(tr.conditions, c => c.parameter == "IsHeavyHitReact" && c.mode == AnimatorConditionMode.IfNot);
+                    if (hasHeavyFalse)
+                    {
+                        hasAnyToHitLight = true;
+                        Assert.AreEqual(0.025f, tr.duration, 0.001f);
+                        Assert.IsFalse(tr.canTransitionToSelf);
+                    }
+                }
+                else if (dst == "HitReactHeavy")
+                {
+                    bool hasHeavyTrue = Array.Exists(tr.conditions, c => c.parameter == "IsHeavyHitReact" && c.mode == AnimatorConditionMode.If);
+                    if (hasHeavyTrue)
+                    {
+                        hasAnyToHitHeavy = true;
+                        Assert.AreEqual(0.025f, tr.duration, 0.001f);
+                        Assert.IsFalse(tr.canTransitionToSelf);
+                    }
+                }
+                else if (dst == "RangedThrow")
+                {
+                    bool hasRangedType = Array.Exists(tr.conditions, c => c.parameter == "AttackType" && c.mode == AnimatorConditionMode.Equals && Mathf.RoundToInt(c.threshold) == (int)AttackType.RangedSpecial);
+                    if (hasRangedType)
+                    {
+                        hasAnyToRangedThrow = true;
+                        Assert.AreEqual(0.025f, tr.duration, 0.001f);
+                        Assert.IsTrue(tr.canTransitionToSelf);
+                    }
+                }
+                else if (dst == "Victory")
+                {
+                    hasAnyToVictory = true;
+                    Assert.AreEqual(0.08f, tr.duration, 0.001f);
+                    Assert.IsFalse(tr.canTransitionToSelf);
+                }
+            }
+            Assert.IsTrue(hasAnyToBlockStand, "Missing AnyState -> Block (IsCrouchBlocking=false)");
+            Assert.IsTrue(hasAnyToBlockCrouch, "Missing AnyState -> BlockCrouch (IsCrouchBlocking=true)");
+            Assert.IsTrue(hasAnyToHitLight, "Missing AnyState -> HitReact (IsHeavyHitReact=false)");
+            Assert.IsTrue(hasAnyToHitHeavy, "Missing AnyState -> HitReactHeavy (IsHeavyHitReact=true)");
+            Assert.IsTrue(hasAnyToRangedThrow, "Missing AnyState -> RangedThrow (AttackType=RangedSpecial)");
+            Assert.IsTrue(hasAnyToVictory, "Missing AnyState -> Victory");
+
+            bool hasBlockCrouchToCrouch = Array.Exists(statesByName["BlockCrouch"].transitions,
+                t => t.destinationState != null && t.destinationState.name == "Crouch" && t.offset >= 0.2f);
+            Assert.IsTrue(hasBlockCrouchToCrouch, "Missing clean BlockCrouch -> Crouch transition with offset >= 0.2f");
+
+            bool hasVictoryToIdle = Array.Exists(statesByName["Victory"].transitions,
+                t => t.destinationState != null && t.destinationState.name == "Idle" && !t.hasExitTime);
+            Assert.IsTrue(hasVictoryToIdle, "Missing Victory -> Idle smooth cancel transition");
+
+            // 5. All 8 AOC_*.overrideController map all 29 clips cleanly to their own FBX
+            string[] fighters = { "Lucas", "Tiago", "Jompes", "Rochard", "Isaac", "Enomoto", "Gabubu", "Ibaneis" };
+            string[] spotlightClips = { "BlockCrouch", "RangedThrow", "HitReactHeavy", "Idle", "Victory" };
+
+            foreach (string fighter in fighters)
+            {
+                string aocPath = $"Assets/UnDFight/Art/Animations/AOC_{fighter}.overrideController";
+                string expectedFbxPath = $"Assets/UnDFight/Art/Models/{fighter}/{fighter}.fbx";
+                var aoc = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(aocPath);
+                Assert.IsNotNull(aoc, $"Missing {aocPath}");
+                Assert.AreEqual(29, aoc.overridesCount, $"{aocPath} must expose all 29 clip slots from AC_Fighter");
+
+                var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(aoc.overridesCount);
+                aoc.GetOverrides(overrides);
+
+                var mappedByOrigName = new Dictionary<string, AnimationClip>(StringComparer.Ordinal);
+                foreach (var pair in overrides)
+                {
+                    Assert.IsNotNull(pair.Key, $"{aocPath} has null original clip slot");
+                    Assert.IsNotNull(pair.Value, $"{aocPath} slot '{pair.Key.name}' has null override clip");
+                    mappedByOrigName[pair.Key.name] = pair.Value;
+                }
+
+                foreach (string clipName in spotlightClips)
+                {
+                    Assert.IsTrue(mappedByOrigName.TryGetValue(clipName, out AnimationClip mapped), $"{aocPath} missing override for '{clipName}'");
+                    string mappedAssetPath = AssetDatabase.GetAssetPath(mapped);
+                    Assert.AreEqual(expectedFbxPath, mappedAssetPath, $"{aocPath} clip '{clipName}' must point to {expectedFbxPath}, got {mappedAssetPath}");
+                }
+            }
+        }
+
+        [Test]
+        public void Phase18_6_RuntimeAnimatorIntegration_BlockCrouchHeavyHitReactAndRangedThrow()
+        {
+            var tiagoData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
+            var lucasData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            Assert.IsNotNull(tiagoData?.prefab);
+            Assert.IsNotNull(lucasData?.prefab);
+
+            var simGo = Track(new GameObject("Sim_Phase18_6"));
+            var sim = simGo.AddComponent<FightSimulation>();
+
+            var p1Go = Track(UnityEngine.Object.Instantiate(tiagoData.prefab));
+            p1Go.transform.position = new Vector3(-0.55f, 0f, 0f);
+            var p1 = p1Go.GetComponent<FighterController>();
+            p1.SetFighterData(tiagoData);
+
+            var p2Go = Track(UnityEngine.Object.Instantiate(lucasData.prefab));
+            p2Go.transform.position = new Vector3(0.55f, 0f, 0f);
+            var p2 = p2Go.GetComponent<FighterController>();
+            p2.SetFighterData(lucasData);
+
+            sim.SetParticipants(p1, p2);
+            Animator p1Anim = p1Go.GetComponentInChildren<Animator>();
+            Animator p2Anim = p2Go.GetComponentInChildren<Animator>();
+            Assert.IsNotNull(p1Anim);
+            Assert.IsNotNull(p2Anim);
+
+            static bool IsAnimatorInOrTransitioningTo(Animator anim, string stateName)
+            {
+                if (anim.IsInTransition(0) && anim.GetNextAnimatorStateInfo(0).IsName(stateName))
+                {
+                    return true;
+                }
+                return anim.GetCurrentAnimatorStateInfo(0).IsName(stateName);
+            }
+
+            // --- 1. Low attack blocked with Down + HoldBlock -> BlockCrouch ---
+            p1.ResetForRound(-0.55f, 1, 0f);
+            p2.ResetForRound(0.55f, -1, 0f);
+            p1.InputHandler.SetSimulatedInput(default, true);
+            p2.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f, HoldBlock = true }, true);
+
+            // Let P2 settle into crouched stance, then Tiago executes LightKick (HitHeight.Low, startup 7)
+            sim.StepSimulationTicks(2);
+            p1.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
+            p1.InputHandler.BufferButton(FighterInputButton.LightKick);
+
+            // Step through startup + active + hitstop + 1 tick for Animator evaluation
+            MoveData lk = tiagoData.lightKick;
+            sim.StepSimulationTicks(1 + lk.FirstActiveTick + lk.hitstopTicks + 1);
+
+            Assert.AreEqual(FighterState.Block, p2.State, "P2 must be in Block state after crouch-blocking LightKick");
+            Assert.IsTrue(p2.IsCrouchBlocking, "P2.IsCrouchBlocking must be true during low block");
+            Assert.IsTrue(p2Anim.GetBool("IsCrouchBlocking"), "Animator parameter IsCrouchBlocking must be true");
+            Assert.IsTrue(IsAnimatorInOrTransitioningTo(p2Anim, "BlockCrouch"), "Defender Animator must enter BlockCrouch when crouch-blocking");
+
+            // --- 2. LightPunch clean hit -> HitReact (IsHeavyHitReact == false) ---
+            sim.ClearHitstop();
+            p1.ResetForRound(-0.55f, 1, 0f);
+            p2.ResetForRound(0.55f, -1, 0f);
+            p1.InputHandler.SetSimulatedInput(default, true);
+            p2.InputHandler.SetSimulatedInput(default, true);
+
+            p1.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
+            p1.InputHandler.BufferButton(FighterInputButton.LightPunch);
+
+            MoveData lp = tiagoData.lightPunch;
+            sim.StepSimulationTicks(1 + lp.FirstActiveTick + lp.hitstopTicks + 1);
+
+            Assert.AreEqual(FighterState.Hit, p2.State, "P2 must be in Hit state after LightPunch");
+            Assert.IsFalse(p2.UseHeavyHitReact, "LightPunch must not trigger HeavyHitReact");
+            Assert.IsFalse(p2Anim.GetBool("IsHeavyHitReact"), "Animator parameter IsHeavyHitReact must be false for LightPunch");
+            Assert.IsTrue(IsAnimatorInOrTransitioningTo(p2Anim, "HitReact"), "Defender Animator must enter HitReact for LightPunch");
+
+            // --- 3. HeavyPunch clean hit -> HitReactHeavy (IsHeavyHitReact == true) ---
+            sim.ClearHitstop();
+            p1.ResetForRound(-0.55f, 1, 0f);
+            p2.ResetForRound(0.55f, -1, 0f);
+            p1.InputHandler.SetSimulatedInput(default, true);
+            p2.InputHandler.SetSimulatedInput(default, true);
+
+            p1.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
+            p1.InputHandler.BufferButton(FighterInputButton.HeavyPunch);
+
+            MoveData hp = tiagoData.heavyPunch;
+            sim.StepSimulationTicks(1 + hp.FirstActiveTick + hp.hitstopTicks + 1);
+
+            Assert.AreEqual(FighterState.Hit, p2.State, "P2 must be in Hit state after HeavyPunch");
+            Assert.IsTrue(p2.UseHeavyHitReact, "HeavyPunch must trigger UseHeavyHitReact");
+            Assert.IsTrue(p2Anim.GetBool("IsHeavyHitReact"), "Animator parameter IsHeavyHitReact must be true for HeavyPunch");
+            Assert.IsTrue(IsAnimatorInOrTransitioningTo(p2Anim, "HitReactHeavy"), "Defender Animator must enter HitReactHeavy for HeavyPunch");
+
+            // --- 4. Tiago RangedSpecial (Down + Special with >= 50 gauge) -> RangedThrow ---
+            sim.ClearHitstop();
+            p1.ResetForRound(-2.0f, 1, 0f);
+            p2.ResetForRound(2.0f, -1, 0f);
+            p1.SetSuperGauge(50);
+            p1.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f }, true);
+            p2.InputHandler.SetSimulatedInput(default, true);
+            p1.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
+            p1.InputHandler.BufferButton(FighterInputButton.Special);
+
+            sim.StepSimulationTicks(2);
+            Assert.AreEqual(FighterState.Attack, p1.State, "Tiago must enter Attack for RangedSpecial");
+            Assert.AreEqual(AttackType.RangedSpecial, p1.CurrentAttack, "Tiago must execute AttackType.RangedSpecial");
+            Assert.IsTrue(IsAnimatorInOrTransitioningTo(p1Anim, "RangedThrow"), "Tiago Animator must transition to RangedThrow on RangedSpecial");
+        }
     }
 }

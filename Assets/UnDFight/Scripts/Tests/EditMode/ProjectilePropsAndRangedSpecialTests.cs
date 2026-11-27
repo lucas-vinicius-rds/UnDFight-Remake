@@ -142,27 +142,38 @@ namespace UnDFight.Tests
             Assert.IsFalse(tiago.specialMove.spawnsProjectile);
             Assert.AreEqual(100, tiago.specialMove.superCost);
 
-            // AC_Fighter.controller must map AttackType.RangedSpecial -> Throw state
+            // AC_Fighter.controller must map AttackType.RangedSpecial -> RangedThrow state (Phase 18.6)
             AnimatorController ac = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/UnDFight/Art/Animations/AC_Fighter.controller");
             Assert.IsNotNull(ac);
             bool foundRangedTransition = false;
+            bool foundLegacyThrowRangedTransition = false;
             foreach (AnimatorStateTransition tr in ac.layers[0].stateMachine.anyStateTransitions)
             {
-                if (tr.destinationState != null && tr.destinationState.name == "Throw")
+                if (tr.destinationState == null) continue;
+                bool matchesRangedSpecial = false;
+                foreach (AnimatorCondition cond in tr.conditions)
                 {
-                    foreach (AnimatorCondition cond in tr.conditions)
+                    if (cond.parameter == "AttackType" &&
+                        cond.mode == AnimatorConditionMode.Equals &&
+                        Mathf.RoundToInt(cond.threshold) == (int)AttackType.RangedSpecial)
                     {
-                        if (cond.parameter == "AttackType" &&
-                            cond.mode == AnimatorConditionMode.Equals &&
-                            Mathf.RoundToInt(cond.threshold) == (int)AttackType.RangedSpecial)
-                        {
-                            foundRangedTransition = true;
-                            break;
-                        }
+                        matchesRangedSpecial = true;
+                        break;
                     }
                 }
+                if (!matchesRangedSpecial) continue;
+
+                if (tr.destinationState.name == "RangedThrow")
+                {
+                    foundRangedTransition = true;
+                }
+                else if (tr.destinationState.name == "Throw")
+                {
+                    foundLegacyThrowRangedTransition = true;
+                }
             }
-            Assert.IsTrue(foundRangedTransition, "Expected AnyState -> Throw transition for AttackType.RangedSpecial in AC_Fighter.controller");
+            Assert.IsTrue(foundRangedTransition, "Expected AnyState -> RangedThrow transition for AttackType.RangedSpecial in AC_Fighter.controller");
+            Assert.IsFalse(foundLegacyThrowRangedTransition, "Legacy AnyState -> Throw transition for AttackType.RangedSpecial must be removed");
         }
 
         [Test]

@@ -548,6 +548,47 @@ namespace UnDFight.Editor
             return $"Phase 18.5 animations-only reimport complete ({RequiredClips.Length} clips @ 60fps, heightFromFeet=false): {string.Join(", ", counts)}.";
         }
 
+        [MenuItem("UnDFight/Setup Fase 18.6 - Crossfades & Novos Estados do Animator")]
+        public static void ApplyPhase18_6SetupMenu()
+        {
+            string summary = ApplyPhase18_6Setup();
+            Debug.Log("[FighterArchetypeSetupEditor] " + summary);
+        }
+
+        /// <summary>
+        /// Phase 18.6 safe Animator setup: updates AC_Fighter.controller with surgical crossfades,
+        /// BlockCrouch / RangedThrow / HitReactHeavy states, IsCrouchBlocking / IsHeavyHitReact parameters,
+        /// and refreshes all 8 AnimatorOverrideControllers without touching FighterData_*, MoveData_*, or prefabs.
+        /// </summary>
+        public static string ApplyPhase18_6Setup()
+        {
+            EnsureAttackExitTransitions(BaseControllerPath);
+
+            (string name, string fbxPath, string overridePath)[] fighters =
+            {
+                ("Lucas",   LucasFbxPath,   LucasOverridePath),
+                ("Tiago",   TiagoFbxPath,   TiagoOverridePath),
+                ("Jompes",  JompesFbxPath,  JompesOverridePath),
+                ("Rochard", RochardFbxPath, RochardOverridePath),
+                ("Isaac",   IsaacFbxPath,   IsaacOverridePath),
+                ("Enomoto", EnomotoFbxPath, EnomotoOverridePath),
+                ("Gabubu",  GabubuFbxPath,  GabubuOverridePath),
+                ("Ibaneis", IbaneisFbxPath, IbaneisOverridePath),
+            };
+
+            var updated = new List<string>(fighters.Length);
+            foreach (var (name, fbxPath, overridePath) in fighters)
+            {
+                AnimatorOverrideController aoc = CreateOrUpdateOverrideController(overridePath, BaseControllerPath, fbxPath);
+                updated.Add($"{name}({aoc.overridesCount})");
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            return $"Phase 18.6 complete: AC_Fighter.controller updated with surgical crossfades & BlockCrouch/RangedThrow/HitReactHeavy states; 8 AOCs refreshed: {string.Join(", ", updated)}.";
+        }
+
         public static string ApplyPhase18_1UltimateSetup()
         {
             EnsureAttackExitTransitions(BaseControllerPath);
@@ -765,7 +806,34 @@ namespace UnDFight.Editor
             AnimatorState throwState = EnsureAnimatorStateFromBaseFbx(sm, "Throw", new Vector3(480f, 440f, 0f));
             AnimatorState comboPunchFinisherState = EnsureAnimatorStateFromBaseFbx(sm, "ComboPunchFinisher", new Vector3(480f, 500f, 0f));
             AnimatorState comboKickFinisherState = EnsureAnimatorStateFromBaseFbx(sm, "ComboKickFinisher", new Vector3(480f, 560f, 0f));
-            _ = (specialState, crouchKickState, jumpAttackState, throwState, comboPunchFinisherState, comboKickFinisherState);
+            AnimatorState rangedThrowState = EnsureAnimatorStateFromBaseFbx(sm, "RangedThrow", new Vector3(480f, 620f, 0f));
+            AnimatorState blockCrouchState = EnsureAnimatorStateFromBaseFbx(sm, "BlockCrouch", new Vector3(480f, 200f, 0f));
+            AnimatorState hitReactHeavyState = EnsureAnimatorStateFromBaseFbx(sm, "HitReactHeavy", new Vector3(480f, 680f, 0f));
+            _ = (specialState, crouchKickState, jumpAttackState, throwState, comboPunchFinisherState, comboKickFinisherState, rangedThrowState, blockCrouchState, hitReactHeavyState);
+
+            // Phase 18.6: remove legacy AnyState -> Throw transition mapped to AttackType.RangedSpecial (14)
+            var obsoleteRangedTransitions = new List<AnimatorStateTransition>();
+            foreach (AnimatorStateTransition tr in sm.anyStateTransitions)
+            {
+                if (tr.destinationState == null || !string.Equals(tr.destinationState.name, "Throw", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                foreach (AnimatorCondition cond in tr.conditions)
+                {
+                    if (cond.parameter == "AttackType" &&
+                        cond.mode == AnimatorConditionMode.Equals &&
+                        Mathf.RoundToInt(cond.threshold) == (int)AttackType.RangedSpecial)
+                    {
+                        obsoleteRangedTransitions.Add(tr);
+                        break;
+                    }
+                }
+            }
+            foreach (AnimatorStateTransition tr in obsoleteRangedTransitions)
+            {
+                sm.RemoveAnyStateTransition(tr);
+            }
 
             (string stateName, AttackType atkType)[] attackAnyStates =
             {
@@ -777,12 +845,12 @@ namespace UnDFight.Editor
                 ("CrouchKick", AttackType.CrouchKick),
                 ("JumpAttack", AttackType.JumpAttack),
                 ("Throw", AttackType.Throw),
+                ("RangedThrow", AttackType.RangedSpecial),
                 ("HeavyPunch", AttackType.ExHeavyPunch),
                 ("HeavyKick", AttackType.ExHeavyKick),
                 ("ComboPunchFinisher", AttackType.ComboPunchFinisher),
                 ("ComboKickFinisher", AttackType.ComboKickFinisher),
                 ("HeavyPunch", AttackType.Ultimate),
-                ("Throw", AttackType.RangedSpecial),
             };
 
             foreach (var (stateName, atkType) in attackAnyStates)
@@ -813,7 +881,7 @@ namespace UnDFight.Editor
                     anyTr.AddCondition(AnimatorConditionMode.Equals, (int)atkType, "AttackType");
                 }
                 anyTr.hasExitTime = false;
-                anyTr.duration = 0f;
+                anyTr.duration = 0.025f;
                 anyTr.hasFixedDuration = true;
                 anyTr.canTransitionToSelf = true;
             }
@@ -822,7 +890,7 @@ namespace UnDFight.Editor
             {
                 "LightPunch", "HeavyPunch", "LightKick", "HeavyKick",
                 "ComboPunchFinisher", "ComboKickFinisher",
-                "Special", "CrouchKick", "JumpAttack", "Throw"
+                "Special", "CrouchKick", "JumpAttack", "Throw", "RangedThrow"
             };
             foreach (string stateName in attackStates)
             {
@@ -839,7 +907,7 @@ namespace UnDFight.Editor
                     if (tr.hasExitTime && tr.conditions.Length == 0)
                     {
                         tr.exitTime = 1f;
-                        tr.duration = 0f;
+                        tr.duration = 0.055f;
                         tr.hasFixedDuration = true;
                         hasExitTimeTransition = true;
                     }
@@ -848,7 +916,7 @@ namespace UnDFight.Editor
                              tr.conditions[0].mode == AnimatorConditionMode.NotEqual &&
                              Mathf.RoundToInt(tr.conditions[0].threshold) == (int)FighterState.Attack)
                     {
-                        tr.duration = 0f;
+                        tr.duration = 0.055f;
                         tr.hasFixedDuration = true;
                         hasStateExitTransition = true;
                     }
@@ -859,7 +927,7 @@ namespace UnDFight.Editor
                     AnimatorStateTransition tr = st.AddTransition(idleState);
                     tr.hasExitTime = true;
                     tr.exitTime = 1f;
-                    tr.duration = 0f;
+                    tr.duration = 0.055f;
                     tr.hasFixedDuration = true;
                 }
 
@@ -867,7 +935,7 @@ namespace UnDFight.Editor
                 {
                     AnimatorStateTransition tr = st.AddTransition(idleState);
                     tr.hasExitTime = false;
-                    tr.duration = 0f;
+                    tr.duration = 0.055f;
                     tr.hasFixedDuration = true;
                     tr.AddCondition(AnimatorConditionMode.NotEqual, (int)FighterState.Attack, "State");
                 }
@@ -878,8 +946,292 @@ namespace UnDFight.Editor
             EnsureCrouchAlreadyCrouchedTransitions(controller, sm, "IsTurning", "AlreadyCrouched");
             EnsureJumpProgressStateAndTransition(controller, sm, "JumpProgress");
             EnsureDashStatesAndTransitions(sm, idleState);
+            EnsureBlockAndHitReactTransitions(controller, sm, idleState);
+            EnsureLocomotionAndResultCrossfades(sm, idleState);
 
             EditorUtility.SetDirty(controller);
+        }
+
+        private static void EnsureBoolParameter(AnimatorController controller, string paramName, bool defaultBool = false)
+        {
+            foreach (AnimatorControllerParameter p in controller.parameters)
+            {
+                if (string.Equals(p.name, paramName, StringComparison.Ordinal))
+                {
+                    return;
+                }
+            }
+
+            controller.AddParameter(new AnimatorControllerParameter
+            {
+                name = paramName,
+                type = AnimatorControllerParameterType.Bool,
+                defaultBool = defaultBool
+            });
+        }
+
+        private static void RemoveAnyStateTransitionsTo(AnimatorStateMachine sm, AnimatorState target)
+        {
+            if (target == null) return;
+            var toRemove = new List<AnimatorStateTransition>();
+            foreach (AnimatorStateTransition tr in sm.anyStateTransitions)
+            {
+                if (tr.destinationState == target)
+                {
+                    toRemove.Add(tr);
+                }
+            }
+            foreach (AnimatorStateTransition tr in toRemove)
+            {
+                sm.RemoveAnyStateTransition(tr);
+            }
+        }
+
+        private static void EnsureBlockAndHitReactTransitions(
+            AnimatorController controller,
+            AnimatorStateMachine sm,
+            AnimatorState idleState)
+        {
+            const string isTurningParam = "IsTurning";
+            const string isCrouchBlockingParam = "IsCrouchBlocking";
+            const string isHeavyHitReactParam = "IsHeavyHitReact";
+
+            EnsureBoolParameter(controller, isTurningParam, false);
+            EnsureBoolParameter(controller, isCrouchBlockingParam, false);
+            EnsureBoolParameter(controller, isHeavyHitReactParam, false);
+
+            AnimatorState crouchState = FindState(sm, "Crouch");
+            AnimatorState blockState = FindState(sm, "Block");
+            AnimatorState blockCrouchState = EnsureAnimatorStateFromBaseFbx(sm, "BlockCrouch", new Vector3(480f, 200f, 0f));
+            AnimatorState hitReactState = FindState(sm, "HitReact");
+            AnimatorState hitReactHeavyState = EnsureAnimatorStateFromBaseFbx(sm, "HitReactHeavy", new Vector3(480f, 680f, 0f));
+
+            // 1. Block (standing) vs BlockCrouch (crouching)
+            if (blockState != null)
+            {
+                blockState.writeDefaultValues = true;
+                RemoveAnyStateTransitionsTo(sm, blockState);
+
+                AnimatorStateTransition anyToBlock = sm.AddAnyStateTransition(blockState);
+                anyToBlock.canTransitionToSelf = false;
+                anyToBlock.hasExitTime = false;
+                anyToBlock.hasFixedDuration = true;
+                anyToBlock.duration = 0.035f;
+                anyToBlock.conditions = new[]
+                {
+                    new AnimatorCondition { mode = AnimatorConditionMode.Equals, parameter = "State", threshold = (int)FighterState.Block },
+                    new AnimatorCondition { mode = AnimatorConditionMode.IfNot, parameter = isCrouchBlockingParam, threshold = 0f },
+                    new AnimatorCondition { mode = AnimatorConditionMode.IfNot, parameter = isTurningParam, threshold = 0f },
+                };
+
+                blockState.transitions = Array.Empty<AnimatorStateTransition>();
+                AnimatorStateTransition blockToIdle = blockState.AddTransition(idleState);
+                blockToIdle.hasExitTime = false;
+                blockToIdle.hasFixedDuration = true;
+                blockToIdle.duration = 0.05f;
+                blockToIdle.AddCondition(AnimatorConditionMode.NotEqual, (int)FighterState.Block, "State");
+            }
+
+            if (blockCrouchState != null)
+            {
+                blockCrouchState.writeDefaultValues = true;
+                RemoveAnyStateTransitionsTo(sm, blockCrouchState);
+
+                AnimatorStateTransition anyToBlockCrouch = sm.AddAnyStateTransition(blockCrouchState);
+                anyToBlockCrouch.canTransitionToSelf = false;
+                anyToBlockCrouch.hasExitTime = false;
+                anyToBlockCrouch.hasFixedDuration = true;
+                anyToBlockCrouch.duration = 0.035f;
+                anyToBlockCrouch.conditions = new[]
+                {
+                    new AnimatorCondition { mode = AnimatorConditionMode.Equals, parameter = "State", threshold = (int)FighterState.Block },
+                    new AnimatorCondition { mode = AnimatorConditionMode.If, parameter = isCrouchBlockingParam, threshold = 0f },
+                    new AnimatorCondition { mode = AnimatorConditionMode.IfNot, parameter = isTurningParam, threshold = 0f },
+                };
+
+                blockCrouchState.transitions = Array.Empty<AnimatorStateTransition>();
+                if (crouchState != null)
+                {
+                    // Prioritize clean crouched exit before general Idle fallback
+                    AnimatorStateTransition blockCrouchToCrouch = blockCrouchState.AddTransition(crouchState);
+                    blockCrouchToCrouch.hasExitTime = false;
+                    blockCrouchToCrouch.hasFixedDuration = true;
+                    blockCrouchToCrouch.duration = 0.04f;
+                    blockCrouchToCrouch.offset = 0.25f;
+                    blockCrouchToCrouch.AddCondition(AnimatorConditionMode.Equals, (int)FighterState.Crouch, "State");
+                }
+
+                AnimatorStateTransition blockCrouchToIdle = blockCrouchState.AddTransition(idleState);
+                blockCrouchToIdle.hasExitTime = false;
+                blockCrouchToIdle.hasFixedDuration = true;
+                blockCrouchToIdle.duration = 0.05f;
+                blockCrouchToIdle.AddCondition(AnimatorConditionMode.NotEqual, (int)FighterState.Block, "State");
+            }
+
+            // 2. HitReact (light) vs HitReactHeavy (heavy)
+            if (hitReactState != null)
+            {
+                hitReactState.writeDefaultValues = true;
+                RemoveAnyStateTransitionsTo(sm, hitReactState);
+
+                AnimatorStateTransition anyToHit = sm.AddAnyStateTransition(hitReactState);
+                anyToHit.canTransitionToSelf = false;
+                anyToHit.hasExitTime = false;
+                anyToHit.hasFixedDuration = true;
+                anyToHit.duration = 0.025f;
+                anyToHit.conditions = new[]
+                {
+                    new AnimatorCondition { mode = AnimatorConditionMode.Equals, parameter = "State", threshold = (int)FighterState.Hit },
+                    new AnimatorCondition { mode = AnimatorConditionMode.IfNot, parameter = isHeavyHitReactParam, threshold = 0f },
+                    new AnimatorCondition { mode = AnimatorConditionMode.IfNot, parameter = isTurningParam, threshold = 0f },
+                };
+
+                hitReactState.transitions = Array.Empty<AnimatorStateTransition>();
+                AnimatorStateTransition hitExitState = hitReactState.AddTransition(idleState);
+                hitExitState.hasExitTime = false;
+                hitExitState.hasFixedDuration = true;
+                hitExitState.duration = 0.055f;
+                hitExitState.AddCondition(AnimatorConditionMode.NotEqual, (int)FighterState.Hit, "State");
+
+                AnimatorStateTransition hitExitTime = hitReactState.AddTransition(idleState);
+                hitExitTime.hasExitTime = true;
+                hitExitTime.exitTime = 1f;
+                hitExitTime.hasFixedDuration = true;
+                hitExitTime.duration = 0.055f;
+            }
+
+            if (hitReactHeavyState != null)
+            {
+                hitReactHeavyState.writeDefaultValues = true;
+                RemoveAnyStateTransitionsTo(sm, hitReactHeavyState);
+
+                AnimatorStateTransition anyToHitHeavy = sm.AddAnyStateTransition(hitReactHeavyState);
+                anyToHitHeavy.canTransitionToSelf = false;
+                anyToHitHeavy.hasExitTime = false;
+                anyToHitHeavy.hasFixedDuration = true;
+                anyToHitHeavy.duration = 0.025f;
+                anyToHitHeavy.conditions = new[]
+                {
+                    new AnimatorCondition { mode = AnimatorConditionMode.Equals, parameter = "State", threshold = (int)FighterState.Hit },
+                    new AnimatorCondition { mode = AnimatorConditionMode.If, parameter = isHeavyHitReactParam, threshold = 0f },
+                    new AnimatorCondition { mode = AnimatorConditionMode.IfNot, parameter = isTurningParam, threshold = 0f },
+                };
+
+                hitReactHeavyState.transitions = Array.Empty<AnimatorStateTransition>();
+                AnimatorStateTransition hitHeavyExitState = hitReactHeavyState.AddTransition(idleState);
+                hitHeavyExitState.hasExitTime = false;
+                hitHeavyExitState.hasFixedDuration = true;
+                hitHeavyExitState.duration = 0.055f;
+                hitHeavyExitState.AddCondition(AnimatorConditionMode.NotEqual, (int)FighterState.Hit, "State");
+
+                AnimatorStateTransition hitHeavyExitTime = hitReactHeavyState.AddTransition(idleState);
+                hitHeavyExitTime.hasExitTime = true;
+                hitHeavyExitTime.exitTime = 1f;
+                hitHeavyExitTime.hasFixedDuration = true;
+                hitHeavyExitTime.duration = 0.055f;
+            }
+        }
+
+        private static void EnsureLocomotionAndResultCrossfades(
+            AnimatorStateMachine sm,
+            AnimatorState idleState)
+        {
+            const string isTurningParam = "IsTurning";
+
+            // Base locomotion: 0.08s surgical crossfade preserving IsTurning == false & canTransitionToSelf = false
+            (string stateName, FighterState fState)[] baseLocomotion =
+            {
+                ("Idle", FighterState.Idle),
+                ("WalkForward", FighterState.WalkForward),
+                ("WalkBackward", FighterState.WalkBackward),
+            };
+
+            foreach (var (stateName, fState) in baseLocomotion)
+            {
+                AnimatorState dst = FindState(sm, stateName);
+                if (dst == null) continue;
+
+                AnimatorStateTransition anyTr = null;
+                foreach (AnimatorStateTransition tr in sm.anyStateTransitions)
+                {
+                    if (tr.destinationState == dst)
+                    {
+                        anyTr = tr;
+                        break;
+                    }
+                }
+                if (anyTr == null)
+                {
+                    anyTr = sm.AddAnyStateTransition(dst);
+                }
+
+                anyTr.canTransitionToSelf = false;
+                anyTr.hasExitTime = false;
+                anyTr.hasFixedDuration = true;
+                anyTr.duration = 0.08f;
+                anyTr.conditions = new[]
+                {
+                    new AnimatorCondition { mode = AnimatorConditionMode.Equals, parameter = "State", threshold = (int)fState },
+                    new AnimatorCondition { mode = AnimatorConditionMode.IfNot, parameter = isTurningParam, threshold = 0f },
+                };
+            }
+
+            // Victory: smooth 0.08s entry and 0.06s exit back to Idle (for Character Select confirm/cancel preview)
+            AnimatorState victoryState = FindState(sm, "Victory");
+            if (victoryState != null)
+            {
+                RemoveAnyStateTransitionsTo(sm, victoryState);
+                AnimatorStateTransition anyToVictory = sm.AddAnyStateTransition(victoryState);
+                anyToVictory.canTransitionToSelf = false;
+                anyToVictory.hasExitTime = false;
+                anyToVictory.hasFixedDuration = true;
+                anyToVictory.duration = 0.08f;
+                anyToVictory.conditions = new[]
+                {
+                    new AnimatorCondition { mode = AnimatorConditionMode.Equals, parameter = "State", threshold = (int)FighterState.Victory },
+                };
+
+                bool hasVictoryExit = false;
+                foreach (AnimatorStateTransition tr in victoryState.transitions)
+                {
+                    if (tr.destinationState == idleState && !tr.hasExitTime)
+                    {
+                        tr.hasFixedDuration = true;
+                        tr.duration = 0.06f;
+                        tr.conditions = new[]
+                        {
+                            new AnimatorCondition { mode = AnimatorConditionMode.NotEqual, parameter = "State", threshold = (int)FighterState.Victory },
+                        };
+                        hasVictoryExit = true;
+                        break;
+                    }
+                }
+                if (!hasVictoryExit)
+                {
+                    AnimatorStateTransition victoryToIdle = victoryState.AddTransition(idleState);
+                    victoryToIdle.hasExitTime = false;
+                    victoryToIdle.hasFixedDuration = true;
+                    victoryToIdle.duration = 0.06f;
+                    victoryToIdle.AddCondition(AnimatorConditionMode.NotEqual, (int)FighterState.Victory, "State");
+                }
+            }
+
+            // GetUp -> Idle smooth recovery blend (replace legacy 0s cut)
+            AnimatorState getUpState = FindState(sm, "GetUp");
+            if (getUpState != null)
+            {
+                foreach (AnimatorStateTransition tr in getUpState.transitions)
+                {
+                    if (tr.destinationState == idleState)
+                    {
+                        tr.hasFixedDuration = true;
+                        if (tr.duration <= 0f)
+                        {
+                            tr.duration = 0.055f;
+                        }
+                    }
+                }
+            }
         }
 
         private static void EnsureJumpProgressStateAndTransition(
