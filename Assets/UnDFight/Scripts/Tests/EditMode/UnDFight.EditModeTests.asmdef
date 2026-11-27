@@ -3,6 +3,7 @@
     "rootNamespace": "UnDFight.Tests",
     "references": [
         "UnDFight.Runtime",
+        "UnDFight.Editor",
         "Unity.InputSystem",
         "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
