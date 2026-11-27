@@ -1234,5 +1234,264 @@ namespace UnDFight.Tests
             Assert.AreEqual(AttackType.RangedSpecial, p1.CurrentAttack, "Tiago must execute AttackType.RangedSpecial");
             Assert.IsTrue(IsAnimatorInOrTransitioningTo(p1Anim, "RangedThrow"), "Tiago Animator must transition to RangedThrow on RangedSpecial");
         }
+
+        private static bool IsAnimatorInOrTransitioningTo(Animator anim, string stateName)
+        {
+            if (anim.IsInTransition(0) && anim.GetNextAnimatorStateInfo(0).IsName(stateName))
+            {
+                return true;
+            }
+            return anim.GetCurrentAnimatorStateInfo(0).IsName(stateName);
+        }
+
+        private static void MeasureHumanoidPose(
+            Animator anim,
+            string context,
+            out float hipsY,
+            out float leftFootY,
+            out float rightFootY)
+        {
+            Transform hips = anim.GetBoneTransform(HumanBodyBones.Hips);
+            Transform leftFoot = anim.GetBoneTransform(HumanBodyBones.LeftFoot);
+            Transform rightFoot = anim.GetBoneTransform(HumanBodyBones.RightFoot);
+            Assert.IsNotNull(hips, $"{context}: Missing Humanoid Hips bone");
+            Assert.IsNotNull(leftFoot, $"{context}: Missing Humanoid LeftFoot bone");
+            Assert.IsNotNull(rightFoot, $"{context}: Missing Humanoid RightFoot bone");
+
+            hipsY = hips.position.y;
+            leftFootY = leftFoot.position.y;
+            rightFootY = rightFoot.position.y;
+        }
+
+        [Test]
+        public void Fix18_6_AllEightFbxAvatars_HaveValidRestTPoseSkeleton()
+        {
+            string[] fighters = { "Lucas", "Tiago", "Jompes", "Rochard", "Isaac", "Enomoto", "Gabubu", "Ibaneis" };
+
+            foreach (string fighter in fighters)
+            {
+                string fbxPath = $"Assets/UnDFight/Art/Models/{fighter}/{fighter}.fbx";
+                var importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+                Assert.IsNotNull(importer, $"Missing ModelImporter at {fbxPath}");
+                Assert.AreEqual(ModelImporterAnimationType.Human, importer.animationType, $"{fighter}.fbx must be Humanoid");
+                Assert.AreEqual(ModelImporterAvatarSetup.CreateFromThisModel, importer.avatarSetup, $"{fighter}.fbx must build Avatar from this model");
+
+                SkeletonBone[] skeleton = importer.humanDescription.skeleton;
+                Assert.IsNotNull(skeleton, $"{fighter}.fbx missing humanDescription.skeleton");
+
+                int hipsIdx = Array.FindIndex(skeleton, b => string.Equals(b.name, "Hips", StringComparison.Ordinal));
+                Assert.GreaterOrEqual(hipsIdx, 0, $"{fighter}.fbx skeleton missing 'Hips' bone");
+
+                // All 8 armatures carry -90deg X rotation, mapping local +Z to world +Y height.
+                float hipsRestZ = skeleton[hipsIdx].position.z;
+                Assert.GreaterOrEqual(
+                    hipsRestZ,
+                    0.78f,
+                    $"{fighter}.fbx HumanDescription Hips Rest height (skeleton position.z={hipsRestZ:F4}m) must be >= 0.78m (pure T-Pose, not crouched Take #0)");
+
+                Avatar avatar = AssetDatabase.LoadAssetAtPath<Avatar>(fbxPath);
+                Assert.IsNotNull(avatar, $"{fighter}.fbx missing Avatar sub-asset");
+                Assert.IsTrue(avatar.isValid && avatar.isHuman, $"{fighter}.fbx Avatar must be valid Humanoid");
+
+                var data = AssetDatabase.LoadAssetAtPath<FighterData>($"Assets/UnDFight/Data/FighterData_{fighter}.asset");
+                Assert.IsNotNull(data?.prefab, $"Missing FighterData/prefab for {fighter}");
+                Transform visual = data.prefab.transform.Find("Visual");
+                Assert.IsNotNull(visual, $"{fighter} prefab missing Visual child");
+                Assert.AreEqual(Vector3.one, visual.localScale, $"{fighter} Visual.localScale must stay Vector3.one");
+            }
+        }
+
+        [Test]
+        public void Fix18_6_RuntimePoses_AllEightFighters_IdleFeetGroundedAndStatePosesValid()
+        {
+            string[] allFighters = { "Lucas", "Tiago", "Jompes", "Rochard", "Isaac", "Enomoto", "Gabubu", "Ibaneis" };
+            var dataByName = new Dictionary<string, FighterData>(StringComparer.Ordinal);
+            foreach (string fighter in allFighters)
+            {
+                var d = AssetDatabase.LoadAssetAtPath<FighterData>($"Assets/UnDFight/Data/FighterData_{fighter}.asset");
+                Assert.IsNotNull(d?.prefab, $"Missing FighterData/prefab for {fighter}");
+                dataByName[fighter] = d;
+            }
+
+            // 1. Validate Idle pose across all 8 fighters (grounded feet, upright Hips)
+            foreach (string fighter in allFighters)
+            {
+                FighterData d = dataByName[fighter];
+                var simGo = Track(new GameObject($"Sim_Idle_{fighter}"));
+                var sim = simGo.AddComponent<FightSimulation>();
+
+                var p1Go = Track(UnityEngine.Object.Instantiate(d.prefab));
+                var p1 = p1Go.GetComponent<FighterController>();
+                p1.SetFighterData(d);
+
+                var p2Go = Track(UnityEngine.Object.Instantiate(dataByName["Lucas"].prefab));
+                var p2 = p2Go.GetComponent<FighterController>();
+                p2.SetFighterData(dataByName["Lucas"]);
+
+                sim.SetParticipants(p1, p2);
+                p1.ResetForRound(-0.8f, 1, 0f);
+                p2.ResetForRound(0.8f, -1, 0f);
+                p1.InputHandler.SetSimulatedInput(default, true);
+                p2.InputHandler.SetSimulatedInput(default, true);
+
+                sim.StepSimulationTicks(12);
+
+                Animator p1Anim = p1Go.GetComponentInChildren<Animator>();
+                Assert.IsNotNull(p1Anim);
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(p1Anim, "Idle"), $"{fighter} should settle in Idle");
+
+                MeasureHumanoidPose(p1Anim, $"{fighter}.Idle", out float hipsY, out float leftFootY, out float rightFootY);
+                Debug.Log($"[PoseAudit][Idle] {fighter}: Hips.y={hipsY:F4}, LeftFoot.y={leftFootY:F4}, RightFoot.y={rightFootY:F4}");
+
+                Assert.GreaterOrEqual(hipsY, 0.72f, $"{fighter} Idle Hips.y={hipsY:F4}m is too low / deformed");
+                Assert.Less(leftFootY, 0.25f, $"{fighter} Idle LeftFoot.y={leftFootY:F4}m should be near ground (<0.25m)");
+                Assert.Less(rightFootY, 0.25f, $"{fighter} Idle RightFoot.y={rightFootY:F4}m should be near ground (<0.25m)");
+            }
+
+            // 2. Validate WalkForward & Victory across personality sample (Lucas, Tiago, Gabubu, Enomoto, Isaac)
+            foreach (string fighter in new[] { "Lucas", "Tiago", "Gabubu", "Enomoto", "Isaac" })
+            {
+                FighterData d = dataByName[fighter];
+                var simGo = Track(new GameObject($"Sim_LocomotionVictory_{fighter}"));
+                var sim = simGo.AddComponent<FightSimulation>();
+
+                var p1Go = Track(UnityEngine.Object.Instantiate(d.prefab));
+                var p1 = p1Go.GetComponent<FighterController>();
+                p1.SetFighterData(d);
+
+                var p2Go = Track(UnityEngine.Object.Instantiate(dataByName["Lucas"].prefab));
+                var p2 = p2Go.GetComponent<FighterController>();
+                p2.SetFighterData(dataByName["Lucas"]);
+
+                sim.SetParticipants(p1, p2);
+                p1.ResetForRound(-1.5f, 1, 0f);
+                p2.ResetForRound(1.5f, -1, 0f);
+                p1.InputHandler.SetSimulatedInput(new FighterInputState { MoveX = 1f }, true);
+                p2.InputHandler.SetSimulatedInput(default, true);
+
+                sim.StepSimulationTicks(15);
+
+                Animator p1Anim = p1Go.GetComponentInChildren<Animator>();
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(p1Anim, "WalkForward"), $"{fighter} should enter WalkForward");
+                MeasureHumanoidPose(p1Anim, $"{fighter}.WalkForward", out float walkHipsY, out float walkLFY, out float walkRFY);
+                Assert.GreaterOrEqual(walkHipsY, 0.70f, $"{fighter} WalkForward Hips.y={walkHipsY:F4}m too low");
+                Assert.Less(walkLFY, 0.35f, $"{fighter} WalkForward LeftFoot.y={walkLFY:F4}m too high");
+                Assert.Less(walkRFY, 0.35f, $"{fighter} WalkForward RightFoot.y={walkRFY:F4}m too high");
+
+                p1.SetMatchResultPose(FighterState.Victory);
+                sim.StepSimulationTicks(20);
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(p1Anim, "Victory"), $"{fighter} should enter Victory");
+                MeasureHumanoidPose(p1Anim, $"{fighter}.Victory", out float vicHipsY, out float vicLFY, out float vicRFY);
+                Debug.Log($"[PoseAudit][Victory] {fighter}: Hips.y={vicHipsY:F4}, LeftFoot.y={vicLFY:F4}, RightFoot.y={vicRFY:F4}");
+                Assert.GreaterOrEqual(vicHipsY, 0.70f, $"{fighter} Victory Hips.y={vicHipsY:F4}m too low");
+                Assert.Less(vicLFY, 0.35f, $"{fighter} Victory LeftFoot.y={vicLFY:F4}m too high");
+                Assert.Less(vicRFY, 0.35f, $"{fighter} Victory RightFoot.y={vicRFY:F4}m too high");
+            }
+
+            // 3. Validate Crouch, BlockCrouch, HitReactHeavy, RangedThrow, and ComboKickFinisher
+            {
+                var simGo = Track(new GameObject("Sim_PoseAudit_Combat"));
+                var sim = simGo.AddComponent<FightSimulation>();
+
+                var tiagoGo = Track(UnityEngine.Object.Instantiate(dataByName["Tiago"].prefab));
+                var tiago = tiagoGo.GetComponent<FighterController>();
+                tiago.SetFighterData(dataByName["Tiago"]);
+
+                var lucasGo = Track(UnityEngine.Object.Instantiate(dataByName["Lucas"].prefab));
+                var lucas = lucasGo.GetComponent<FighterController>();
+                lucas.SetFighterData(dataByName["Lucas"]);
+
+                sim.SetParticipants(tiago, lucas);
+                Animator tiagoAnim = tiagoGo.GetComponentInChildren<Animator>();
+                Animator lucasAnim = lucasGo.GetComponentInChildren<Animator>();
+
+                // Crouch
+                tiago.ResetForRound(-0.8f, 1, 0f);
+                lucas.ResetForRound(0.8f, -1, 0f);
+                tiago.InputHandler.SetSimulatedInput(default, true);
+                lucas.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f }, true);
+                sim.StepSimulationTicks(16);
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(lucasAnim, "Crouch"), "Lucas must enter Crouch");
+                MeasureHumanoidPose(lucasAnim, "Lucas.Crouch", out float crouchHipsY, out float crouchLFY, out float crouchRFY);
+                Debug.Log($"[PoseAudit][Crouch] Lucas: Hips.y={crouchHipsY:F4}, LeftFoot.y={crouchLFY:F4}, RightFoot.y={crouchRFY:F4}");
+                Assert.Less(crouchHipsY, 0.72f, $"Lucas Crouch Hips.y={crouchHipsY:F4}m must be genuinely crouched (<0.72m)");
+
+                // BlockCrouch (low LightKick blocked while holding Down + Block)
+                sim.ClearHitstop();
+                tiago.ResetForRound(-0.55f, 1, 0f);
+                lucas.ResetForRound(0.55f, -1, 0f);
+                tiago.InputHandler.SetSimulatedInput(default, true);
+                lucas.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f, HoldBlock = true }, true);
+                sim.StepSimulationTicks(3);
+                tiago.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
+                tiago.InputHandler.BufferButton(FighterInputButton.LightKick);
+                MoveData lk = dataByName["Tiago"].lightKick;
+                sim.StepSimulationTicks(1 + lk.FirstActiveTick + lk.hitstopTicks + 5);
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(lucasAnim, "BlockCrouch"), "Lucas must enter BlockCrouch");
+                MeasureHumanoidPose(lucasAnim, "Lucas.BlockCrouch", out float bcHipsY, out float bcLFY, out float bcRFY);
+                Debug.Log($"[PoseAudit][BlockCrouch] Lucas: Hips.y={bcHipsY:F4}, LeftFoot.y={bcLFY:F4}, RightFoot.y={bcRFY:F4}");
+                Assert.Less(bcHipsY, 0.72f, $"Lucas BlockCrouch Hips.y={bcHipsY:F4}m must be crouched (<0.72m)");
+                Assert.Less(bcLFY, 0.25f, $"Lucas BlockCrouch LeftFoot.y={bcLFY:F4}m must be near ground");
+                Assert.Less(bcRFY, 0.25f, $"Lucas BlockCrouch RightFoot.y={bcRFY:F4}m must be near ground");
+
+                // HitReactHeavy
+                sim.ClearHitstop();
+                tiago.ResetForRound(-0.55f, 1, 0f);
+                lucas.ResetForRound(0.55f, -1, 0f);
+                tiago.InputHandler.SetSimulatedInput(default, true);
+                lucas.InputHandler.SetSimulatedInput(default, true);
+                tiago.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
+                tiago.InputHandler.BufferButton(FighterInputButton.HeavyPunch);
+                MoveData hp = dataByName["Tiago"].heavyPunch;
+                sim.StepSimulationTicks(1 + hp.FirstActiveTick + hp.hitstopTicks + 6);
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(lucasAnim, "HitReactHeavy"), "Lucas must enter HitReactHeavy");
+                MeasureHumanoidPose(lucasAnim, "Lucas.HitReactHeavy", out float hitHeavyHipsY, out float hitHeavyLFY, out float hitHeavyRFY);
+                Debug.Log($"[PoseAudit][HitReactHeavy] Lucas: Hips.y={hitHeavyHipsY:F4}, LeftFoot.y={hitHeavyLFY:F4}, RightFoot.y={hitHeavyRFY:F4}");
+                Assert.GreaterOrEqual(hitHeavyHipsY, 0.70f, $"Lucas HitReactHeavy Hips.y={hitHeavyHipsY:F4}m deformed");
+
+                // RangedThrow (Tiago RangedSpecial at release tick)
+                sim.ClearHitstop();
+                tiago.ResetForRound(-2.0f, 1, 0f);
+                lucas.ResetForRound(2.0f, -1, 0f);
+                tiago.SetSuperGauge(50);
+                tiago.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f }, true);
+                lucas.InputHandler.SetSimulatedInput(default, true);
+                tiago.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
+                tiago.InputHandler.BufferButton(FighterInputButton.Special);
+                sim.StepSimulationTicks(10);
+                Assert.AreEqual(AttackType.RangedSpecial, tiago.CurrentAttack);
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(tiagoAnim, "RangedThrow"), "Tiago must be in RangedThrow");
+                MeasureHumanoidPose(tiagoAnim, "Tiago.RangedThrow", out float throwHipsY, out float throwLFY, out float throwRFY);
+                Debug.Log($"[PoseAudit][RangedThrow] Tiago: Hips.y={throwHipsY:F4}, LeftFoot.y={throwLFY:F4}, RightFoot.y={throwRFY:F4}");
+                Assert.GreaterOrEqual(throwHipsY, 0.70f, $"Tiago RangedThrow Hips.y={throwHipsY:F4}m deformed");
+
+                // ComboKickFinisher (Lucas LP -> LK -> HK sampled at active kick peak)
+                sim.ClearHitstop();
+                lucas.ResetForRound(-0.55f, 1, 0f);
+                tiago.ResetForRound(0.55f, -1, 0f);
+                lucas.InputHandler.SetSimulatedInput(default, true);
+                tiago.InputHandler.SetSimulatedInput(default, true);
+                lucas.InputHandler.BufferDialComboSequence(
+                    FighterInputButton.LightPunch,
+                    FighterInputButton.LightKick,
+                    FighterInputButton.HeavyKick);
+                bool enteredComboFinisher = false;
+                for (int t = 0; t < 60; t++)
+                {
+                    sim.StepSimulationTicks(1);
+                    if (lucas.State == FighterState.Attack && lucas.CurrentAttack == AttackType.ComboKickFinisher)
+                    {
+                        sim.StepSimulationTicks(dataByName["Lucas"].comboKickFinisher.FirstActiveTick);
+                        enteredComboFinisher = true;
+                        break;
+                    }
+                }
+                Assert.IsTrue(enteredComboFinisher, "Lucas must reach AttackType.ComboKickFinisher during LP->LK->HK string");
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(lucasAnim, "ComboKickFinisher"), "Lucas Animator must be in ComboKickFinisher");
+                MeasureHumanoidPose(lucasAnim, "Lucas.ComboKickFinisher", out float ckfHipsY, out float ckfLFY, out float ckfRFY);
+                Debug.Log($"[PoseAudit][ComboKickFinisher] Lucas: Hips.y={ckfHipsY:F4}, LeftFoot.y={ckfLFY:F4}, RightFoot.y={ckfRFY:F4}");
+                Assert.GreaterOrEqual(ckfHipsY, 0.70f, $"Lucas ComboKickFinisher Hips.y={ckfHipsY:F4}m deformed");
+            }
+        }
     }
 }

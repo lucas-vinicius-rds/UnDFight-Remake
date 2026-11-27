@@ -708,7 +708,7 @@ namespace UnDFight.Editor
         public static void ReimportAndConfigureFbxClips(string fbxPath, string expectedTakePrefix)
         {
             var importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
-            if (importer == null || importer.defaultClipAnimations == null || importer.defaultClipAnimations.Length < RequiredClips.Length)
+            if (importer == null)
             {
                 AssetDatabase.ImportAsset(fbxPath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
                 System.Threading.Thread.Sleep(100);
@@ -719,14 +719,19 @@ namespace UnDFight.Editor
                 throw new InvalidOperationException($"ModelImporter not found at {fbxPath}");
             }
 
+            // Step 1: Import FBX without animations/avatar so Unity exposes the pure Rest T-Pose hierarchy
+            // instead of baking alphabetical Take #0 (e.g., BlockCrouch) onto fbxRoot transforms.
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
-            importer.animationType = ModelImporterAnimationType.Human;
-            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.importAnimation = false;
+            importer.animationType = ModelImporterAnimationType.None;
+            importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+            importer.SaveAndReimport();
 
             var fbxRoot = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
             if (fbxRoot == null)
             {
                 System.Threading.Thread.Sleep(100);
+                importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter ?? importer;
                 importer.SaveAndReimport();
                 fbxRoot = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
             }
@@ -735,14 +740,47 @@ namespace UnDFight.Editor
                 throw new InvalidOperationException($"FBX root GameObject not found at {fbxPath}");
             }
 
+            Transform hipsTransform = null;
+            foreach (Transform t in fbxRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (string.Equals(t.name, "Hips", StringComparison.Ordinal))
+                {
+                    hipsTransform = t;
+                    break;
+                }
+            }
+            if (hipsTransform == null)
+            {
+                throw new InvalidOperationException($"Transform 'Hips' not found in Rest T-Pose FBX at {fbxPath}");
+            }
+            if (hipsTransform.position.y < 0.78f)
+            {
+                throw new InvalidOperationException(
+                    $"Rest T-Pose sanity check failed for {fbxPath}: Hips.position.y = {hipsTransform.position.y:F4}m (< 0.78m). " +
+                    "FBX hierarchy must be in un-animated Rest T-Pose before building HumanDescription.");
+            }
+
             HumanDescription fullDesc = BuildFullHumanoidDescription(fbxRoot, new HumanDescription());
             if (fullDesc.human.Length != 52)
             {
                 throw new InvalidOperationException($"Expected 52 mapped Humanoid bones in {fbxPath}, got {fullDesc.human.Length}");
             }
 
+            // Step 2: Re-enable animation import + Humanoid Avatar using the captured Rest T-Pose and configure all 29 clips.
+            importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter ?? importer;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            importer.importAnimation = true;
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.humanDescription = fullDesc;
+
             ModelImporterClipAnimation[] defaults = importer.defaultClipAnimations;
+            if (defaults == null || defaults.Length < RequiredClips.Length)
+            {
+                importer.SaveAndReimport();
+                importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter ?? importer;
+                defaults = importer.defaultClipAnimations;
+            }
             var configured = new List<ModelImporterClipAnimation>();
 
             foreach (string clipName in RequiredClips)
