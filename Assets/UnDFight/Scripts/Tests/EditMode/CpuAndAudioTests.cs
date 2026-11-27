@@ -316,5 +316,69 @@ namespace UnDFight.Tests
             Assert.AreEqual(0f, cam.CurrentShakeOffsetMagnitude, 1e-4f);
             Assert.AreEqual(0f, mid.position.z, 1e-5f);
         }
+
+        [Test]
+        public void Phase19_DynamicBgmThemesCuesAndContextResolution_WorkWithoutRegressions()
+        {
+            var bgmClips = new Dictionary<BgmTheme, AudioClip>();
+            var bgmNames = new HashSet<string>(System.StringComparer.Ordinal);
+            foreach (BgmTheme theme in (BgmTheme[])System.Enum.GetValues(typeof(BgmTheme)))
+            {
+                AudioClip clip = ProceduralAudioFactory.CreateBgmLoopClip(theme);
+                Assert.IsNotNull(clip, $"BGM clip for {theme} must not be null");
+                Track(clip);
+                Assert.Greater(clip.samples, 0, $"BGM clip {theme} must contain samples");
+                Assert.AreEqual(8.0f, clip.length, 0.01f, $"BGM clip {theme} must be 8.0s long");
+                Assert.IsTrue(bgmNames.Add(clip.name), $"Duplicate BGM clip name '{clip.name}'");
+                bgmClips[theme] = clip;
+            }
+            Assert.AreEqual(5, bgmClips.Count);
+
+            var cueClips = new[]
+            {
+                ProceduralAudioFactory.CreateFightCueClip(),
+                ProceduralAudioFactory.CreateKoCueClip(),
+                ProceduralAudioFactory.CreateVictoryStingClip(),
+                ProceduralAudioFactory.CreateVictoryStingClip(isBossOrFinal: true),
+                ProceduralAudioFactory.CreateProjectileClashClip()
+            };
+            foreach (AudioClip cue in cueClips)
+            {
+                Assert.IsNotNull(cue);
+                Track(cue);
+                Assert.Greater(cue.samples, 0, $"Cue {cue.name} must contain samples");
+                Assert.Greater(cue.length, 0f, $"Cue {cue.name} must have positive length");
+            }
+
+            // Context theme resolution without boss
+            Assert.AreEqual(BgmTheme.Menu, FightAudioManager.ResolveBgmThemeForContext("MainMenu"));
+            Assert.AreEqual(BgmTheme.Menu, FightAudioManager.ResolveBgmThemeForContext("CharacterSelect"));
+            Assert.AreEqual(BgmTheme.ArenaFavela, FightAudioManager.ResolveBgmThemeForContext("Arena_Favela"));
+            Assert.AreEqual(BgmTheme.ArenaUnDF, FightAudioManager.ResolveBgmThemeForContext("Arena_UnDF"));
+            Assert.AreEqual(BgmTheme.ArenaCadeiaBoss, FightAudioManager.ResolveBgmThemeForContext("Arena_Cadeia"));
+            Assert.AreEqual(BgmTheme.Training, FightAudioManager.ResolveBgmThemeForContext("Training"));
+
+            // Context resolution with secret boss on another arena (Ibaneis on Arena_UnDF -> ArenaCadeiaBoss)
+            var (sim, _, _, p2, _) = CreateCpuRig(CpuDifficulty.Medium);
+            p2.Data.isSecretBoss = true;
+            Assert.AreEqual(BgmTheme.ArenaCadeiaBoss, FightAudioManager.ResolveBgmThemeForContext("Arena_UnDF", sim));
+            Assert.AreEqual(BgmTheme.ArenaCadeiaBoss, FightAudioManager.ResolveBgmThemeForContext("Arena_Favela", sim));
+
+            // Volume sync preservation
+            var audioGo = Track(new GameObject("Test_AudioManager_Phase19"));
+            var audioMgr = audioGo.AddComponent<FightAudioManager>();
+            audioMgr.EnsureAudioReady();
+
+            var settings = GameSettingsData.CreateDefaults();
+            settings.masterVolume = 0.80f;
+            settings.musicVolume = 0.60f;
+            settings.sfxVolume = 0.55f;
+            audioMgr.ApplyVolumes(settings);
+
+            Assert.AreEqual(0.80f, AudioListener.volume, 1e-3f);
+            Assert.AreEqual(0.60f * 0.45f, audioMgr.MusicSource.volume, 1e-3f);
+            Assert.AreEqual(0.55f, audioMgr.SfxVolume, 1e-3f);
+            Assert.IsFalse(audioMgr.IsCriticalMusicActive);
+        }
     }
 }

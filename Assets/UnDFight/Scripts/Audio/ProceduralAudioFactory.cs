@@ -1,14 +1,86 @@
+using System;
 using UnityEngine;
 
 namespace UnDFight
 {
+    public enum BgmTheme
+    {
+        Menu = 0,
+        ArenaFavela = 1,
+        ArenaUnDF = 2,
+        ArenaCadeiaBoss = 3,
+        Training = 4,
+    }
+
     /// <summary>
     /// Generates clean, click-free 44.1 kHz mono procedural AudioClips in memory
-    /// for UI navigation, combat impacts, attacks, round gongs, and an 8s ambient music loop.
+    /// for UI navigation, combat whooshes/impacts, announcer cues, and 5 seamless 8s BGM loops.
     /// </summary>
     public static class ProceduralAudioFactory
     {
         public const int SampleRate = 44100;
+
+        private readonly struct BgmProfile
+        {
+            public readonly string ClipName;
+            public readonly int BeatsIn8s;
+            public readonly float BassRootHz;
+            public readonly float BassSecondHz;
+            public readonly float BassThirdHz;
+            public readonly float PadRootHz;
+            public readonly float PadThirdHz;
+            public readonly float PadFifthHz;
+            public readonly float AccentHz;
+            public readonly float BassGain;
+            public readonly float PadGain;
+            public readonly float PercGain;
+            public readonly float AccentGain;
+            public readonly float OverallGain;
+            public readonly bool OctavePump;
+            public readonly bool SyncopatedGroove;
+            public readonly bool ArpeggioHeroic;
+            public readonly bool MinimalSoft;
+
+            public BgmProfile(
+                string clipName,
+                int beatsIn8s,
+                float bassRootHz,
+                float bassSecondHz,
+                float bassThirdHz,
+                float padRootHz,
+                float padThirdHz,
+                float padFifthHz,
+                float accentHz,
+                float bassGain,
+                float padGain,
+                float percGain,
+                float accentGain,
+                float overallGain,
+                bool octavePump = false,
+                bool syncopatedGroove = false,
+                bool arpeggioHeroic = false,
+                bool minimalSoft = false)
+            {
+                ClipName = clipName;
+                BeatsIn8s = beatsIn8s;
+                BassRootHz = bassRootHz;
+                BassSecondHz = bassSecondHz;
+                BassThirdHz = bassThirdHz;
+                PadRootHz = padRootHz;
+                PadThirdHz = padThirdHz;
+                PadFifthHz = padFifthHz;
+                AccentHz = accentHz;
+                BassGain = bassGain;
+                PadGain = padGain;
+                PercGain = percGain;
+                AccentGain = accentGain;
+                OverallGain = overallGain;
+                OctavePump = octavePump;
+                SyncopatedGroove = syncopatedGroove;
+                ArpeggioHeroic = arpeggioHeroic;
+                MinimalSoft = minimalSoft;
+            }
+        }
 
         public static AudioClip CreateUiMoveClip()
         {
@@ -322,55 +394,322 @@ namespace UnDFight
             });
         }
 
+        public static AudioClip CreateFightCueClip()
+        {
+            return BuildClip("SFX_Announce_Fight", 0.45f, (t, dur, rng) =>
+            {
+                float norm = t / dur;
+                float punchEnv = FastAttackDecay(t, 0.002f, 0.18f, 12f);
+                float punch = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(160f, 48f, Mathf.Min(1f, t / 0.11f)) * t) * punchEnv * 0.62f;
+
+                float chimeEnv = FastAttackDecay(t, 0.006f, dur, 4.6f);
+                float root = Mathf.Lerp(440f, 660f, Mathf.SmoothStep(0f, 1f, norm));
+                float brass = (Mathf.Sin(2f * Mathf.PI * root * t) * 0.46f +
+                               Mathf.Sin(2f * Mathf.PI * (root * 1.25f) * t) * 0.30f +
+                               Mathf.Sin(2f * Mathf.PI * (root * 1.50f) * t) * 0.24f) * chimeEnv * 0.48f;
+
+                float snap = ((float)rng.NextDouble() * 2f - 1f) * FastAttackDecay(t, 0.001f, 0.06f, 20f) * 0.26f;
+                return punch + brass + snap;
+            });
+        }
+
+        public static AudioClip CreateKoCueClip()
+        {
+            return BuildClip("SFX_Announce_KO", 0.95f, (t, dur, rng) =>
+            {
+                float subEnv = FastAttackDecay(t, 0.003f, dur, 3.2f);
+                float subFreq = Mathf.Lerp(122f, 28f, Mathf.Min(1f, t / 0.26f));
+                float subBoom = Mathf.Sin(2f * Mathf.PI * subFreq * t) * subEnv * 0.78f;
+
+                float crack = ((float)rng.NextDouble() * 2f - 1f) * FastAttackDecay(t, 0.001f, 0.12f, 14f) * 0.44f;
+
+                float metalEnv = FastAttackDecay(t, 0.006f, dur, 2.8f);
+                float metal = (Mathf.Sin(2f * Mathf.PI * 130f * t) * 0.44f +
+                               Mathf.Sin(2f * Mathf.PI * 195.5f * t) * 0.30f +
+                               Mathf.Sin(2f * Mathf.PI * 311.2f * t) * 0.22f +
+                               Mathf.Sin(2f * Mathf.PI * 466f * t) * FastAttackDecay(t, 0.004f, 0.45f, 8f) * 0.14f) * metalEnv * 0.45f;
+                return subBoom + crack + metal;
+            });
+        }
+
+        public static AudioClip CreateVictoryStingClip(bool isBossOrFinal = false)
+        {
+            string clipName = isBossOrFinal ? "SFX_Announce_Victory_Final" : "SFX_Announce_Victory";
+            return BuildClip(clipName, 0.75f, (t, dur, rng) =>
+            {
+                float norm = t / dur;
+                float env = FastAttackDecay(t, 0.008f, dur, 3.4f);
+                float attackPunch = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(130f, 55f, Mathf.Min(1f, t / 0.16f)) * t) *
+                                    FastAttackDecay(t, 0.003f, 0.24f, 9f) * (isBossOrFinal ? 0.56f : 0.42f);
+
+                // Triumphant major chord swell (root + major 3rd + 5th + octave; Boss adds bright 9th fanfare)
+                float fRoot = isBossOrFinal ? 293.66f : 261.63f;
+                float fThird = fRoot * 1.25f;
+                float fFifth = fRoot * 1.50f;
+                float fOctave = fRoot * 2.0f;
+                float fanfare = Mathf.Sin(2f * Mathf.PI * fRoot * t) * 0.36f +
+                                Mathf.Sin(2f * Mathf.PI * fThird * t) * 0.28f +
+                                Mathf.Sin(2f * Mathf.PI * fFifth * t) * 0.24f +
+                                Mathf.Sin(2f * Mathf.PI * fOctave * t) * Mathf.Clamp01(norm * 2.5f) * (isBossOrFinal ? 0.24f : 0.14f);
+                if (isBossOrFinal)
+                {
+                    fanfare += Mathf.Sin(2f * Mathf.PI * (fRoot * 2.25f) * t) * Mathf.Clamp01((norm - 0.18f) * 3.0f) * 0.16f;
+                }
+
+                return attackPunch + fanfare * env * 0.52f;
+            });
+        }
+
+        public static AudioClip CreateProjectileClashClip()
+        {
+            return BuildClip("SFX_Projectile_Clash", 0.24f, (t, dur, rng) =>
+            {
+                float norm = t / dur;
+                float env = FastAttackDecay(t, 0.001f, dur, 10.5f);
+                float zapFreq = Mathf.Lerp(1480f, 460f, norm);
+                float zap = (Mathf.Sin(2f * Mathf.PI * zapFreq * t) * 0.46f +
+                             Mathf.Sin(2f * Mathf.PI * 2220f * t) * FastAttackDecay(t, 0.001f, 0.11f, 16f) * 0.34f) * env;
+                float spark = ((float)rng.NextDouble() * 2f - 1f) * FastAttackDecay(t, 0.001f, 0.075f, 20f) * 0.44f;
+                return zap + spark;
+            });
+        }
+
         public static AudioClip CreateAmbientMusicLoopClip()
         {
+            return CreateBgmLoopClip(BgmTheme.ArenaFavela);
+        }
+
+        public static AudioClip CreateBgmLoopClip(BgmTheme theme)
+        {
+            BgmProfile profile = GetBgmProfile(theme);
             const float durationSec = 8.0f;
             int samples = Mathf.RoundToInt(durationSec * SampleRate);
             float[] data = new float[samples];
 
-            // Integer cycle frequencies over 8.0s guarantee zero phase jump across loop seam
-            const float bassA = 55.0f;   // 440 cycles / 8s
-            const float bassB = 65.5f;   // 524 cycles / 8s
-            const float padLo = 110.0f;  // 880 cycles / 8s
-            const float padFifth = 165.0f; // 1320 cycles / 8s
-            const float padMinor = 130.75f; // 1046 cycles / 8s
-
-            float beatPeriod = 0.5f; // 120 BPM (16 beats in 8s)
+            // 8.0s loop duration guarantees zero seam discontinuity for any frequency multiple of 0.125 Hz.
+            float beatPeriod = durationSec / profile.BeatsIn8s;
+            float fourOverDur = 4.0f / durationSec;
+            var rng = new System.Random(profile.ClipName.GetHashCode());
 
             for (int i = 0; i < samples; i++)
             {
                 float t = i / (float)SampleRate;
-                float localBeat = t % beatPeriod;
+                float barPhase = t * fourOverDur;
+                int beatIdx = Mathf.FloorToInt(t / beatPeriod);
+                float localBeat = t - beatIdx * beatPeriod;
                 float beatNorm = localBeat / beatPeriod;
 
-                // Soft sub pulse on every beat, slightly stronger on downbeats
-                int beatIdx = Mathf.FloorToInt(t / beatPeriod);
-                bool useSecondBass = (beatIdx % 8) >= 6;
-                float bassFreq = useSecondBass ? bassB : bassA;
-                float pulseEnv = Mathf.Exp(-beatNorm * 4.8f) * Mathf.Clamp01(localBeat / 0.015f);
-                float bass = Mathf.Sin(2f * Mathf.PI * bassFreq * t) * (0.14f + 0.18f * pulseEnv);
-
-                // Warm low atmospheric pad breathing smoothly across 8s (integer period 0.25 Hz -> 2 cycles / 8s)
-                float lfo = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 0.25f * t);
-                float pad = (Mathf.Sin(2f * Mathf.PI * padLo * t) * 0.45f +
-                             Mathf.Sin(2f * Mathf.PI * padMinor * t) * 0.30f +
-                             Mathf.Sin(2f * Mathf.PI * padFifth * t) * 0.25f) * (0.12f + 0.06f * lfo);
-
-                // Subtle rim percussive pulse on beats 2 & 4
-                float perc = 0f;
-                if (beatIdx % 2 == 1)
+                // Harmonic progression across the 4 phrases of the 8s loop
+                int phrase = Mathf.FloorToInt(barPhase) % 4;
+                float bassFreq = phrase == 3 ? profile.BassThirdHz : (phrase == 2 ? profile.BassSecondHz : profile.BassRootHz);
+                if (profile.OctavePump && ((Mathf.FloorToInt(beatNorm * 2f) & 1) == 1))
                 {
-                    perc = Mathf.Sin(2f * Mathf.PI * 330f * t) * Mathf.Exp(-beatNorm * 22f) * Mathf.Clamp01(localBeat / 0.004f) * 0.08f;
+                    bassFreq *= 2.0f;
                 }
 
-                // Loop boundary cross-fade safety micro-ramp (2 ms)
-                float edgeFade = Mathf.Clamp01(t / 0.002f) * Mathf.Clamp01((durationSec - t) / 0.002f);
-                data[i] = Mathf.Clamp((bass + pad + perc) * 0.45f * edgeFade, -0.95f, 0.95f);
+                float pulseRate = profile.MinimalSoft ? 3.2f : (profile.OctavePump ? 6.2f : 4.8f);
+                float pulseEnv = Mathf.Exp(-beatNorm * pulseRate) * Mathf.Clamp01(localBeat / 0.012f);
+                float bassWave = Mathf.Sin(2f * Mathf.PI * bassFreq * t);
+                if (!profile.MinimalSoft)
+                {
+                    bassWave = bassWave * 0.82f + Mathf.Sin(2f * Mathf.PI * (bassFreq * 2f) * t) * 0.18f;
+                }
+                float bass = bassWave * (profile.MinimalSoft ? 0.10f : 0.14f + 0.18f * pulseEnv) * profile.BassGain;
+
+                // Atmospheric pad / chord layer breathing smoothly across integer cycles (0.25 Hz -> 2 cycles / 8s)
+                float lfo = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 0.25f * t);
+                float chordWeight = profile.MinimalSoft ? 0.11f : (0.12f + 0.06f * lfo);
+                float pad = (Mathf.Sin(2f * Mathf.PI * profile.PadRootHz * t) * 0.45f +
+                             Mathf.Sin(2f * Mathf.PI * profile.PadThirdHz * t) * 0.30f +
+                             Mathf.Sin(2f * Mathf.PI * profile.PadFifthHz * t) * 0.25f) * chordWeight * profile.PadGain;
+
+                // Percussive rhythm layer
+                float perc = 0f;
+                if (profile.PercGain > 0f)
+                {
+                    if (profile.SyncopatedGroove)
+                    {
+                        if ((beatIdx % 2) == 0)
+                        {
+                            // Punchy urban kick on downbeats
+                            perc += Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(96f, 44f, Mathf.Min(1f, localBeat / 0.09f)) * t) *
+                                    Mathf.Exp(-beatNorm * 14f) * Mathf.Clamp01(localBeat / 0.003f) * 0.22f;
+                        }
+                        else
+                        {
+                            // Crisp rim hit on beats 2 & 4
+                            perc += Mathf.Sin(2f * Mathf.PI * 330f * t) *
+                                    Mathf.Exp(-beatNorm * 22f) * Mathf.Clamp01(localBeat / 0.003f) * 0.14f;
+                        }
+                        // Syncopated 8th-note ghost perc
+                        float subPhase = (beatNorm * 2f) % 1f;
+                        if (beatNorm > 0.48f)
+                        {
+                            perc += ((float)rng.NextDouble() * 2f - 1f) * Mathf.Exp(-subPhase * 28f) * 0.04f;
+                        }
+                    }
+                    else if (profile.OctavePump)
+                    {
+                        // Heavy driving Boss kick + industrial metallic snare every beat pair
+                        perc += Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(110f, 38f, Mathf.Min(1f, localBeat / 0.08f)) * t) *
+                                Mathf.Exp(-beatNorm * 16f) * Mathf.Clamp01(localBeat / 0.002f) * 0.24f;
+                        if ((beatIdx % 2) == 1)
+                        {
+                            float snareNoise = ((float)rng.NextDouble() * 2f - 1f) * 0.14f;
+                            float anvil = Mathf.Sin(2f * Mathf.PI * 440f * t) * 0.12f;
+                            perc += (snareNoise + anvil) * Mathf.Exp(-beatNorm * 18f) * Mathf.Clamp01(localBeat / 0.002f);
+                        }
+                    }
+                    else
+                    {
+                        // Spaced MKX solemn impact / training soft pulse / heroic arena four-on-the-floor
+                        bool hitThisBeat = profile.ArpeggioHeroic || (beatIdx % 2 == 0) || (theme == BgmTheme.Menu && (beatIdx % 4 == 0));
+                        if (hitThisBeat)
+                        {
+                            float kickSweep = profile.MinimalSoft ? 72f : 90f;
+                            perc += Mathf.Sin(2f * Mathf.PI * kickSweep * t) *
+                                    Mathf.Exp(-beatNorm * (profile.MinimalSoft ? 12f : 15f)) *
+                                    Mathf.Clamp01(localBeat / 0.004f) * (profile.MinimalSoft ? 0.10f : 0.18f);
+                        }
+                        if (profile.ArpeggioHeroic && beatNorm > 0.45f)
+                        {
+                            float sub = (beatNorm - 0.5f) * 2f;
+                            if (sub >= 0f)
+                            {
+                                perc += Mathf.Sin(2f * Mathf.PI * 392f * t) * Mathf.Exp(-sub * 24f) * 0.08f;
+                            }
+                        }
+                    }
+                    perc *= profile.PercGain;
+                }
+
+                // Accent / arpeggio / metallic chime layer (integer cycle Hz)
+                float accent = 0f;
+                if (profile.AccentGain > 0f)
+                {
+                    if (profile.ArpeggioHeroic)
+                    {
+                        int step = Mathf.FloorToInt(beatNorm * 2f) + beatIdx * 2;
+                        float stepLocal = ((beatNorm * 2f) % 1f);
+                        float arpHz = (step % 4) switch
+                        {
+                            0 => profile.AccentHz,
+                            1 => profile.AccentHz * 1.25f,
+                            2 => profile.AccentHz * 1.50f,
+                            _ => profile.AccentHz * 2.0f,
+                        };
+                        accent = Mathf.Sin(2f * Mathf.PI * arpHz * t) * Mathf.Exp(-stepLocal * 9.5f) * Mathf.Clamp01(stepLocal / 0.015f) * 0.11f;
+                    }
+                    else
+                    {
+                        float chimePulse = Mathf.Exp(-beatNorm * 7.5f) * Mathf.Clamp01(localBeat / 0.006f);
+                        float gate = theme == BgmTheme.Menu
+                            ? ((beatIdx % 4 == 0 || beatIdx % 4 == 3) ? 1f : 0.25f)
+                            : ((beatIdx % 2 == 0) ? 0.7f : 0.35f);
+                        accent = (Mathf.Sin(2f * Mathf.PI * profile.AccentHz * t) * 0.65f +
+                                  Mathf.Sin(2f * Mathf.PI * (profile.AccentHz * 1.5f) * t) * 0.35f) * chimePulse * gate * 0.09f;
+                    }
+                    accent *= profile.AccentGain;
+                }
+
+                // Smooth 4ms edge fade on both ends for zero click at the 8.0s seam
+                float edgeFade = Mathf.Clamp01(t / 0.004f) * Mathf.Clamp01((durationSec - t) / 0.004f);
+                data[i] = Mathf.Clamp((bass + pad + perc + accent) * profile.OverallGain * edgeFade, -0.95f, 0.95f);
             }
 
-            AudioClip clip = AudioClip.Create("BGM_Favela_Sunset_Loop", samples, 1, SampleRate, false);
+            AudioClip clip = AudioClip.Create(profile.ClipName, samples, 1, SampleRate, false);
             clip.SetData(data, 0);
             return clip;
+        }
+
+        private static BgmProfile GetBgmProfile(BgmTheme theme)
+        {
+            return theme switch
+            {
+                BgmTheme.Menu => new BgmProfile(
+                    clipName: "UnDFight_BGM_Menu",
+                    beatsIn8s: 12,
+                    bassRootHz: 55.0f,
+                    bassSecondHz: 49.0f,
+                    bassThirdHz: 65.5f,
+                    padRootHz: 110.0f,
+                    padThirdHz: 131.0f,
+                    padFifthHz: 165.0f,
+                    accentHz: 440.0f,
+                    bassGain: 1.05f,
+                    padGain: 1.15f,
+                    percGain: 0.85f,
+                    accentGain: 0.95f,
+                    overallGain: 0.44f),
+
+                BgmTheme.ArenaUnDF => new BgmProfile(
+                    clipName: "UnDFight_BGM_UnDF",
+                    beatsIn8s: 17,
+                    bassRootHz: 65.5f,
+                    bassSecondHz: 73.5f,
+                    bassThirdHz: 82.5f,
+                    padRootHz: 131.0f,
+                    padThirdHz: 165.0f,
+                    padFifthHz: 196.0f,
+                    accentHz: 262.0f,
+                    bassGain: 1.0f,
+                    padGain: 0.95f,
+                    percGain: 1.0f,
+                    accentGain: 1.1f,
+                    overallGain: 0.46f,
+                    arpeggioHeroic: true),
+
+                BgmTheme.ArenaCadeiaBoss => new BgmProfile(
+                    clipName: "UnDFight_BGM_Boss",
+                    beatsIn8s: 18,
+                    bassRootHz: 55.0f,
+                    bassSecondHz: 62.0f,
+                    bassThirdHz: 49.0f,
+                    padRootHz: 110.0f,
+                    padThirdHz: 155.5f,
+                    padFifthHz: 165.0f,
+                    accentHz: 311.0f,
+                    bassGain: 1.15f,
+                    padGain: 1.0f,
+                    percGain: 1.25f,
+                    accentGain: 0.85f,
+                    overallGain: 0.48f,
+                    octavePump: true),
+
+                BgmTheme.Training => new BgmProfile(
+                    clipName: "UnDFight_BGM_Training",
+                    beatsIn8s: 15,
+                    bassRootHz: 55.0f,
+                    bassSecondHz: 65.5f,
+                    bassThirdHz: 73.5f,
+                    padRootHz: 110.0f,
+                    padThirdHz: 165.0f,
+                    padFifthHz: 220.0f,
+                    accentHz: 330.0f,
+                    bassGain: 0.80f,
+                    padGain: 0.90f,
+                    percGain: 0.65f,
+                    accentGain: 0.45f,
+                    overallGain: 0.38f,
+                    minimalSoft: true),
+
+                _ => new BgmProfile(
+                    clipName: "UnDFight_BGM_Favela",
+                    beatsIn8s: 16,
+                    bassRootHz: 55.0f,
+                    bassSecondHz: 65.5f,
+                    bassThirdHz: 73.5f,
+                    padRootHz: 110.0f,
+                    padThirdHz: 130.75f,
+                    padFifthHz: 165.0f,
+                    accentHz: 330.0f,
+                    bassGain: 1.05f,
+                    padGain: 1.0f,
+                    percGain: 1.10f,
+                    accentGain: 0.65f,
+                    overallGain: 0.45f,
+                    syncopatedGroove: true),
+            };
         }
 
         public static AudioClip CreateRainLoopClip()

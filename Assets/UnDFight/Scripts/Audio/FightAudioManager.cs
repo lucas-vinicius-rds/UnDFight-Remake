@@ -1,20 +1,33 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace UnDFight
 {
     /// <summary>
-    /// Synthesized audio manager driving ambient music loop, UI SFX, combat whooshes/impacts,
-    /// and round gong announcements, synced live with SettingsManager volumes.
+    /// Synthesized audio manager driving dynamic scene/arena BGM with smooth crossfades,
+    /// critical-HP pitch/gain climax, UI SFX, combat whooshes/impacts, projectile clash,
+    /// and distinct announcer cues, synced live with SettingsManager volumes.
     /// </summary>
     public class FightAudioManager : MonoBehaviour
     {
         public static FightAudioManager Instance { get; private set; }
 
+        private const float BaseMusicVolumeScale = 0.45f;
+        private const float CrossfadeDurationSeconds = 0.55f;
+        private const float CriticalHpThresholdRatio = 0.28f;
+        private const float CriticalDecisiveRoundHpRatio = 0.35f;
+        private const float CriticalMusicPitch = 1.045f;
+        private const float CriticalMusicGainMultiplier = 1.12f;
+
         [Header("Audio Sources")]
         [SerializeField] private AudioSource musicSource;
         [SerializeField] private AudioSource sfxSource;
         [SerializeField] private AudioSource weatherAmbientSource;
+
+        private AudioSource _crossfadeMusicSource;
+        private AudioSource _activeMusicSource;
+        private AudioSource _outgoingMusicSource;
 
         private AudioClip _uiMoveClip;
         private AudioClip _uiConfirmClip;
@@ -28,6 +41,7 @@ namespace UnDFight
         private AudioClip _ultimateFinisherClip;
         private AudioClip _exActivationClip;
         private AudioClip _projectileFireClip;
+        private AudioClip _projectileClashClip;
         private AudioClip _armorAbsorbClip;
         private AudioClip _dashClip;
         private AudioClip _throwTechClip;
@@ -40,7 +54,12 @@ namespace UnDFight
         private AudioClip _propBreakWoodPlasticClip;
         private AudioClip _propBreakGlassClip;
         private AudioClip _roundGongClip;
+        private AudioClip _fightCueClip;
+        private AudioClip _koCueClip;
+        private AudioClip _victoryStingClip;
+        private AudioClip _victoryBossStingClip;
         private AudioClip _ambientMusicClip;
+        private AudioClip[] _bgmThemeClips;
         private AudioClip _rainAmbientClip;
         private AudioClip _nightWindAmbientClip;
 
@@ -51,10 +70,26 @@ namespace UnDFight
         private string _lastGongBanner = string.Empty;
         private bool _clipsGenerated;
 
-        public AudioSource MusicSource => musicSource;
+        private BgmTheme _currentTheme = BgmTheme.ArenaFavela;
+        private bool _hasStartedMusic;
+        private bool _isCrossfading;
+        private float _crossfadeElapsed;
+        private float _outgoingStartVolume;
+        private bool _isCriticalMusicActive;
+        private float _currentMusicPitch = 1f;
+        private float _climaxGainMultiplier = 1f;
+
+        public AudioSource MusicSource => _activeMusicSource != null ? _activeMusicSource : musicSource;
         public AudioSource SfxSource => sfxSource;
         public AudioSource WeatherAmbientSource => weatherAmbientSource;
         public float SfxVolume => _sfxVolume;
+        public BgmTheme CurrentBgmTheme => _currentTheme;
+        public bool IsCriticalMusicActive => _isCriticalMusicActive;
+
+        private float TargetMusicVolume => Mathf.Clamp01(
+            Mathf.Clamp01(SettingsManager.Current != null ? SettingsManager.Current.musicVolume : 0.7f) *
+            BaseMusicVolumeScale *
+            _climaxGainMultiplier);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoBootstrap()
@@ -156,12 +191,60 @@ namespace UnDFight
             GenerateClipsIfNeeded();
             ApplyVolumes(SettingsManager.Current);
 
-            if (Application.isPlaying && musicSource != null && _ambientMusicClip != null && !musicSource.isPlaying)
+            if (Application.isPlaying)
             {
-                musicSource.clip = _ambientMusicClip;
-                musicSource.loop = true;
-                musicSource.Play();
+                SwitchBgmThemeIfNeeded(immediate: !_hasStartedMusic);
             }
+        }
+
+        public static BgmTheme ResolveBgmThemeForContext(string sceneName, FightSimulation sim = null)
+        {
+            if (sim != null)
+            {
+                FighterController p1 = sim.Fighter1;
+                FighterController p2 = sim.Fighter2;
+                if ((p1 != null && p1.Data != null && p1.Data.isSecretBoss) ||
+                    (p2 != null && p2.Data != null && p2.Data.isSecretBoss))
+                {
+                    return BgmTheme.ArenaCadeiaBoss;
+                }
+            }
+
+            if (string.Equals(sceneName, "MainMenu", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(sceneName, "CharacterSelect", StringComparison.OrdinalIgnoreCase))
+            {
+                return BgmTheme.Menu;
+            }
+            if (string.Equals(sceneName, "Arena_Favela", StringComparison.OrdinalIgnoreCase))
+            {
+                return BgmTheme.ArenaFavela;
+            }
+            if (string.Equals(sceneName, "Arena_UnDF", StringComparison.OrdinalIgnoreCase))
+            {
+                return BgmTheme.ArenaUnDF;
+            }
+            if (string.Equals(sceneName, "Arena_Cadeia", StringComparison.OrdinalIgnoreCase))
+            {
+                return BgmTheme.ArenaCadeiaBoss;
+            }
+            if (string.Equals(sceneName, "Training", StringComparison.OrdinalIgnoreCase))
+            {
+                return BgmTheme.Training;
+            }
+
+            return BgmTheme.ArenaFavela;
+        }
+
+        private void Update()
+        {
+            if (!Application.isPlaying)
+            {
+                return;
+            }
+
+            float dt = Time.unscaledDeltaTime;
+            UpdateCriticalMusicLayer(dt);
+            UpdateMusicCrossfadeAndPitch(dt);
         }
 
         public void ApplyVolumes(GameSettingsData settings)
@@ -174,9 +257,14 @@ namespace UnDFight
             AudioListener.volume = Mathf.Clamp01(settings.masterVolume);
             _sfxVolume = Mathf.Clamp01(settings.sfxVolume);
 
-            if (musicSource != null)
+            if (!_isCrossfading)
             {
-                musicSource.volume = Mathf.Clamp01(settings.musicVolume) * 0.45f;
+                float targetVol = Mathf.Clamp01(Mathf.Clamp01(settings.musicVolume) * BaseMusicVolumeScale * _climaxGainMultiplier);
+                AudioSource active = MusicSource;
+                if (active != null)
+                {
+                    active.volume = targetVol;
+                }
             }
             if (sfxSource != null)
             {
@@ -236,6 +324,14 @@ namespace UnDFight
         public void PlayUiConfirm() => PlaySfx(_uiConfirmClip, 0.90f);
         public void PlayUiBack() => PlaySfx(_uiBackClip, 0.85f);
         public void PlayRoundGong() => PlaySfx(_roundGongClip, 0.85f);
+        public void PlayFightCue() => PlaySfx(_fightCueClip, 0.92f);
+        public void PlayKoCue() => PlaySfx(_koCueClip, 0.98f);
+        public void PlayVictorySting(bool isBossOrFinal = false)
+        {
+            AudioClip clip = isBossOrFinal && _victoryBossStingClip != null ? _victoryBossStingClip : _victoryStingClip;
+            PlaySfx(clip, 0.92f);
+        }
+        public void PlayProjectileClash() => PlaySfx(_projectileClashClip, 0.95f);
 
         public void PlayPropImpact(StagePropMaterialType materialType = StagePropMaterialType.WoodOrCrate)
         {
@@ -362,6 +458,20 @@ namespace UnDFight
                 musicSource.spatialBlend = 0f;
             }
 
+            if (_crossfadeMusicSource == null)
+            {
+                _crossfadeMusicSource = gameObject.AddComponent<AudioSource>();
+                _crossfadeMusicSource.playOnAwake = false;
+                _crossfadeMusicSource.loop = true;
+                _crossfadeMusicSource.spatialBlend = 0f;
+            }
+
+            if (_activeMusicSource == null)
+            {
+                _activeMusicSource = musicSource;
+                _outgoingMusicSource = _crossfadeMusicSource;
+            }
+
             if (sfxSource == null)
             {
                 sfxSource = gameObject.AddComponent<AudioSource>();
@@ -398,6 +508,7 @@ namespace UnDFight
             _ultimateFinisherClip = ProceduralAudioFactory.CreateUltimateFinisherClip();
             _exActivationClip = ProceduralAudioFactory.CreateExActivationClip();
             _projectileFireClip = ProceduralAudioFactory.CreateProjectileFireClip();
+            _projectileClashClip = ProceduralAudioFactory.CreateProjectileClashClip();
             _armorAbsorbClip = ProceduralAudioFactory.CreateArmorAbsorbClip();
             _dashClip = ProceduralAudioFactory.CreateDashClip();
             _throwTechClip = ProceduralAudioFactory.CreateThrowTechClip();
@@ -410,7 +521,19 @@ namespace UnDFight
             _propBreakWoodPlasticClip = ProceduralAudioFactory.CreatePropBreakWoodPlasticClip();
             _propBreakGlassClip = ProceduralAudioFactory.CreatePropBreakGlassClip();
             _roundGongClip = ProceduralAudioFactory.CreateRoundGongClip();
-            _ambientMusicClip = ProceduralAudioFactory.CreateAmbientMusicLoopClip();
+            _fightCueClip = ProceduralAudioFactory.CreateFightCueClip();
+            _koCueClip = ProceduralAudioFactory.CreateKoCueClip();
+            _victoryStingClip = ProceduralAudioFactory.CreateVictoryStingClip(isBossOrFinal: false);
+            _victoryBossStingClip = ProceduralAudioFactory.CreateVictoryStingClip(isBossOrFinal: true);
+
+            _bgmThemeClips = new AudioClip[5];
+            _bgmThemeClips[(int)BgmTheme.Menu] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.Menu);
+            _bgmThemeClips[(int)BgmTheme.ArenaFavela] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.ArenaFavela);
+            _bgmThemeClips[(int)BgmTheme.ArenaUnDF] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.ArenaUnDF);
+            _bgmThemeClips[(int)BgmTheme.ArenaCadeiaBoss] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.ArenaCadeiaBoss);
+            _bgmThemeClips[(int)BgmTheme.Training] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.Training);
+            _ambientMusicClip = _bgmThemeClips[(int)BgmTheme.ArenaFavela];
+
             _rainAmbientClip = ProceduralAudioFactory.CreateRainLoopClip();
             _nightWindAmbientClip = ProceduralAudioFactory.CreateNightWindLoopClip();
             _clipsGenerated = true;
@@ -424,8 +547,13 @@ namespace UnDFight
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             _lastGongBanner = string.Empty;
+            _isCriticalMusicActive = false;
             StopWeatherAmbience();
             BindSceneGameplaySources();
+            if (Application.isPlaying)
+            {
+                SwitchBgmThemeIfNeeded(immediate: false);
+            }
         }
 
         private void BindSceneGameplaySources()
@@ -439,12 +567,19 @@ namespace UnDFight
                 _boundSimulation.OnSuperFlashTriggered += HandleSuperFlashTriggered;
                 _boundSimulation.OnUltimateFlashTriggered += HandleUltimateFlashTriggered;
                 _boundSimulation.OnUltimateSequenceStepImpact += HandleUltimateSequenceStepImpact;
+                _boundSimulation.OnProjectileClashed += HandleProjectileClashed;
+                _boundSimulation.OnParticipantsChanged += HandleParticipantsChanged;
             }
 
             _boundMatchManager = FindAnyObjectByType<MatchManager>();
             if (_boundMatchManager != null)
             {
                 _boundMatchManager.OnMatchStateChanged += HandleMatchStateChanged;
+            }
+
+            if (Application.isPlaying && _clipsGenerated)
+            {
+                SwitchBgmThemeIfNeeded(immediate: !_hasStartedMusic);
             }
         }
 
@@ -456,6 +591,8 @@ namespace UnDFight
                 _boundSimulation.OnSuperFlashTriggered -= HandleSuperFlashTriggered;
                 _boundSimulation.OnUltimateFlashTriggered -= HandleUltimateFlashTriggered;
                 _boundSimulation.OnUltimateSequenceStepImpact -= HandleUltimateSequenceStepImpact;
+                _boundSimulation.OnProjectileClashed -= HandleProjectileClashed;
+                _boundSimulation.OnParticipantsChanged -= HandleParticipantsChanged;
                 _boundSimulation = null;
             }
 
@@ -463,6 +600,177 @@ namespace UnDFight
             {
                 _boundMatchManager.OnMatchStateChanged -= HandleMatchStateChanged;
                 _boundMatchManager = null;
+            }
+        }
+
+        private void HandleParticipantsChanged(FighterController p1, FighterController p2)
+        {
+            if (Application.isPlaying)
+            {
+                SwitchBgmThemeIfNeeded(immediate: false);
+            }
+        }
+
+        private void HandleProjectileClashed(Vector2 contactPoint) => PlayProjectileClash();
+
+        private void SwitchBgmThemeIfNeeded(bool immediate)
+        {
+            EnsureSources();
+            GenerateClipsIfNeeded();
+
+            string sceneName = SceneManager.GetActiveScene().name;
+            BgmTheme targetTheme = ResolveBgmThemeForContext(sceneName, _boundSimulation);
+            int idx = Mathf.Clamp((int)targetTheme, 0, _bgmThemeClips.Length - 1);
+            AudioClip targetClip = _bgmThemeClips[idx] ?? _ambientMusicClip;
+            if (targetClip == null || _activeMusicSource == null)
+            {
+                return;
+            }
+
+            if (_hasStartedMusic && _currentTheme == targetTheme && _activeMusicSource.clip == targetClip && _activeMusicSource.isPlaying)
+            {
+                return;
+            }
+
+            _currentTheme = targetTheme;
+
+            if (immediate || !_hasStartedMusic || !_activeMusicSource.isPlaying || _activeMusicSource.clip == null)
+            {
+                if (_outgoingMusicSource != null && _outgoingMusicSource.isPlaying)
+                {
+                    _outgoingMusicSource.Stop();
+                    _outgoingMusicSource.clip = null;
+                    _outgoingMusicSource.volume = 0f;
+                }
+                _isCrossfading = false;
+                _activeMusicSource.clip = targetClip;
+                _activeMusicSource.loop = true;
+                _activeMusicSource.pitch = _currentMusicPitch;
+                _activeMusicSource.volume = TargetMusicVolume;
+                _activeMusicSource.Play();
+                _hasStartedMusic = true;
+                return;
+            }
+
+            // Smooth crossfade using dual AudioSource: keep outgoing playing uninterrupted while new source fades in
+            AudioSource prevActive = _activeMusicSource;
+            AudioSource nextActive = _outgoingMusicSource != null ? _outgoingMusicSource : musicSource;
+
+            if (nextActive == prevActive)
+            {
+                prevActive.clip = targetClip;
+                prevActive.loop = true;
+                prevActive.pitch = _currentMusicPitch;
+                prevActive.volume = TargetMusicVolume;
+                prevActive.Play();
+                return;
+            }
+
+            _outgoingStartVolume = prevActive.volume;
+            _outgoingMusicSource = prevActive;
+            _activeMusicSource = nextActive;
+
+            _activeMusicSource.Stop();
+            _activeMusicSource.clip = targetClip;
+            _activeMusicSource.loop = true;
+            _activeMusicSource.pitch = _currentMusicPitch;
+            _activeMusicSource.volume = 0f;
+            _activeMusicSource.Play();
+
+            _isCrossfading = true;
+            _crossfadeElapsed = 0f;
+        }
+
+        private void UpdateCriticalMusicLayer(float dt)
+        {
+            bool shouldBeCritical = false;
+            if (_boundMatchManager != null &&
+                !_boundMatchManager.IsTrainingMode &&
+                _boundMatchManager.Phase == MatchPhase.Fighting &&
+                _boundSimulation != null)
+            {
+                int roundsToWin = Mathf.Max(1, _boundMatchManager.RoundsToWin);
+                bool isDecisiveRound = _boundMatchManager.P1RoundsWon >= roundsToWin - 1 &&
+                                       _boundMatchManager.P2RoundsWon >= roundsToWin - 1;
+                float threshold = isDecisiveRound ? CriticalDecisiveRoundHpRatio : CriticalHpThresholdRatio;
+
+                shouldBeCritical = IsFighterInCriticalHp(_boundSimulation.Fighter1, threshold) ||
+                                   IsFighterInCriticalHp(_boundSimulation.Fighter2, threshold);
+            }
+
+            _isCriticalMusicActive = shouldBeCritical;
+            float targetPitch = shouldBeCritical ? CriticalMusicPitch : 1.0f;
+            float targetGain = shouldBeCritical ? CriticalMusicGainMultiplier : 1.0f;
+            float lerpFactor = 1f - Mathf.Exp(-4.5f * Mathf.Max(0f, dt));
+            _currentMusicPitch = Mathf.Lerp(_currentMusicPitch, targetPitch, lerpFactor);
+            _climaxGainMultiplier = Mathf.Lerp(_climaxGainMultiplier, targetGain, lerpFactor);
+        }
+
+        private static bool IsFighterInCriticalHp(FighterController fighter, float ratioThreshold)
+        {
+            if (fighter == null || fighter.MaxHealth <= 0)
+            {
+                return false;
+            }
+            return fighter.CurrentHealth > 0 && fighter.CurrentHealth <= fighter.MaxHealth * ratioThreshold;
+        }
+
+        private void UpdateMusicCrossfadeAndPitch(float dt)
+        {
+            if (_activeMusicSource != null)
+            {
+                _activeMusicSource.pitch = _currentMusicPitch;
+            }
+
+            if (_isCrossfading)
+            {
+                _crossfadeElapsed += Mathf.Max(0f, dt);
+                float t = Mathf.Clamp01(_crossfadeElapsed / CrossfadeDurationSeconds);
+                float targetVol = TargetMusicVolume;
+
+                if (_activeMusicSource != null)
+                {
+                    _activeMusicSource.volume = Mathf.Lerp(0f, targetVol, t);
+                }
+                if (_outgoingMusicSource != null)
+                {
+                    _outgoingMusicSource.volume = Mathf.Lerp(_outgoingStartVolume, 0f, t);
+                    _outgoingMusicSource.pitch = _currentMusicPitch;
+                }
+
+                if (t >= 1f)
+                {
+                    _isCrossfading = false;
+                    if (_outgoingMusicSource != null)
+                    {
+                        _outgoingMusicSource.Stop();
+                        _outgoingMusicSource.volume = 0f;
+                        _outgoingMusicSource.clip = null;
+                    }
+
+                    // Keep serialized musicSource synced as primary active source after crossfade ends
+                    if (musicSource != null && _activeMusicSource != musicSource)
+                    {
+                        float timeSamples = _activeMusicSource.time;
+                        AudioClip activeClip = _activeMusicSource.clip;
+                        musicSource.clip = activeClip;
+                        musicSource.loop = true;
+                        musicSource.pitch = _currentMusicPitch;
+                        musicSource.volume = targetVol;
+                        musicSource.time = Mathf.Clamp(timeSamples, 0f, activeClip != null ? Mathf.Max(0f, activeClip.length - 0.01f) : 0f);
+                        musicSource.Play();
+
+                        _activeMusicSource.Stop();
+                        _activeMusicSource.volume = 0f;
+                        _activeMusicSource.clip = null;
+                        _outgoingMusicSource = _activeMusicSource;
+                        _activeMusicSource = musicSource;
+                    }
+                }
+            }
+            else if (_activeMusicSource != null)
+            {
+                _activeMusicSource.volume = TargetMusicVolume;
             }
         }
 
@@ -503,10 +811,27 @@ namespace UnDFight
                 return;
             }
 
-            if (banner.StartsWith("ROUND") || banner == "FIGHT!" || banner == "K.O.!" || banner == "TIME OVER!")
+            if (banner.StartsWith("ROUND", StringComparison.Ordinal))
             {
                 _lastGongBanner = banner;
                 PlayRoundGong();
+            }
+            else if (banner == "FIGHT!")
+            {
+                _lastGongBanner = banner;
+                PlayFightCue();
+            }
+            else if (banner == "K.O.!" || banner == "DOUBLE K.O.!" || banner == "TIME OVER!" || banner == "DRAW GAME!")
+            {
+                _lastGongBanner = banner;
+                PlayKoCue();
+            }
+            else if (banner.EndsWith("WINS!", StringComparison.Ordinal))
+            {
+                _lastGongBanner = banner;
+                bool isBossOrFinal = _currentTheme == BgmTheme.ArenaCadeiaBoss ||
+                                     GameSessionState.CurrentMode == GameMode.ArcadeTower;
+                PlayVictorySting(isBossOrFinal);
             }
         }
     }
