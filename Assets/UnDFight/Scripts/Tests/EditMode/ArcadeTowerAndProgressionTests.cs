@@ -344,5 +344,198 @@ namespace UnDFight.Tests
             Assert.IsTrue(fightMenu.IsBossUnlockBannerVisible);
             StringAssert.Contains("IBANEIS", fightMenu.TowerUnlockBannerText);
         }
+
+        [Test]
+        public void TowerMarkovSelector_ComputeTransitionDistribution_NormalizesToOneAndHandlesFallbacks()
+        {
+            var fighterRoster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
+            var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
+            Assert.IsNotNull(fighterRoster);
+            Assert.IsNotNull(tiago);
+
+            var candidates = new List<FighterData>();
+            for (int i = 0; i < fighterRoster.Count; i++)
+            {
+                FighterData f = fighterRoster.GetFighter(i);
+                if (f != null && !f.isSecretBoss && f != tiago)
+                {
+                    candidates.Add(f);
+                }
+            }
+            Assert.AreEqual(6, candidates.Count);
+
+            // Standard transition distribution sums to 1.0f with non-negative probabilities
+            float[] probs = TowerMarkovSelector.ComputeTransitionDistribution(tiago, candidates, matchIndex: 0, totalRegularMatches: 6);
+            Assert.AreEqual(candidates.Count, probs.Length);
+            float sum = 0f;
+            for (int i = 0; i < probs.Length; i++)
+            {
+                Assert.GreaterOrEqual(probs[i], 0f);
+                sum += probs[i];
+            }
+            Assert.AreEqual(1.0f, sum, 1e-4f);
+
+            // Null currentState still produces a valid normalized distribution using stage pacing
+            float[] nullStateProbs = TowerMarkovSelector.ComputeTransitionDistribution(null, candidates, matchIndex: 2, totalRegularMatches: 6);
+            Assert.AreEqual(candidates.Count, nullStateProbs.Length);
+            float nullStateSum = 0f;
+            for (int i = 0; i < nullStateProbs.Length; i++)
+            {
+                Assert.GreaterOrEqual(nullStateProbs[i], 0f);
+                nullStateSum += nullStateProbs[i];
+            }
+            Assert.AreEqual(1.0f, nullStateSum, 1e-4f);
+
+            // Unknown future fighter falls back safely to neutral rivalry (1.0f) and valid normalized distribution
+            var unknownFighter = Track(ScriptableObject.CreateInstance<FighterData>());
+            unknownFighter.fighterName = "LutadorDesconhecido";
+            unknownFighter.archetype = FightingArchetype.StreetScrappy;
+            unknownFighter.weightKg = 80f;
+
+            var withUnknown = new List<FighterData>(candidates) { unknownFighter };
+            float[] unknownProbs = TowerMarkovSelector.ComputeTransitionDistribution(unknownFighter, withUnknown, matchIndex: 3, totalRegularMatches: 6);
+            Assert.AreEqual(withUnknown.Count, unknownProbs.Length);
+            float unknownSum = 0f;
+            for (int i = 0; i < unknownProbs.Length; i++)
+            {
+                Assert.GreaterOrEqual(unknownProbs[i], 0f);
+                unknownSum += unknownProbs[i];
+            }
+            Assert.AreEqual(1.0f, unknownSum, 1e-4f);
+
+            // Zero total weight (all-null candidates) falls back cleanly to uniform 1 / N
+            var allNullCandidates = new List<FighterData> { null, null, null };
+            float[] uniformFallback = TowerMarkovSelector.ComputeTransitionDistribution(tiago, allNullCandidates, matchIndex: 0, totalRegularMatches: 6);
+            Assert.AreEqual(3, uniformFallback.Length);
+            for (int i = 0; i < uniformFallback.Length; i++)
+            {
+                Assert.AreEqual(1f / 3f, uniformFallback[i], 1e-4f);
+            }
+
+            // Empty candidates returns empty array
+            Assert.AreEqual(0, TowerMarkovSelector.ComputeTransitionDistribution(tiago, new List<FighterData>(), 0, 6).Length);
+        }
+
+        [Test]
+        public void ArcadeTowerRun_BuildRun_WithHybridMarkov_IsDeterministicBySeedAndPreservesUniqueness()
+        {
+            var fighterRoster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
+            var stageRoster = AssetDatabase.LoadAssetAtPath<StageRoster>("Assets/UnDFight/Data/StageRoster.asset");
+            var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
+            var ibaneis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
+            Assert.IsNotNull(fighterRoster);
+            Assert.IsNotNull(stageRoster);
+            Assert.IsNotNull(tiago);
+            Assert.IsNotNull(ibaneis);
+
+            ArcadeTowerRun runA = ArcadeTowerRun.BuildRun(tiago, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 202605);
+            ArcadeTowerRun runB = ArcadeTowerRun.BuildRun(tiago, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 202605);
+
+            Assert.AreEqual(7, runA.TotalMatches);
+            Assert.AreEqual(7, runB.TotalMatches);
+            for (int i = 0; i < 7; i++)
+            {
+                Assert.AreSame(runA.Matches[i].opponent, runB.Matches[i].opponent, $"Seed determinism mismatch at match {i + 1}");
+                Assert.AreEqual(runA.Matches[i].stageSceneName, runB.Matches[i].stageSceneName);
+                Assert.AreEqual(runA.Matches[i].weather, runB.Matches[i].weather);
+                Assert.AreEqual(runA.Matches[i].cpuDifficulty, runB.Matches[i].cpuDifficulty);
+                Assert.AreEqual(runA.Matches[i].isBossMatch, runB.Matches[i].isBossMatch);
+            }
+
+            // Different seeds produce varied ladders while always preserving 6 unique regulars + Boss Ibaneis
+            var distinctOrders = new HashSet<string>();
+            for (int seed = 1; seed <= 25; seed++)
+            {
+                ArcadeTowerRun run = ArcadeTowerRun.BuildRun(tiago, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: seed);
+                Assert.AreEqual(7, run.TotalMatches);
+
+                var seen = new HashSet<FighterData>();
+                var orderNames = new List<string>(6);
+                for (int i = 0; i < 6; i++)
+                {
+                    FighterData opp = run.Matches[i].opponent;
+                    Assert.IsNotNull(opp);
+                    Assert.AreNotSame(tiago, opp);
+                    Assert.IsFalse(opp.isSecretBoss);
+                    Assert.IsTrue(seen.Add(opp), $"Duplicate regular opponent '{opp.fighterName}' for seed {seed}");
+                    orderNames.Add(opp.fighterName);
+                }
+
+                Assert.AreEqual(6, seen.Count);
+                Assert.IsTrue(run.Matches[6].isBossMatch);
+                Assert.AreSame(ibaneis, run.Matches[6].opponent);
+                distinctOrders.Add(string.Join(">", orderNames));
+            }
+
+            Assert.GreaterOrEqual(distinctOrders.Count, 5, "Different seeds must produce varied tower opponent orders.");
+        }
+
+        [Test]
+        public void ArcadeTowerRun_BuildRun_HybridMarkovStatisticallyShapesPacingAndStyleContrast()
+        {
+            var fighterRoster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
+            var stageRoster = AssetDatabase.LoadAssetAtPath<StageRoster>("Assets/UnDFight/Data/StageRoster.asset");
+            var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
+            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var rochard = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Rochard.asset");
+            var isaac = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Isaac.asset");
+
+            Assert.IsNotNull(fighterRoster);
+            Assert.IsNotNull(stageRoster);
+            Assert.IsNotNull(tiago);
+            Assert.IsNotNull(lucas);
+            Assert.IsNotNull(rochard);
+            Assert.IsNotNull(isaac);
+
+            const int sampleCount = 600;
+            int lucasOpeningCount = 0;
+            int lucasLateCount = 0;
+            int consecutiveAgilePairRuns = 0;
+
+            for (int seed = 1000; seed < 1000 + sampleCount; seed++)
+            {
+                ArcadeTowerRun run = ArcadeTowerRun.BuildRun(tiago, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: seed);
+
+                if (run.Matches[0].opponent == lucas)
+                {
+                    lucasOpeningCount++;
+                }
+
+                if (run.Matches[4].opponent == lucas || run.Matches[5].opponent == lucas)
+                {
+                    lucasLateCount++;
+                }
+
+                bool hadConsecutiveAgilePair = false;
+                for (int i = 0; i < 5; i++)
+                {
+                    FighterData a = run.Matches[i].opponent;
+                    FighterData b = run.Matches[i + 1].opponent;
+                    if ((a == rochard && b == isaac) || (a == isaac && b == rochard))
+                    {
+                        hadConsecutiveAgilePair = true;
+                        break;
+                    }
+                }
+
+                if (hadConsecutiveAgilePair)
+                {
+                    consecutiveAgilePairRuns++;
+                }
+            }
+
+            float lucasOpeningRate = (float)lucasOpeningCount / sampleCount;
+            float lucasLateRate = (float)lucasLateCount / sampleCount;
+            float consecutiveAgileRate = (float)consecutiveAgilePairRuns / sampleCount;
+
+            Assert.Greater(lucasLateCount, lucasOpeningCount * 2,
+                $"Expected Lucas (HeavyBrawler/Heavy) to appear significantly more in Matches[4..5] ({lucasLateRate:P1}) than in Match[0] ({lucasOpeningRate:P1}).");
+            Assert.Greater(lucasLateRate, 0.35f,
+                $"Expected Lucas late-tower presence > 35%, got {lucasLateRate:P1}.");
+            Assert.Less(lucasOpeningRate, 0.14f,
+                $"Expected Lucas opening-match rate < 14%, got {lucasOpeningRate:P1}.");
+            Assert.Less(consecutiveAgileRate, 0.20f,
+                $"Expected consecutive Rochard <-> Isaac agile matches < 20% (vs 33.3% uniform), got {consecutiveAgileRate:P1}.");
+        }
     }
 }

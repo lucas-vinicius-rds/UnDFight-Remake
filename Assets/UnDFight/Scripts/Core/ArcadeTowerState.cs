@@ -103,31 +103,16 @@ namespace UnDFight
                 }
             }
 
-            // Deterministic Fisher-Yates shuffle when randomSeed is provided
+            // Deterministic Masked Hybrid Markov Chain selection when randomSeed is provided
             var rng = randomSeed.HasValue ? new Random(randomSeed.Value) : new Random();
-            for (int i = regularPool.Count - 1; i > 0; i--)
-            {
-                int swapIdx = rng.Next(i + 1);
-                FighterData tmp = regularPool[i];
-                regularPool[i] = regularPool[swapIdx];
-                regularPool[swapIdx] = tmp;
-            }
+            List<FighterData> chosenRegulars = regularPool.Count > 0
+                ? TowerMarkovSelector.SelectRegularSequence(resolvedPlayer, regularPool, RegularMatchesCount, rng)
+                : new List<FighterData>(RegularMatchesCount);
 
-            // Build exactly 6 regular opponents (unique whenever pool has >= 6)
-            var chosenRegulars = new List<FighterData>(RegularMatchesCount);
-            if (regularPool.Count > 0)
+            // Safe fallback when regularPool is empty
+            while (chosenRegulars.Count < RegularMatchesCount)
             {
-                for (int i = 0; i < RegularMatchesCount; i++)
-                {
-                    chosenRegulars.Add(regularPool[i % regularPool.Count]);
-                }
-            }
-            else
-            {
-                for (int i = 0; i < RegularMatchesCount; i++)
-                {
-                    chosenRegulars.Add(resolvedPlayer);
-                }
+                chosenRegulars.Add(resolvedPlayer);
             }
 
             // Stage + atmospheric progression across the 6 regular matches:

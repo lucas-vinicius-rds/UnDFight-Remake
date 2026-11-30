@@ -9,7 +9,7 @@
 ## 1. Modos de Jogo (`MainMenu`)
 
 1. **MODO TORRE (`Torre Arcade` — 7 Lutas):**
-   - Enfrente **6 oponentes regulares** em sequência com dificuldade progressiva pelos cenários `Favela Carioca` e `Frente da UnDF` (variando `Dia -> Noite -> Noite Chuvosa`) e o **Chefe Final Ibaneis** na 7ª luta no `Bloco de Celas` (`Arena_Cadeia`).
+   - Enfrente **6 oponentes regulares** em sequência com dificuldade progressiva — escalonados dinamicamente por uma **Cadeia de Markov Híbrida Mascarada** (que alterna estilos/pesos, valoriza rivalidades temáticas e reserva pesos pesados e lutadores técnicos para a reta final) — pelos cenários `Favela Carioca` e `Frente da UnDF` (variando `Dia -> Noite -> Noite Chuvosa`) e o **Chefe Final Ibaneis** na 7ª luta no `Bloco de Celas` (`Arena_Cadeia`).
    - Concluir a Torre Arcade pela primeira vez **desbloqueia permanentemente Ibaneis** nos demais modos.
 2. **VS JOGADOR (`Local Versus`):** Combate local P1 vs P2 (Teclado dividido ou Gamepad) em qualquer uma das 4 arenas.
 3. **VS CPU:** Combate P1 contra a IA determinística (`Fácil`, `Médio` ou `Difícil` — alterne na Seleção com `[Tab]` ou `Y`/`Triângulo`).
