@@ -120,3 +120,6 @@ Thumbs.db
 .idea/
 /[Aa]gent[Ss]cripts/
 
+# Apresentacao do trabalho (HTML / assets / node_modules)
+/[Dd]ocs/Apresentação/
+
