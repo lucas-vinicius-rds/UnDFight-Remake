@@ -1122,7 +1122,17 @@ namespace UnDFight.Tests
                 {
                     Assert.IsTrue(mappedByOrigName.TryGetValue(clipName, out AnimationClip mapped), $"{aocPath} missing override for '{clipName}'");
                     string mappedAssetPath = AssetDatabase.GetAssetPath(mapped);
-                    Assert.AreEqual(expectedFbxPath, mappedAssetPath, $"{aocPath} clip '{clipName}' must point to {expectedFbxPath}, got {mappedAssetPath}");
+                    if (string.Equals(clipName, "Victory", StringComparison.Ordinal))
+                    {
+                        string expectedVictoryPrefix = $"Assets/UnDFight/Art/Animations/Victory/Victory_{fighter}_";
+                        Assert.IsTrue(
+                            mappedAssetPath.StartsWith(expectedVictoryPrefix, StringComparison.OrdinalIgnoreCase),
+                            $"{aocPath} clip 'Victory' must point to Mixamo Victory FBX '{expectedVictoryPrefix}*', got {mappedAssetPath}");
+                    }
+                    else
+                    {
+                        Assert.AreEqual(expectedFbxPath, mappedAssetPath, $"{aocPath} clip '{clipName}' must point to {expectedFbxPath}, got {mappedAssetPath}");
+                    }
                 }
             }
         }
@@ -1348,8 +1358,8 @@ namespace UnDFight.Tests
                 Assert.Less(rightFootY, 0.25f, $"{fighter} Idle RightFoot.y={rightFootY:F4}m should be near ground (<0.25m)");
             }
 
-            // 2. Validate WalkForward & Victory across personality sample (Jamal, Tiago, Gabubu, Enomoto, Isaac)
-            foreach (string fighter in new[] { "Jamal", "Tiago", "Gabubu", "Enomoto", "Isaac" })
+            // 2. Validate WalkForward & Victory across all 8 fighters (Phase 20.3 Mixamo Victory dances)
+            foreach (string fighter in new[] { "Jamal", "Tiago", "Jomps", "Rochard", "Isaac", "Enomoto", "Gabubu", "Inganeis" })
             {
                 FighterData d = dataByName[fighter];
                 var simGo = Track(new GameObject($"Sim_LocomotionVictory_{fighter}"));
@@ -1383,9 +1393,12 @@ namespace UnDFight.Tests
                 Assert.IsTrue(IsAnimatorInOrTransitioningTo(p1Anim, "Victory"), $"{fighter} should enter Victory");
                 MeasureHumanoidPose(p1Anim, $"{fighter}.Victory", out float vicHipsY, out float vicLFY, out float vicRFY);
                 Debug.Log($"[PoseAudit][Victory] {fighter}: Hips.y={vicHipsY:F4}, LeftFoot.y={vicLFY:F4}, RightFoot.y={vicRFY:F4}");
-                Assert.GreaterOrEqual(vicHipsY, 0.70f, $"{fighter} Victory Hips.y={vicHipsY:F4}m too low");
-                Assert.Less(vicLFY, 0.35f, $"{fighter} Victory LeftFoot.y={vicLFY:F4}m too high");
-                Assert.Less(vicRFY, 0.35f, $"{fighter} Victory RightFoot.y={vicRFY:F4}m too high");
+                Assert.IsFalse(float.IsNaN(vicHipsY) || float.IsInfinity(vicHipsY), $"{fighter} Victory Hips.y must be finite");
+                Assert.IsFalse(float.IsNaN(vicLFY) || float.IsInfinity(vicLFY), $"{fighter} Victory LeftFoot.y must be finite");
+                Assert.IsFalse(float.IsNaN(vicRFY) || float.IsInfinity(vicRFY), $"{fighter} Victory RightFoot.y must be finite");
+                Assert.GreaterOrEqual(vicHipsY, -0.15f, $"{fighter} Victory Hips.y={vicHipsY:F4}m sank below arena floor");
+                Assert.GreaterOrEqual(vicLFY, -0.15f, $"{fighter} Victory LeftFoot.y={vicLFY:F4}m sank below arena floor");
+                Assert.GreaterOrEqual(vicRFY, -0.15f, $"{fighter} Victory RightFoot.y={vicRFY:F4}m sank below arena floor");
             }
 
             // 3. Validate Crouch, BlockCrouch, HitReactHeavy, RangedThrow, and ComboKickFinisher
@@ -1492,6 +1505,48 @@ namespace UnDFight.Tests
                 Debug.Log($"[PoseAudit][ComboKickFinisher] Jamal: Hips.y={ckfHipsY:F4}, LeftFoot.y={ckfLFY:F4}, RightFoot.y={ckfRFY:F4}");
                 Assert.GreaterOrEqual(ckfHipsY, 0.70f, $"Jamal ComboKickFinisher Hips.y={ckfHipsY:F4}m deformed");
             }
+        }
+
+        [Test]
+        public void Phase20_3_AllEightFighters_HaveDistinctLoopingMixamoVictoryDanceClips()
+        {
+            string[] fighters = { "Jamal", "Tiago", "Jomps", "Rochard", "Isaac", "Enomoto", "Gabubu", "Inganeis" };
+            var uniqueClips = new HashSet<AnimationClip>();
+            var uniquePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string fighter in fighters)
+            {
+                string aocPath = $"Assets/UnDFight/Art/Animations/AOC_{fighter}.overrideController";
+                var aoc = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(aocPath);
+                Assert.IsNotNull(aoc, $"Missing AnimatorOverrideController at {aocPath}");
+
+                var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(aoc.overridesCount);
+                aoc.GetOverrides(overrides);
+
+                AnimationClip victoryOverride = null;
+                for (int i = 0; i < overrides.Count; i++)
+                {
+                    if (overrides[i].Key != null && string.Equals(overrides[i].Key.name, "Victory", StringComparison.Ordinal))
+                    {
+                        victoryOverride = overrides[i].Value;
+                        break;
+                    }
+                }
+
+                Assert.IsNotNull(victoryOverride, $"{fighter} AOC must bind a non-null 'Victory' override clip");
+                Assert.IsTrue(victoryOverride.isLooping, $"{fighter} Victory clip must have loopTime enabled (isLooping == true)");
+                Assert.Greater(victoryOverride.length, 0.5f, $"{fighter} Victory clip duration must be > 0.5s");
+
+                string clipAssetPath = AssetDatabase.GetAssetPath(victoryOverride);
+                Assert.IsTrue(
+                    clipAssetPath.StartsWith("Assets/UnDFight/Art/Animations/Victory/", StringComparison.OrdinalIgnoreCase),
+                    $"{fighter} Victory clip must come from Assets/UnDFight/Art/Animations/Victory/, got '{clipAssetPath}'");
+
+                Assert.IsTrue(uniqueClips.Add(victoryOverride), $"Duplicate Victory AnimationClip detected on {fighter}: {clipAssetPath}");
+                Assert.IsTrue(uniquePaths.Add(clipAssetPath), $"Duplicate Victory FBX path detected on {fighter}: {clipAssetPath}");
+            }
+
+            Assert.AreEqual(8, uniqueClips.Count, "All 8 fighters must have distinct Mixamo Victory dance clips.");
         }
     }
 }

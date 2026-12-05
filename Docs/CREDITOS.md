@@ -32,6 +32,21 @@ Todos os lutadores utilizam rig **Humanoid com 52 ossos** (incluindo 30 ossos de
 | **Gabubu** | `Meshy_AI_Studio_Rocker_Pose_*` | `1,62 m` | `67 kg` | Leve • *Street Scrappy* | *Riff Destruidor* / *SOLO DESTRUIDOR* |
 | **Inganeis** *(Chefe Final Secreto)* | `Meshy_AI_The_Watchful_Executiv_*` | `1,70 m` | `120 kg` | Pesado • *Chefe Executivo* | *Decreto de Ferro* (Maço de Dinheiro + Onda de Choque) / *DECRETO SUPREMO* |
 
+### Animações Exclusivas de Dança de Vitória (**Adobe Mixamo** — `Assets/UnDFight/Art/Animations/Victory/`)
+
+Cada lutador possui um clipe Humanoid em loop contínuo (com *Bake Into Pose* de rotação, Y e XZ para `applyRootMotion = false`) vinculado ao slot `"Victory"` do seu `AOC_*.overrideController`:
+
+| Lutador | Dança de Vitória (Mixamo) | Arquivo Unity | Duração |
+|---|---|---|---:|
+| **Jamal** | *Macarena Dance* | `Victory_Jamal_Macarena.fbx` | `8,22 s` |
+| **Tiago** | *Chicken Dance* | `Victory_Tiago_ChickenDance.fbx` | `4,75 s` |
+| **Jomps** | *Dancing Maraschino Step* | `Victory_Jomps_MaraschinoStep.fbx` | `3,22 s` |
+| **Rochard** | *Head Spinning* | `Victory_Rochard_HeadSpinning.fbx` | `0,83 s` |
+| **Isaac** | *Snake Hip Hop Dance* | `Victory_Isaac_SnakeHipHop.fbx` | `15,25 s` |
+| **Enomoto** | *Gangnam Style* | `Victory_Enomoto_GangnamStyle.fbx` | `12,35 s` |
+| **Gabubu** | *Dancing* | `Victory_Gabubu_Dancing.fbx` | `12,37 s` |
+| **Inganeis** | *Flair* | `Victory_Inganeis_Flair.fbx` | `1,00 s` |
+
 ---
 
 ## 3. Modelos 3D Externos de Props & Projéteis
@@ -61,4 +76,4 @@ Todo o áudio do jogo é sintetizado em código C# sem dependência de arquivos 
 - **Simulação 60 Hz Determinística:** `FixedTickClock`, `FightSimulation`, `FighterController`, `MatchManager`, `CpuAiController`.
 - **Física de Cenário Híbrido v2:** `StagePhysicsLayers`, `StageInteractableManager`, `StageBreakableProp`, `StageThrowableProp`, `StageHangingProp`, `StageDynamicProp`, `StageWindController`, `StageWeatherController` (ver `Docs/FISICA_ARQUITETURA.md` e `Docs/PADRAO_CENARIOS.md`).
 - **Pipeline 3D / Blender (`5.2.0`):** `Tools/blender/character_pipeline.py` (29 clipes × 8 lutadores, auditoria quadro a quadro de chão e flexão de joelhos) e `Tools/blender/prop_pipeline.py`.
-- **Testes Automatizados:** `119` testes Edit Mode (`CombatSystemTests`, `WeightClassAndMovesetTests`, `StageInteractablesTests`, `MenuAndSettingsTests`, `CpuAndAudioTests`, `ArcadeTowerAndProgressionTests`, `FighterScalingTests`, `FightSimulationTests`, `UltimateSystemTests`, `ProjectilePropsAndRangedSpecialTests`, `BuildReadinessTests`) + `2` testes Play Mode (`StageThrowablePlayModeTests`).
+- **Testes Automatizados:** `124` testes Edit Mode (`CombatSystemTests`, `WeightClassAndMovesetTests`, `StageInteractablesTests`, `MenuAndSettingsTests`, `CpuAndAudioTests`, `ArcadeTowerAndProgressionTests`, `FighterScalingTests`, `FightSimulationTests`, `UltimateSystemTests`, `ProjectilePropsAndRangedSpecialTests`, `BuildReadinessTests`) + `2` testes Play Mode (`StageThrowablePlayModeTests`).

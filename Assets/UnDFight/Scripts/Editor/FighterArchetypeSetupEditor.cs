@@ -102,6 +102,26 @@ namespace UnDFight.Editor
         private const string EnomotoDataPath = "Assets/UnDFight/Data/FighterData_Enomoto.asset";
         private const string GabubuDataPath = "Assets/UnDFight/Data/FighterData_Gabubu.asset";
         private const string InganeisDataPath = "Assets/UnDFight/Data/FighterData_Inganeis.asset";
+        private const string JamalVictoryFbxPath = "Assets/UnDFight/Art/Animations/Victory/Victory_Jamal_Macarena.fbx";
+        private const string TiagoVictoryFbxPath = "Assets/UnDFight/Art/Animations/Victory/Victory_Tiago_ChickenDance.fbx";
+        private const string JompsVictoryFbxPath = "Assets/UnDFight/Art/Animations/Victory/Victory_Jomps_MaraschinoStep.fbx";
+        private const string RochardVictoryFbxPath = "Assets/UnDFight/Art/Animations/Victory/Victory_Rochard_HeadSpinning.fbx";
+        private const string IsaacVictoryFbxPath = "Assets/UnDFight/Art/Animations/Victory/Victory_Isaac_SnakeHipHop.fbx";
+        private const string EnomotoVictoryFbxPath = "Assets/UnDFight/Art/Animations/Victory/Victory_Enomoto_GangnamStyle.fbx";
+        private const string GabubuVictoryFbxPath = "Assets/UnDFight/Art/Animations/Victory/Victory_Gabubu_Dancing.fbx";
+        private const string InganeisVictoryFbxPath = "Assets/UnDFight/Art/Animations/Victory/Victory_Inganeis_Flair.fbx";
+
+        private static readonly Dictionary<string, string> VictoryFbxByOverridePath = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { JamalOverridePath, JamalVictoryFbxPath },
+            { TiagoOverridePath, TiagoVictoryFbxPath },
+            { JompsOverridePath, JompsVictoryFbxPath },
+            { RochardOverridePath, RochardVictoryFbxPath },
+            { IsaacOverridePath, IsaacVictoryFbxPath },
+            { EnomotoOverridePath, EnomotoVictoryFbxPath },
+            { GabubuOverridePath, GabubuVictoryFbxPath },
+            { InganeisOverridePath, InganeisVictoryFbxPath },
+        };
 
         private static readonly HashSet<string> LoopClipNames = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -587,6 +607,161 @@ namespace UnDFight.Editor
             AssetDatabase.Refresh();
 
             return $"Phase 18.6 complete: AC_Fighter.controller updated with surgical crossfades & BlockCrouch/RangedThrow/HitReactHeavy states; 8 AOCs refreshed: {string.Join(", ", updated)}.";
+        }
+
+        [MenuItem("UnDFight/Setup Fase 20.3 - Dancas de Vitoria (Mixamo)")]
+        public static void ApplyPhase20_3VictoryDancesSetupMenu()
+        {
+            string summary = ApplyPhase20_3VictoryDancesSetup();
+            Debug.Log("[UnDFight] " + summary);
+        }
+
+        /// <summary>
+        /// Phase 20.3: Configures all 8 Mixamo Victory dance FBX files as Humanoid looping clips
+        /// with Bake Into Pose (rotation/Y/XZ) and binds them to each fighter's AnimatorOverrideController.
+        /// </summary>
+        public static string ApplyPhase20_3VictoryDancesSetup()
+        {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+            (string name, string fbxPath, string overridePath, string victoryFbxPath)[] fighters =
+            {
+                ("Jamal",    JamalFbxPath,    JamalOverridePath,    JamalVictoryFbxPath),
+                ("Tiago",    TiagoFbxPath,    TiagoOverridePath,    TiagoVictoryFbxPath),
+                ("Jomps",    JompsFbxPath,    JompsOverridePath,    JompsVictoryFbxPath),
+                ("Rochard",  RochardFbxPath,  RochardOverridePath,  RochardVictoryFbxPath),
+                ("Isaac",    IsaacFbxPath,    IsaacOverridePath,    IsaacVictoryFbxPath),
+                ("Enomoto",  EnomotoFbxPath,  EnomotoOverridePath,  EnomotoVictoryFbxPath),
+                ("Gabubu",   GabubuFbxPath,   GabubuOverridePath,   GabubuVictoryFbxPath),
+                ("Inganeis", InganeisFbxPath, InganeisOverridePath, InganeisVictoryFbxPath),
+            };
+
+            var details = new List<string>(fighters.Length);
+            foreach (var (name, fbxPath, overridePath, victoryFbxPath) in fighters)
+            {
+                AnimationClip victoryClip = ConfigureMixamoVictoryClip(victoryFbxPath);
+                CreateOrUpdateOverrideController(overridePath, BaseControllerPath, fbxPath);
+                string fbxFile = Path.GetFileName(victoryFbxPath);
+                details.Add($"{name}={fbxFile} ({victoryClip.length:F2}s, loop={victoryClip.isLooping})");
+            }
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            return $"Phase 20.3 complete: 8 Mixamo Victory dances configured & bound to AOCs: {string.Join(" | ", details)}.";
+        }
+
+        public static AnimationClip ConfigureMixamoVictoryClip(string victoryFbxPath)
+        {
+            ModelImporter importer = AssetImporter.GetAtPath(victoryFbxPath) as ModelImporter;
+            if (importer == null)
+            {
+                throw new InvalidOperationException($"ModelImporter not found for Mixamo Victory FBX at '{victoryFbxPath}'.");
+            }
+
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            importer.importAnimation = true;
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.SaveAndReimport();
+
+            // Validate native Humanoid Avatar generated from X Bot
+            Avatar avatar = null;
+            foreach (UnityEngine.Object obj in AssetDatabase.LoadAllAssetsAtPath(victoryFbxPath))
+            {
+                if (obj is Avatar av)
+                {
+                    avatar = av;
+                    break;
+                }
+            }
+
+            if (avatar == null || !avatar.isValid || !avatar.isHuman)
+            {
+                throw new InvalidOperationException($"Invalid or non-Humanoid Avatar in Mixamo Victory FBX '{victoryFbxPath}'.");
+            }
+
+            ModelImporterClipAnimation[] sourceClips = importer.defaultClipAnimations;
+            if (sourceClips == null || sourceClips.Length == 0)
+            {
+                sourceClips = importer.clipAnimations;
+            }
+
+            ModelImporterClipAnimation primaryTake = null;
+            if (sourceClips != null)
+            {
+                for (int i = 0; i < sourceClips.Length; i++)
+                {
+                    ModelImporterClipAnimation candidate = sourceClips[i];
+                    if (candidate == null)
+                    {
+                        continue;
+                    }
+                    if (!string.IsNullOrEmpty(candidate.name) &&
+                        candidate.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+                    primaryTake = candidate;
+                    break;
+                }
+            }
+
+            if (primaryTake == null)
+            {
+                throw new InvalidOperationException($"No animation take found in Mixamo Victory FBX '{victoryFbxPath}'.");
+            }
+
+            var configured = new ModelImporterClipAnimation
+            {
+                name = "Victory",
+                takeName = primaryTake.takeName,
+                firstFrame = primaryTake.firstFrame,
+                lastFrame = primaryTake.lastFrame,
+                loop = true,
+                loopTime = true,
+                loopPose = false,
+                lockRootRotation = true,
+                lockRootHeightY = true,
+                lockRootPositionXZ = true,
+                keepOriginalOrientation = true,
+                keepOriginalPositionY = true,
+                keepOriginalPositionXZ = true,
+                heightFromFeet = false,
+            };
+
+            importer.clipAnimations = new[] { configured };
+            importer.SaveAndReimport();
+
+            AnimationClip clip = LoadMixamoVictoryClip(victoryFbxPath);
+            if (clip == null)
+            {
+                throw new InvalidOperationException($"Configured 'Victory' AnimationClip missing after reimport of '{victoryFbxPath}'.");
+            }
+
+            return clip;
+        }
+
+        private static AnimationClip LoadMixamoVictoryClip(string victoryFbxPath)
+        {
+            if (string.IsNullOrEmpty(victoryFbxPath))
+            {
+                return null;
+            }
+
+            AnimationClip fallback = null;
+            foreach (UnityEngine.Object obj in AssetDatabase.LoadAllAssetsAtPath(victoryFbxPath))
+            {
+                if (obj is AnimationClip clip && !clip.name.StartsWith("__preview__", StringComparison.Ordinal))
+                {
+                    if (string.Equals(clip.name, "Victory", StringComparison.Ordinal))
+                    {
+                        return clip;
+                    }
+                    fallback ??= clip;
+                }
+            }
+            return fallback;
         }
 
         public static string ApplyPhase18_1UltimateSetup()
@@ -1726,6 +1901,16 @@ namespace UnDFight.Editor
                 if (!clipsByName.ContainsKey(req))
                 {
                     throw new InvalidOperationException($"Clip '{req}' missing from {fbxPath}");
+                }
+            }
+
+            // Phase 20.3: Preserve exclusive Mixamo Victory dance clip whenever present for this fighter
+            if (VictoryFbxByOverridePath.TryGetValue(overridePath, out string victoryFbxPath))
+            {
+                AnimationClip mixamoVictoryClip = LoadMixamoVictoryClip(victoryFbxPath);
+                if (mixamoVictoryClip != null)
+                {
+                    clipsByName["Victory"] = mixamoVictoryClip;
                 }
             }
 
