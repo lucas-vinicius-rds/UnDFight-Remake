@@ -441,5 +441,80 @@ namespace UnDFight.Tests
             audioMgr.ApplyVolumes(settings);
             Assert.AreEqual(0.70f * 0.45f, audioMgr.MusicSource.volume, 1e-3f);
         }
+
+        [Test]
+        public void Phase21_1_BgmRestartPolicyAndMatchManagerOnMatchRestarted_WorkAsExpected()
+        {
+            BgmMusicCatalog catalog = Resources.Load<BgmMusicCatalog>(BgmMusicCatalog.ResourcesLoadPath);
+            Assert.IsNotNull(catalog);
+            Assert.IsTrue(catalog.restartOnMatchAndReturnToMenu, "BgmMusicCatalog.restartOnMatchAndReturnToMenu must default to true.");
+
+            // Scene transition restart policy
+            Assert.IsFalse(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.Menu, BgmTheme.Menu, hasStarted: false));
+            Assert.IsFalse(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.Menu, BgmTheme.Menu, hasStarted: true));
+
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.Menu, BgmTheme.ArenaFavela, hasStarted: true));
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.Menu, BgmTheme.ArenaUnDF, hasStarted: true));
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.Menu, BgmTheme.ArenaCadeiaBoss, hasStarted: true));
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.Menu, BgmTheme.Training, hasStarted: true));
+
+            // Next Tower match / switching arenas restarts from 0:00
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.ArenaFavela, BgmTheme.ArenaUnDF, hasStarted: true));
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.ArenaUnDF, BgmTheme.ArenaCadeiaBoss, hasStarted: true));
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.ArenaFavela, BgmTheme.ArenaFavela, hasStarted: true));
+
+            // Returning from match/training to MainMenu or CharacterSelect restarts from 0:00
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.ArenaFavela, BgmTheme.Menu, hasStarted: true));
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.ArenaCadeiaBoss, BgmTheme.Menu, hasStarted: true));
+            Assert.IsTrue(FightAudioManager.ShouldRestartBgmOnSceneTransition(BgmTheme.Training, BgmTheme.Menu, hasStarted: true));
+
+            // FightAudioManager restart without duplicate crossfade
+            var audioGo = Track(new GameObject("Test_AudioManager_Phase21_1"));
+            var audioMgr = audioGo.AddComponent<FightAudioManager>();
+            audioMgr.EnsureAudioReady();
+            audioMgr.SwitchBgmToTheme(BgmTheme.Menu, immediate: true);
+            AudioSource primarySource = audioMgr.MusicSource;
+
+            audioMgr.SwitchBgmToTheme(BgmTheme.ArenaFavela, immediate: false, restartIfSameClip: true);
+            Assert.AreEqual(BgmTheme.ArenaFavela, audioMgr.CurrentBgmTheme);
+            Assert.IsFalse(audioMgr.IsCrossfading, "Restarting the same clip must not trigger overlapping self-crossfade.");
+            Assert.AreSame(primarySource, audioMgr.MusicSource);
+            Assert.LessOrEqual(audioMgr.MusicSource.time, 0.1f);
+            Assert.AreEqual(1.0f, audioMgr.MusicSource.pitch, 1e-3f);
+            Assert.IsFalse(audioMgr.IsCriticalMusicActive);
+
+            audioMgr.RestartCurrentBgmFromBeginning(resetClimax: true);
+            Assert.IsFalse(audioMgr.IsCrossfading);
+            Assert.LessOrEqual(audioMgr.MusicSource.time, 0.1f);
+
+            // MatchManager.OnMatchRestarted must NOT fire on initial InitializeMatch, but MUST fire on subsequent RestartMatch calls
+            var (_, match, _, _, _) = CreateCpuRig(CpuDifficulty.Medium, withMatchManager: true);
+            int restartEventCount = 0;
+            MatchManager lastSender = null;
+            match.OnMatchRestarted += sender =>
+            {
+                restartEventCount++;
+                lastSender = sender;
+            };
+
+            // Re-running InitializeMatch should not fire OnMatchRestarted
+            var freshSimGo = Track(new GameObject("Test_MatchRestartInitSim"));
+            var freshSim = freshSimGo.AddComponent<FightSimulation>();
+            var freshMatch = freshSimGo.AddComponent<MatchManager>();
+            int freshRestartCount = 0;
+            freshMatch.OnMatchRestarted += _ => freshRestartCount++;
+            freshMatch.InitializeMatch(freshSim, trainingModeOverride: false);
+            Assert.AreEqual(0, freshRestartCount, "InitializeMatch must not fire OnMatchRestarted during initial scene load.");
+
+            // Subsequent RestartMatch calls (Rematch, Continue, Pause -> Restart, R key) MUST fire OnMatchRestarted
+            freshMatch.RestartMatch();
+            Assert.AreEqual(1, freshRestartCount, "First manual RestartMatch after InitializeMatch must fire OnMatchRestarted.");
+            freshMatch.RestartMatch();
+            Assert.AreEqual(2, freshRestartCount, "Second manual RestartMatch must fire OnMatchRestarted again.");
+
+            match.RestartMatch();
+            Assert.AreEqual(1, restartEventCount);
+            Assert.AreSame(match, lastSender);
+        }
     }
 }

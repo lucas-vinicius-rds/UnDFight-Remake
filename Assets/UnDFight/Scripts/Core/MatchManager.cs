@@ -33,6 +33,7 @@ namespace UnDFight
         [SerializeField] private bool autoStartOnAwake = true;
 
         private bool _initialized;
+        private bool _hasCompletedInitialStart;
         private bool _wasTimeOver;
 
         public MatchPhase Phase { get; private set; } = MatchPhase.RoundIntro;
@@ -54,6 +55,7 @@ namespace UnDFight
         public bool CombatActive => Phase == MatchPhase.Fighting;
 
         public event Action<MatchManager> OnMatchStateChanged;
+        public event Action<MatchManager> OnMatchRestarted;
         public event Action OnRoundStarted;
 
         private void Awake()
@@ -111,7 +113,9 @@ namespace UnDFight
             ConfigureCpuAiForCurrentMode();
 
             _initialized = true;
-            RestartMatch();
+            _hasCompletedInitialStart = false;
+            RestartMatchInternal(notifyRestart: false);
+            _hasCompletedInitialStart = true;
         }
 
         public void ConfigureCpuAiForCurrentMode()
@@ -150,6 +154,13 @@ namespace UnDFight
 
         public void RestartMatch()
         {
+            bool shouldNotify = _hasCompletedInitialStart;
+            RestartMatchInternal(notifyRestart: shouldNotify);
+            _hasCompletedInitialStart = true;
+        }
+
+        private void RestartMatchInternal(bool notifyRestart)
+        {
             if (simulation != null)
             {
                 simulation.SetPaused(false);
@@ -173,6 +184,11 @@ namespace UnDFight
                 }
             }
             StartRound();
+
+            if (notifyRestart)
+            {
+                OnMatchRestarted?.Invoke(this);
+            }
         }
 
         public void StartRound()

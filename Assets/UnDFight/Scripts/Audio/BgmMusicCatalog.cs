@@ -24,6 +24,7 @@ namespace UnDFight
 
         [Header("Playback Behavior")]
         public bool preserveOriginalPitchOnCustomTracks = true;
+        public bool restartOnMatchAndReturnToMenu = true;
 
         /// <summary>
         /// Returns the theme-specific custom AudioClip when assigned, otherwise falls back to defaultTrack

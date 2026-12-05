@@ -19,3 +19,4 @@ MonoBehaviour:
   arenaCadeiaBossTrack: {fileID: 8300000, guid: e5b7cbac3c19024478e7a721383345af, type: 3}
   trainingTrack: {fileID: 8300000, guid: e5b7cbac3c19024478e7a721383345af, type: 3}
   preserveOriginalPitchOnCustomTracks: 1
+  restartOnMatchAndReturnToMenu: 1

@@ -94,6 +94,18 @@ namespace UnDFight
             (int)_currentTheme < _bgmThemeIsCustom.Length &&
             _bgmThemeIsCustom[(int)_currentTheme];
 
+        private bool ShouldRestartOnMatchAndReturnToMenu =>
+            _bgmMusicCatalog == null || _bgmMusicCatalog.restartOnMatchAndReturnToMenu;
+
+        public static bool ShouldRestartBgmOnSceneTransition(BgmTheme previousTheme, BgmTheme nextTheme, bool hasStarted)
+        {
+            if (nextTheme != BgmTheme.Menu)
+            {
+                return true;
+            }
+            return hasStarted && previousTheme != BgmTheme.Menu && nextTheme == BgmTheme.Menu;
+        }
+
         public AudioClip GetBgmClipForTheme(BgmTheme theme)
         {
             GenerateClipsIfNeeded();
@@ -585,17 +597,27 @@ namespace UnDFight
 
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            BgmTheme previousTheme = _currentTheme;
+            bool hadStarted = _hasStartedMusic;
+
             _lastGongBanner = string.Empty;
             _isCriticalMusicActive = false;
             StopWeatherAmbience();
-            BindSceneGameplaySources();
+            BindSceneGameplaySources(switchBgm: false);
+
             if (Application.isPlaying)
             {
-                SwitchBgmThemeIfNeeded(immediate: false);
+                BgmTheme targetTheme = ResolveBgmThemeForContext(scene.name, _boundSimulation);
+                bool shouldRestart = ShouldRestartBgmOnSceneTransition(previousTheme, targetTheme, hadStarted);
+                if (shouldRestart && ShouldRestartOnMatchAndReturnToMenu)
+                {
+                    ResetCriticalMusicState();
+                }
+                SwitchBgmToTheme(targetTheme, immediate: false, restartIfSameClip: shouldRestart);
             }
         }
 
-        private void BindSceneGameplaySources()
+        private void BindSceneGameplaySources(bool switchBgm = true)
         {
             UnbindGameplaySources();
 
@@ -614,9 +636,10 @@ namespace UnDFight
             if (_boundMatchManager != null)
             {
                 _boundMatchManager.OnMatchStateChanged += HandleMatchStateChanged;
+                _boundMatchManager.OnMatchRestarted += HandleMatchRestarted;
             }
 
-            if (Application.isPlaying && _clipsGenerated)
+            if (switchBgm && Application.isPlaying && _clipsGenerated)
             {
                 SwitchBgmThemeIfNeeded(immediate: !_hasStartedMusic);
             }
@@ -638,7 +661,56 @@ namespace UnDFight
             if (_boundMatchManager != null)
             {
                 _boundMatchManager.OnMatchStateChanged -= HandleMatchStateChanged;
+                _boundMatchManager.OnMatchRestarted -= HandleMatchRestarted;
                 _boundMatchManager = null;
+            }
+        }
+
+        private void HandleMatchRestarted(MatchManager match)
+        {
+            if (Application.isPlaying && ShouldRestartOnMatchAndReturnToMenu)
+            {
+                RestartCurrentBgmFromBeginning(resetClimax: true);
+            }
+        }
+
+        private void ResetCriticalMusicState()
+        {
+            _isCriticalMusicActive = false;
+            _currentMusicPitch = 1f;
+            _climaxGainMultiplier = 1f;
+        }
+
+        public void RestartCurrentBgmFromBeginning(bool resetClimax = true)
+        {
+            EnsureSources();
+
+            if (_outgoingMusicSource != null)
+            {
+                if (_outgoingMusicSource.isPlaying)
+                {
+                    _outgoingMusicSource.Stop();
+                }
+                _outgoingMusicSource.volume = 0f;
+                _outgoingMusicSource.clip = null;
+            }
+            _isCrossfading = false;
+            _crossfadeElapsed = 0f;
+
+            if (resetClimax)
+            {
+                ResetCriticalMusicState();
+            }
+
+            if (_activeMusicSource != null && _activeMusicSource.clip != null)
+            {
+                _activeMusicSource.Stop();
+                _activeMusicSource.time = 0f;
+                _activeMusicSource.loop = true;
+                _activeMusicSource.pitch = _currentMusicPitch;
+                _activeMusicSource.volume = TargetMusicVolume;
+                _activeMusicSource.Play();
+                _hasStartedMusic = true;
             }
         }
 
@@ -656,10 +728,10 @@ namespace UnDFight
         {
             string sceneName = SceneManager.GetActiveScene().name;
             BgmTheme targetTheme = ResolveBgmThemeForContext(sceneName, _boundSimulation);
-            SwitchBgmToTheme(targetTheme, immediate);
+            SwitchBgmToTheme(targetTheme, immediate, restartIfSameClip: false);
         }
 
-        public void SwitchBgmToTheme(BgmTheme targetTheme, bool immediate)
+        public void SwitchBgmToTheme(BgmTheme targetTheme, bool immediate, bool restartIfSameClip = false)
         {
             EnsureSources();
             GenerateClipsIfNeeded();
@@ -671,14 +743,24 @@ namespace UnDFight
                 return;
             }
 
-            // Avoid self-crossfading or restarting when transitioning across scenes/themes that share the same track
+            // Avoid self-crossfading when transitioning across scenes/themes that share the same track.
+            // Optionally restart cleanly from 0:00 when entering a match or returning from a match to the menu.
             if (_hasStartedMusic && _activeMusicSource.clip == targetClip && _activeMusicSource.isPlaying)
             {
                 _currentTheme = targetTheme;
+                if (restartIfSameClip && ShouldRestartOnMatchAndReturnToMenu)
+                {
+                    RestartCurrentBgmFromBeginning(resetClimax: true);
+                }
                 return;
             }
 
             _currentTheme = targetTheme;
+
+            if (restartIfSameClip && ShouldRestartOnMatchAndReturnToMenu)
+            {
+                ResetCriticalMusicState();
+            }
 
             if (immediate || !_hasStartedMusic || !_activeMusicSource.isPlaying || _activeMusicSource.clip == null)
             {

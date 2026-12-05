@@ -94,6 +94,7 @@ namespace UnDFight.Editor
             catalog.arenaCadeiaBossTrack = bgmClip;
             catalog.trainingTrack = bgmClip;
             catalog.preserveOriginalPitchOnCustomTracks = true;
+            catalog.restartOnMatchAndReturnToMenu = true;
 
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
