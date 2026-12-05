@@ -1389,16 +1389,72 @@ namespace UnDFight.Tests
                 Assert.Less(walkRFY, 0.35f, $"{fighter} WalkForward RightFoot.y={walkRFY:F4}m too high");
 
                 p1.SetMatchResultPose(FighterState.Victory);
-                sim.StepSimulationTicks(20);
-                Assert.IsTrue(IsAnimatorInOrTransitioningTo(p1Anim, "Victory"), $"{fighter} should enter Victory");
-                MeasureHumanoidPose(p1Anim, $"{fighter}.Victory", out float vicHipsY, out float vicLFY, out float vicRFY);
-                Debug.Log($"[PoseAudit][Victory] {fighter}: Hips.y={vicHipsY:F4}, LeftFoot.y={vicLFY:F4}, RightFoot.y={vicRFY:F4}");
-                Assert.IsFalse(float.IsNaN(vicHipsY) || float.IsInfinity(vicHipsY), $"{fighter} Victory Hips.y must be finite");
-                Assert.IsFalse(float.IsNaN(vicLFY) || float.IsInfinity(vicLFY), $"{fighter} Victory LeftFoot.y must be finite");
-                Assert.IsFalse(float.IsNaN(vicRFY) || float.IsInfinity(vicRFY), $"{fighter} Victory RightFoot.y must be finite");
-                Assert.GreaterOrEqual(vicHipsY, -0.15f, $"{fighter} Victory Hips.y={vicHipsY:F4}m sank below arena floor");
-                Assert.GreaterOrEqual(vicLFY, -0.15f, $"{fighter} Victory LeftFoot.y={vicLFY:F4}m sank below arena floor");
-                Assert.GreaterOrEqual(vicRFY, -0.15f, $"{fighter} Victory RightFoot.y={vicRFY:F4}m sank below arena floor");
+
+                // Phase 20.4: Multi-tick Victory dance PoseAudit (ticks 10, 30, 60, 100)
+                int[] sampleTicks = { 10, 30, 60, 100 };
+                int prevTick = 0;
+                float minBoneY = float.MaxValue;
+                float minHandToTorsoDist = float.MaxValue;
+                float minForearmToTorsoDist = float.MaxValue;
+                float sumHandToTorsoDist = 0f;
+                int handSamples = 0;
+
+                foreach (int targetTick in sampleTicks)
+                {
+                    sim.StepSimulationTicks(targetTick - prevTick);
+                    prevTick = targetTick;
+                    Assert.IsTrue(IsAnimatorInOrTransitioningTo(p1Anim, "Victory"), $"{fighter} should stay in Victory at tick {targetTick}");
+
+                    MeasureHumanoidPose(p1Anim, $"{fighter}.Victory@{targetTick}", out float vicHipsY, out float vicLFY, out float vicRFY);
+                    Transform hipsT = p1Anim.GetBoneTransform(HumanBodyBones.Hips);
+                    Transform chestT = p1Anim.GetBoneTransform(HumanBodyBones.Chest);
+                    Transform headT = p1Anim.GetBoneTransform(HumanBodyBones.Head);
+                    Transform leftHandT = p1Anim.GetBoneTransform(HumanBodyBones.LeftHand);
+                    Transform rightHandT = p1Anim.GetBoneTransform(HumanBodyBones.RightHand);
+                    Transform leftLowerArmT = p1Anim.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                    Transform rightLowerArmT = p1Anim.GetBoneTransform(HumanBodyBones.RightLowerArm);
+
+                    Assert.IsNotNull(chestT, $"{fighter} missing Chest bone");
+                    Assert.IsNotNull(headT, $"{fighter} missing Head bone");
+                    Assert.IsNotNull(leftHandT, $"{fighter} missing LeftHand bone");
+                    Assert.IsNotNull(rightHandT, $"{fighter} missing RightHand bone");
+                    Assert.IsNotNull(leftLowerArmT, $"{fighter} missing LeftLowerArm bone");
+                    Assert.IsNotNull(rightLowerArmT, $"{fighter} missing RightLowerArm bone");
+
+                    Vector3 chestPos = chestT.position;
+                    Vector3 headPos = headT.position;
+                    Vector3 hipsPos = hipsT.position;
+                    Vector3 lhPos = leftHandT.position;
+                    Vector3 rhPos = rightHandT.position;
+                    Vector3 lfaPos = leftLowerArmT.position;
+                    Vector3 rfaPos = rightLowerArmT.position;
+
+                    foreach (Vector3 pt in new[] { hipsPos, chestPos, headPos, lhPos, rhPos, lfaPos, rfaPos })
+                    {
+                        Assert.IsFalse(float.IsNaN(pt.x) || float.IsNaN(pt.y) || float.IsNaN(pt.z), $"{fighter} Victory@{targetTick} bone position must be finite");
+                        Assert.IsFalse(float.IsInfinity(pt.x) || float.IsInfinity(pt.y) || float.IsInfinity(pt.z), $"{fighter} Victory@{targetTick} bone position must be finite");
+                    }
+
+                    minBoneY = Mathf.Min(minBoneY, vicHipsY, vicLFY, vicRFY, chestPos.y, headPos.y, lhPos.y, rhPos.y, lfaPos.y, rfaPos.y);
+
+                    // Horizontal/3D distance from hands & forearms to torso center (Chest)
+                    float lhDist = Vector3.Distance(lhPos, chestPos);
+                    float rhDist = Vector3.Distance(rhPos, chestPos);
+                    float lfaDist = Vector3.Distance(lfaPos, chestPos);
+                    float rfaDist = Vector3.Distance(rfaPos, chestPos);
+
+                    minHandToTorsoDist = Mathf.Min(minHandToTorsoDist, lhDist, rhDist);
+                    minForearmToTorsoDist = Mathf.Min(minForearmToTorsoDist, lfaDist, rfaDist);
+                    sumHandToTorsoDist += lhDist + rhDist;
+                    handSamples += 2;
+                }
+
+                float avgHandToTorsoDist = sumHandToTorsoDist / Mathf.Max(1, handSamples);
+                Debug.Log($"[PoseAudit][VictoryMultiTick] {fighter}: minBoneY={minBoneY:F3}m, minHandToChest={minHandToTorsoDist:F3}m, avgHandToChest={avgHandToTorsoDist:F3}m, minForearmToChest={minForearmToTorsoDist:F3}m");
+
+                Assert.GreaterOrEqual(minBoneY, -0.15f, $"{fighter} Victory bone sank below arena floor (minBoneY={minBoneY:F3}m)");
+                Assert.GreaterOrEqual(avgHandToTorsoDist, 0.18f, $"{fighter} Victory hands collapsed into torso (avgHandToChest={avgHandToTorsoDist:F3}m)");
+                Assert.GreaterOrEqual(minForearmToTorsoDist, 0.14f, $"{fighter} Victory forearm collapsed into chest center (minForearmToChest={minForearmToTorsoDist:F3}m)");
             }
 
             // 3. Validate Crouch, BlockCrouch, HitReactHeavy, RangedThrow, and ComboKickFinisher
@@ -1547,6 +1603,62 @@ namespace UnDFight.Tests
             }
 
             Assert.AreEqual(8, uniqueClips.Count, "All 8 fighters must have distinct Mixamo Victory dance clips.");
+        }
+
+        [Test]
+        public void Phase20_4_MixamoVictoryAvatars_HaveCanonicalTPoseAndZeroStretch()
+        {
+            string[] victoryFbxPaths =
+            {
+                "Assets/UnDFight/Art/Animations/Victory/Victory_Jamal_Macarena.fbx",
+                "Assets/UnDFight/Art/Animations/Victory/Victory_Tiago_ChickenDance.fbx",
+                "Assets/UnDFight/Art/Animations/Victory/Victory_Jomps_MaraschinoStep.fbx",
+                "Assets/UnDFight/Art/Animations/Victory/Victory_Rochard_HeadSpinning.fbx",
+                "Assets/UnDFight/Art/Animations/Victory/Victory_Isaac_SnakeHipHop.fbx",
+                "Assets/UnDFight/Art/Animations/Victory/Victory_Enomoto_GangnamStyle.fbx",
+                "Assets/UnDFight/Art/Animations/Victory/Victory_Gabubu_Dancing.fbx",
+                "Assets/UnDFight/Art/Animations/Victory/Victory_Inganeis_Flair.fbx",
+            };
+
+            string[] zeroLocalRotationBones =
+            {
+                "mixamorig:Hips",
+                "mixamorig:Spine",
+                "mixamorig:Spine1",
+                "mixamorig:Spine2",
+                "mixamorig:LeftArm",
+                "mixamorig:LeftForeArm",
+                "mixamorig:RightArm",
+                "mixamorig:RightForeArm",
+            };
+
+            foreach (string path in victoryFbxPaths)
+            {
+                var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+                Assert.IsNotNull(importer, $"Missing ModelImporter at {path}");
+                Assert.AreEqual(ModelImporterAnimationType.Human, importer.animationType, $"{path} must be Humanoid");
+
+                HumanDescription desc = importer.humanDescription;
+                Assert.AreEqual(0f, desc.armStretch, 0.0001f, $"{path} must have armStretch == 0");
+                Assert.AreEqual(0f, desc.legStretch, 0.0001f, $"{path} must have legStretch == 0");
+                Assert.IsNotNull(desc.skeleton, $"{path} missing HumanDescription.skeleton");
+
+                var byName = new Dictionary<string, SkeletonBone>(StringComparer.Ordinal);
+                foreach (SkeletonBone sb in desc.skeleton)
+                {
+                    if (!byName.ContainsKey(sb.name))
+                    {
+                        byName.Add(sb.name, sb);
+                    }
+                }
+
+                foreach (string boneName in zeroLocalRotationBones)
+                {
+                    Assert.IsTrue(byName.ContainsKey(boneName), $"{path} skeleton missing '{boneName}'");
+                    float angle = Quaternion.Angle(byName[boneName].rotation, Quaternion.identity);
+                    Assert.Less(angle, 1.0f, $"{path} skeleton '{boneName}' is not in canonical T-Pose (angle={angle:F2}deg)");
+                }
+            }
         }
     }
 }

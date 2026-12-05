@@ -659,13 +659,61 @@ namespace UnDFight.Editor
                 throw new InvalidOperationException($"ModelImporter not found for Mixamo Victory FBX at '{victoryFbxPath}'.");
             }
 
+            // Step 1: Import FBX without animations or avatar to inspect whether the FBX carries a true Rest T-Pose
+            // instead of baking Frame 0 of the dance into HumanDescription.skeleton.
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            importer.importAnimation = false;
+            importer.animationType = ModelImporterAnimationType.None;
+            importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+            importer.SaveAndReimport();
+
+            GameObject fbxRoot = AssetDatabase.LoadAssetAtPath<GameObject>(victoryFbxPath);
+            if (fbxRoot == null)
+            {
+                throw new InvalidOperationException($"FBX root GameObject not found at '{victoryFbxPath}'.");
+            }
+
+            HumanDescription tPoseDesc;
+            bool nativeTPoseValid = IsMixamoHierarchyInCanonicalTPose(fbxRoot.transform, out string tPoseCheckReason);
+            if (nativeTPoseValid)
+            {
+                tPoseDesc = BuildMixamoCanonicalHumanDescription(fbxRoot.transform);
+                Debug.Log($"[UnDFight] Mixamo Victory '{Path.GetFileName(victoryFbxPath)}': native Rest T-Pose verified.");
+            }
+            else
+            {
+                // Step 2 (Critical fallback): Mixamo 'Without Skin' FBXs often embed Frame 0 in bone transforms
+                // even when importAnimation=false. Clone in memory, enforce canonical T-Pose mathematically, and
+                // extract HumanDescription.skeleton from the canonical T-Pose hierarchy.
+                GameObject tempClone = UnityEngine.Object.Instantiate(fbxRoot);
+                try
+                {
+                    tempClone.name = fbxRoot.name;
+                    EnforceMixamoCanonicalTPose(tempClone.transform);
+                    if (!IsMixamoHierarchyInCanonicalTPose(tempClone.transform, out string postFixReason))
+                    {
+                        throw new InvalidOperationException(
+                            $"Canonical T-Pose enforcement failed for '{victoryFbxPath}': {postFixReason}");
+                    }
+                    tPoseDesc = BuildMixamoCanonicalHumanDescription(tempClone.transform);
+                    Debug.Log($"[UnDFight] Mixamo Victory '{Path.GetFileName(victoryFbxPath)}': enforced canonical T-Pose (raw check: {tPoseCheckReason}).");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(tempClone);
+                }
+            }
+
+            // Step 3: Re-enable animation import + Humanoid Avatar with the verified T-Pose HumanDescription.
+            importer = AssetImporter.GetAtPath(victoryFbxPath) as ModelImporter ?? importer;
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
             importer.importAnimation = true;
             importer.animationType = ModelImporterAnimationType.Human;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.humanDescription = tPoseDesc;
             importer.SaveAndReimport();
 
-            // Validate native Humanoid Avatar generated from X Bot
+            // Validate Humanoid Avatar generated from canonical T-Pose X Bot
             Avatar avatar = null;
             foreach (UnityEngine.Object obj in AssetDatabase.LoadAllAssetsAtPath(victoryFbxPath))
             {
@@ -681,6 +729,7 @@ namespace UnDFight.Editor
                 throw new InvalidOperationException($"Invalid or non-Humanoid Avatar in Mixamo Victory FBX '{victoryFbxPath}'.");
             }
 
+            importer = AssetImporter.GetAtPath(victoryFbxPath) as ModelImporter ?? importer;
             ModelImporterClipAnimation[] sourceClips = importer.defaultClipAnimations;
             if (sourceClips == null || sourceClips.Length == 0)
             {
@@ -730,6 +779,7 @@ namespace UnDFight.Editor
                 heightFromFeet = false,
             };
 
+            importer.humanDescription = tPoseDesc;
             importer.clipAnimations = new[] { configured };
             importer.SaveAndReimport();
 
@@ -740,6 +790,337 @@ namespace UnDFight.Editor
             }
 
             return clip;
+        }
+
+        private static Dictionary<string, Transform> CollectBoneMapByName(Transform root)
+        {
+            var map = new Dictionary<string, Transform>(StringComparer.Ordinal);
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (!map.ContainsKey(t.name))
+                {
+                    map.Add(t.name, t);
+                }
+            }
+            return map;
+        }
+
+        private static bool IsMixamoHierarchyInCanonicalTPose(Transform root, out string reason)
+        {
+            var bones = CollectBoneMapByName(root);
+            string[] required =
+            {
+                "mixamorig:Hips", "mixamorig:Spine", "mixamorig:Spine1", "mixamorig:Spine2",
+                "mixamorig:Neck", "mixamorig:Head",
+                "mixamorig:LeftShoulder", "mixamorig:LeftArm", "mixamorig:LeftForeArm", "mixamorig:LeftHand",
+                "mixamorig:RightShoulder", "mixamorig:RightArm", "mixamorig:RightForeArm", "mixamorig:RightHand",
+                "mixamorig:LeftUpLeg", "mixamorig:LeftLeg", "mixamorig:LeftFoot",
+                "mixamorig:RightUpLeg", "mixamorig:RightLeg", "mixamorig:RightFoot"
+            };
+            foreach (string boneName in required)
+            {
+                if (!bones.ContainsKey(boneName))
+                {
+                    reason = $"missing bone '{boneName}'";
+                    return false;
+                }
+            }
+
+            Transform hips = bones["mixamorig:Hips"];
+            Transform head = bones["mixamorig:Head"];
+            Transform leftArm = bones["mixamorig:LeftArm"];
+            Transform leftForeArm = bones["mixamorig:LeftForeArm"];
+            Transform leftHand = bones["mixamorig:LeftHand"];
+            Transform rightArm = bones["mixamorig:RightArm"];
+            Transform rightForeArm = bones["mixamorig:RightForeArm"];
+            Transform rightHand = bones["mixamorig:RightHand"];
+            Transform leftLeg = bones["mixamorig:LeftLeg"];
+            Transform rightLeg = bones["mixamorig:RightLeg"];
+
+            if (hips.position.y < 0.78f)
+            {
+                reason = $"Hips.y={hips.position.y:F3}m (<0.78m)";
+                return false;
+            }
+            if (Quaternion.Angle(hips.rotation, Quaternion.identity) > 10f)
+            {
+                reason = $"Hips tilt={Quaternion.Angle(hips.rotation, Quaternion.identity):F1}deg";
+                return false;
+            }
+            if (head.position.y - hips.position.y < 0.45f ||
+                Mathf.Abs(head.position.x - hips.position.x) > 0.08f)
+            {
+                reason = $"Spine/Head not upright (Head={head.position}, Hips={hips.position})";
+                return false;
+            }
+
+            float leftArmDy = Mathf.Abs(leftHand.position.y - leftArm.position.y);
+            float rightArmDy = Mathf.Abs(rightHand.position.y - rightArm.position.y);
+            float leftArmDz = Mathf.Abs(leftHand.position.z - leftArm.position.z);
+            float rightArmDz = Mathf.Abs(rightHand.position.z - rightArm.position.z);
+            if (leftArmDy >= 0.08f || rightArmDy >= 0.08f || leftArmDz >= 0.08f || rightArmDz >= 0.08f)
+            {
+                reason = $"Arms not horizontal (L dy={leftArmDy:F3},dz={leftArmDz:F3}; R dy={rightArmDy:F3},dz={rightArmDz:F3})";
+                return false;
+            }
+
+            // On Mixamo X Bot facing +Z: Left arm extends toward -X, Right arm extends toward +X
+            if (leftArm.position.x - leftHand.position.x < 0.35f || rightHand.position.x - rightArm.position.x < 0.35f)
+            {
+                reason = $"Arms not extended laterally (L dx={leftArm.position.x - leftHand.position.x:F3}, R dx={rightHand.position.x - rightArm.position.x:F3})";
+                return false;
+            }
+
+            float leftArmAngle = Quaternion.Angle(leftArm.localRotation, Quaternion.identity);
+            float rightArmAngle = Quaternion.Angle(rightArm.localRotation, Quaternion.identity);
+            float leftForeArmAngle = Quaternion.Angle(leftForeArm.localRotation, Quaternion.identity);
+            float rightForeArmAngle = Quaternion.Angle(rightForeArm.localRotation, Quaternion.identity);
+            if (leftArmAngle > 12f || rightArmAngle > 12f || leftForeArmAngle > 12f || rightForeArmAngle > 12f)
+            {
+                reason = $"Arm local rotations non-zero (LA={leftArmAngle:F1}, RA={rightArmAngle:F1}, LFA={leftForeArmAngle:F1}, RFA={rightForeArmAngle:F1})";
+                return false;
+            }
+
+            float leftLegAngle = Quaternion.Angle(leftLeg.localRotation, Quaternion.identity);
+            float rightLegAngle = Quaternion.Angle(rightLeg.localRotation, Quaternion.identity);
+            if (leftLegAngle > 12f || rightLegAngle > 12f)
+            {
+                reason = $"Knees bent (LL={leftLegAngle:F1}, RL={rightLegAngle:F1})";
+                return false;
+            }
+
+            reason = "ok";
+            return true;
+        }
+
+        private static void EnforceMixamoCanonicalTPose(Transform root)
+        {
+            root.position = Vector3.zero;
+            root.rotation = Quaternion.identity;
+            root.localScale = Vector3.one;
+
+            var bones = CollectBoneMapByName(root);
+
+            // Compute standing hips height from invariant bone lengths so inverted animations
+            // (e.g. Head Spinning / Flair) still get a valid upright standing T-Pose.
+            float standingHipsY = 1.025f;
+            if (bones.TryGetValue("mixamorig:LeftUpLeg", out Transform leftUpLegRef) &&
+                bones.TryGetValue("mixamorig:LeftLeg", out Transform leftLegRef) &&
+                bones.TryGetValue("mixamorig:LeftFoot", out Transform leftFootRef))
+            {
+                float legSum = Mathf.Abs(leftUpLegRef.localPosition.y) +
+                               leftLegRef.localPosition.magnitude +
+                               leftFootRef.localPosition.magnitude + 0.068f;
+                if (legSum > 0.80f && legSum < 1.30f)
+                {
+                    standingHipsY = legSum;
+                }
+            }
+
+            if (bones.TryGetValue("mixamorig:Hips", out Transform hips))
+            {
+                hips.localPosition = new Vector3(0f, standingHipsY, 0f);
+                hips.rotation = Quaternion.identity;
+            }
+
+            // Upright spine, neck, head (+Y up, +Z forward)
+            string[] uprightChain =
+            {
+                "mixamorig:Spine", "mixamorig:Spine1", "mixamorig:Spine2",
+                "mixamorig:Neck", "mixamorig:Head", "mixamorig:HeadTop_End"
+            };
+            foreach (string name in uprightChain)
+            {
+                if (bones.TryGetValue(name, out Transform t))
+                {
+                    t.localRotation = Quaternion.identity;
+                }
+            }
+
+            // Right arm chain: bone axis +Y points to +X (character right), palm (+Z) points down (-Y)
+            if (bones.TryGetValue("mixamorig:RightShoulder", out Transform rightShoulder))
+            {
+                rightShoulder.rotation = Quaternion.LookRotation(Vector3.down, Vector3.right);
+            }
+            string[] rightArmChain =
+            {
+                "mixamorig:RightArm", "mixamorig:RightForeArm", "mixamorig:RightHand"
+            };
+            foreach (string name in rightArmChain)
+            {
+                if (bones.TryGetValue(name, out Transform t))
+                {
+                    t.localRotation = Quaternion.identity;
+                }
+            }
+
+            // Left arm chain: bone axis +Y points to -X (character left), palm (+Z) points down (-Y)
+            if (bones.TryGetValue("mixamorig:LeftShoulder", out Transform leftShoulder))
+            {
+                leftShoulder.rotation = Quaternion.LookRotation(Vector3.down, Vector3.left);
+            }
+            string[] leftArmChain =
+            {
+                "mixamorig:LeftArm", "mixamorig:LeftForeArm", "mixamorig:LeftHand"
+            };
+            foreach (string name in leftArmChain)
+            {
+                if (bones.TryGetValue(name, out Transform t))
+                {
+                    t.localRotation = Quaternion.identity;
+                }
+            }
+
+            // Reset finger joints to clean neutral T-Pose extensions
+            foreach (var kv in bones)
+            {
+                if (kv.Key.StartsWith("mixamorig:LeftHand", StringComparison.Ordinal) ||
+                    kv.Key.StartsWith("mixamorig:RightHand", StringComparison.Ordinal))
+                {
+                    if (!string.Equals(kv.Key, "mixamorig:LeftHand", StringComparison.Ordinal) &&
+                        !string.Equals(kv.Key, "mixamorig:RightHand", StringComparison.Ordinal))
+                    {
+                        kv.Value.localRotation = Quaternion.identity;
+                    }
+                }
+            }
+
+            // Legs straight down (-Y) with +Z forward; feet angled forward toward +Z
+            Quaternion legDownWorld = Quaternion.LookRotation(Vector3.forward, Vector3.down);
+            foreach (string side in new[] { "Left", "Right" })
+            {
+                if (bones.TryGetValue($"mixamorig:{side}UpLeg", out Transform upLeg))
+                {
+                    upLeg.rotation = legDownWorld;
+                }
+                if (bones.TryGetValue($"mixamorig:{side}Leg", out Transform leg))
+                {
+                    leg.localRotation = Quaternion.identity;
+                }
+                if (bones.TryGetValue($"mixamorig:{side}Foot", out Transform foot))
+                {
+                    foot.localRotation = Quaternion.Euler(60f, 0f, 0f);
+                }
+                if (bones.TryGetValue($"mixamorig:{side}ToeBase", out Transform toeBase))
+                {
+                    toeBase.localRotation = Quaternion.Euler(30f, 0f, 0f);
+                }
+                if (bones.TryGetValue($"mixamorig:{side}Toe_End", out Transform toeEnd))
+                {
+                    toeEnd.localRotation = Quaternion.identity;
+                }
+            }
+        }
+
+        private static readonly (string HumanName, string MixamoBoneName)[] MixamoHumanoidBoneMap =
+        {
+            ("Hips", "mixamorig:Hips"),
+            ("Spine", "mixamorig:Spine"),
+            ("Chest", "mixamorig:Spine1"),
+            ("UpperChest", "mixamorig:Spine2"),
+            ("Neck", "mixamorig:Neck"),
+            ("Head", "mixamorig:Head"),
+            ("LeftShoulder", "mixamorig:LeftShoulder"),
+            ("RightShoulder", "mixamorig:RightShoulder"),
+            ("LeftUpperArm", "mixamorig:LeftArm"),
+            ("RightUpperArm", "mixamorig:RightArm"),
+            ("LeftLowerArm", "mixamorig:LeftForeArm"),
+            ("RightLowerArm", "mixamorig:RightForeArm"),
+            ("LeftHand", "mixamorig:LeftHand"),
+            ("RightHand", "mixamorig:RightHand"),
+            ("LeftUpperLeg", "mixamorig:LeftUpLeg"),
+            ("RightUpperLeg", "mixamorig:RightUpLeg"),
+            ("LeftLowerLeg", "mixamorig:LeftLeg"),
+            ("RightLowerLeg", "mixamorig:RightLeg"),
+            ("LeftFoot", "mixamorig:LeftFoot"),
+            ("RightFoot", "mixamorig:RightFoot"),
+            ("LeftToes", "mixamorig:LeftToeBase"),
+            ("RightToes", "mixamorig:RightToeBase"),
+            ("Left Thumb Proximal", "mixamorig:LeftHandThumb1"),
+            ("Left Thumb Intermediate", "mixamorig:LeftHandThumb2"),
+            ("Left Thumb Distal", "mixamorig:LeftHandThumb3"),
+            ("Left Index Proximal", "mixamorig:LeftHandIndex1"),
+            ("Left Index Intermediate", "mixamorig:LeftHandIndex2"),
+            ("Left Index Distal", "mixamorig:LeftHandIndex3"),
+            ("Left Middle Proximal", "mixamorig:LeftHandMiddle1"),
+            ("Left Middle Intermediate", "mixamorig:LeftHandMiddle2"),
+            ("Left Middle Distal", "mixamorig:LeftHandMiddle3"),
+            ("Left Ring Proximal", "mixamorig:LeftHandRing1"),
+            ("Left Ring Intermediate", "mixamorig:LeftHandRing2"),
+            ("Left Ring Distal", "mixamorig:LeftHandRing3"),
+            ("Left Little Proximal", "mixamorig:LeftHandPinky1"),
+            ("Left Little Intermediate", "mixamorig:LeftHandPinky2"),
+            ("Left Little Distal", "mixamorig:LeftHandPinky3"),
+            ("Right Thumb Proximal", "mixamorig:RightHandThumb1"),
+            ("Right Thumb Intermediate", "mixamorig:RightHandThumb2"),
+            ("Right Thumb Distal", "mixamorig:RightHandThumb3"),
+            ("Right Index Proximal", "mixamorig:RightHandIndex1"),
+            ("Right Index Intermediate", "mixamorig:RightHandIndex2"),
+            ("Right Index Distal", "mixamorig:RightHandIndex3"),
+            ("Right Middle Proximal", "mixamorig:RightHandMiddle1"),
+            ("Right Middle Intermediate", "mixamorig:RightHandMiddle2"),
+            ("Right Middle Distal", "mixamorig:RightHandMiddle3"),
+            ("Right Ring Proximal", "mixamorig:RightHandRing1"),
+            ("Right Ring Intermediate", "mixamorig:RightHandRing2"),
+            ("Right Ring Distal", "mixamorig:RightHandRing3"),
+            ("Right Little Proximal", "mixamorig:RightHandPinky1"),
+            ("Right Little Intermediate", "mixamorig:RightHandPinky2"),
+            ("Right Little Distal", "mixamorig:RightHandPinky3"),
+        };
+
+        private static HumanDescription BuildMixamoCanonicalHumanDescription(Transform root)
+        {
+            Transform[] transforms = root.GetComponentsInChildren<Transform>(true);
+            var availableNames = new HashSet<string>(StringComparer.Ordinal);
+            var skeletonList = new List<SkeletonBone>(transforms.Length);
+
+            foreach (Transform t in transforms)
+            {
+                availableNames.Add(t.name);
+                skeletonList.Add(new SkeletonBone
+                {
+                    name = t.name,
+                    position = t.localPosition,
+                    rotation = t.localRotation,
+                    scale = t.localScale
+                });
+            }
+
+            var humanList = new List<HumanBone>(MixamoHumanoidBoneMap.Length);
+            foreach (var (humanName, mixamoBoneName) in MixamoHumanoidBoneMap)
+            {
+                if (!availableNames.Contains(mixamoBoneName))
+                {
+                    continue;
+                }
+
+                humanList.Add(new HumanBone
+                {
+                    humanName = humanName,
+                    boneName = mixamoBoneName,
+                    limit = new HumanLimit { useDefaultValues = true }
+                });
+            }
+
+            if (humanList.Count < 22)
+            {
+                throw new InvalidOperationException(
+                    $"Expected at least 22 Mixamo Humanoid bones under '{root.name}', found {humanList.Count}.");
+            }
+
+            return new HumanDescription
+            {
+                human = humanList.ToArray(),
+                skeleton = skeletonList.ToArray(),
+                upperArmTwist = 0.5f,
+                lowerArmTwist = 0.5f,
+                upperLegTwist = 0.5f,
+                lowerLegTwist = 0.5f,
+                armStretch = 0f,
+                legStretch = 0f,
+                feetSpacing = 0f,
+                hasTranslationDoF = false
+            };
         }
 
         private static AnimationClip LoadMixamoVictoryClip(string victoryFbxPath)
