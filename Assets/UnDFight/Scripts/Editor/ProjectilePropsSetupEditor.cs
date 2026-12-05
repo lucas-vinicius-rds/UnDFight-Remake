@@ -9,7 +9,7 @@ namespace UnDFight.Editor
     /// <summary>
     /// Phase 18.4 Editor utility: configures ModelImporters, creates clean URP/Lit materials
     /// and zero-collider 3D projectile prefabs for Doritos, StackOfMoney, Mango, and SushiRoll,
-    /// wires projectile visuals onto Jompes/Enomoto/Ibaneis specials, and creates Tiago's
+    /// wires projectile visuals onto Jomps/Enomoto/Inganeis specials, and creates Tiago's
     /// separate RangedSpecial ("Arremesso de Doritos") plus AC_Fighter.controller transition.
     /// </summary>
     public static class ProjectilePropsSetupEditor
@@ -23,9 +23,9 @@ namespace UnDFight.Editor
         public const string MangoPrefabPath = PrefabsRoot + "/Prefab_Projectile_Mango.prefab";
         public const string SushiRollPrefabPath = PrefabsRoot + "/Prefab_Projectile_SushiRoll.prefab";
 
-        private const string JompesSpecialPath = "Assets/UnDFight/Data/Moves/Jompes/MoveData_Jompes_Special.asset";
+        private const string JompsSpecialPath = "Assets/UnDFight/Data/Moves/Jomps/MoveData_Jomps_Special.asset";
         private const string EnomotoSpecialPath = "Assets/UnDFight/Data/Moves/Enomoto/MoveData_Enomoto_Special.asset";
-        private const string IbaneisSpecialPath = "Assets/UnDFight/Data/Moves/Ibaneis/MoveData_Ibaneis_Special.asset";
+        private const string InganeisSpecialPath = "Assets/UnDFight/Data/Moves/Inganeis/MoveData_Inganeis_Special.asset";
         private const string TiagoDataPath = "Assets/UnDFight/Data/FighterData_Tiago.asset";
         public const string TiagoRangedSpecialPath = "Assets/UnDFight/Data/Moves/Tiago/MoveData_Tiago_RangedSpecial.asset";
 
@@ -47,9 +47,9 @@ namespace UnDFight.Editor
             GameObject sushiPrefab = SetupProjectileProp("SushiRoll", SushiRollPrefabPath);
 
             // Bind 3D props onto existing projectile specials
-            ConfigureMoveProjectileVisual(JompesSpecialPath, mangoPrefab, 1.0f, new Vector3(40f, 160f, -240f));
+            ConfigureMoveProjectileVisual(JompsSpecialPath, mangoPrefab, 1.0f, new Vector3(40f, 160f, -240f));
             ConfigureMoveProjectileVisual(EnomotoSpecialPath, sushiPrefab, 1.0f, new Vector3(30f, 140f, -220f));
-            ConfigureMoveProjectileVisual(IbaneisSpecialPath, moneyPrefab, 1.0f, new Vector3(25f, 130f, -210f));
+            ConfigureMoveProjectileVisual(InganeisSpecialPath, moneyPrefab, 1.0f, new Vector3(25f, 130f, -210f));
 
             // Create / update Tiago's separate RangedSpecial ("Arremesso de Doritos") without touching his Special ("Sequência de Rua")
             ConfigureTiagoRangedSpecial(doritosPrefab);
@@ -61,7 +61,7 @@ namespace UnDFight.Editor
             AssetDatabase.Refresh();
 
             return "Phase 18.4 complete: 4 URP/Lit projectile prefabs (Doritos, StackOfMoney, Mango, SushiRoll) created, " +
-                   "Jompes/Enomoto/Ibaneis specials updated, Tiago RangedSpecial ('Arremesso de Doritos') wired, and AC_Fighter updated.";
+                   "Jomps/Enomoto/Inganeis specials updated, Tiago RangedSpecial ('Arremesso de Doritos') wired, and AC_Fighter updated.";
         }
 
         private static GameObject SetupProjectileProp(string propName, string prefabPath)

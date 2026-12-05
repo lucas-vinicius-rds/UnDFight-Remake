@@ -26,7 +26,7 @@ namespace UnDFight
         public static readonly Color UnDFBlue = new Color(0.239f, 0.541f, 0.780f, 1.0f);          // #3D8AC7
         public static readonly Color UnDFSky = new Color(0.545f, 0.788f, 0.933f, 1.0f);           // #8BC9EE
 
-        // Matte crimson for P2 and Secret Final Boss Ibaneis (zero neon)
+        // Matte crimson for P2 and Secret Final Boss Inganeis (zero neon)
         public static readonly Color CrimsonDark = new Color(0.600f, 0.106f, 0.106f, 1.0f);       // #991B1B
         public static readonly Color CrimsonActive = new Color(0.725f, 0.110f, 0.110f, 1.0f);     // #B91C1C
         public static readonly Color CrimsonSurface = new Color(0.165f, 0.067f, 0.075f, 0.95f);   // Matte dark crimson panel

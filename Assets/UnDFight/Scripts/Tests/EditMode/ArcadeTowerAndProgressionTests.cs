@@ -58,36 +58,36 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void ProgressionManager_SaveLoadResetAndUnlockIbaneis_PersistsCleanlyToJson()
+        public void ProgressionManager_SaveLoadResetAndUnlockInganeis_PersistsCleanlyToJson()
         {
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
-            var ibaneis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
-            Assert.IsNotNull(lucas);
-            Assert.IsNotNull(ibaneis);
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
+            var inganeis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Inganeis.asset");
+            Assert.IsNotNull(jamal);
+            Assert.IsNotNull(inganeis);
 
-            // Ibaneis is locked by default; regular fighters are unlocked by default
-            Assert.IsTrue(ibaneis.isSecretBoss);
-            Assert.IsFalse(ibaneis.unlockedByDefault);
-            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(lucas));
-            Assert.IsFalse(ProgressionManager.IsFighterUnlocked(ibaneis));
+            // Inganeis is locked by default; regular fighters are unlocked by default
+            Assert.IsTrue(inganeis.isSecretBoss);
+            Assert.IsFalse(inganeis.unlockedByDefault);
+            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(jamal));
+            Assert.IsFalse(ProgressionManager.IsFighterUnlocked(inganeis));
 
             // First unlock returns true and persists to disk
-            Assert.IsTrue(ProgressionManager.UnlockFighter(ibaneis, _tempProgressPath));
+            Assert.IsTrue(ProgressionManager.UnlockFighter(inganeis, _tempProgressPath));
             Assert.IsTrue(File.Exists(_tempProgressPath));
-            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(ibaneis));
+            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(inganeis));
 
             // Subsequent unlock returns false (already unlocked)
-            Assert.IsFalse(ProgressionManager.UnlockFighter(ibaneis, _tempProgressPath));
+            Assert.IsFalse(ProgressionManager.UnlockFighter(inganeis, _tempProgressPath));
 
             // Reload from disk into a fresh instance confirms persistence
             GameProgressionData reloaded = ProgressionManager.Load(_tempProgressPath);
-            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(ibaneis, reloaded));
+            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(inganeis, reloaded));
             Assert.AreEqual(1, reloaded.unlockedFighterNames.Count);
-            Assert.AreEqual("Ibaneis", reloaded.unlockedFighterNames[0]);
+            Assert.AreEqual("Inganeis", reloaded.unlockedFighterNames[0]);
 
             // Reset restores default locked state
             ProgressionManager.ResetProgress(_tempProgressPath, save: true);
-            Assert.IsFalse(ProgressionManager.IsFighterUnlocked(ibaneis));
+            Assert.IsFalse(ProgressionManager.IsFighterUnlocked(inganeis));
             GameProgressionData afterReset = ProgressionManager.Load(_tempProgressPath);
             Assert.AreEqual(0, afterReset.unlockedFighterNames.Count);
             Assert.AreEqual(0, afterReset.towerCompletionsCount);
@@ -97,22 +97,22 @@ namespace UnDFight.Tests
         [Test]
         public void ProgressionManager_RecordTowerVictory_TracksCompletionsDifficultyAndFirstBossUnlock()
         {
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
-            var ibaneis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
+            var inganeis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Inganeis.asset");
 
-            // First Tower completion on Medium unlocks Ibaneis
-            bool unlockedFirst = ProgressionManager.RecordTowerVictory(lucas, CpuDifficulty.Medium, ibaneis, _tempProgressPath);
+            // First Tower completion on Medium unlocks Inganeis
+            bool unlockedFirst = ProgressionManager.RecordTowerVictory(jamal, CpuDifficulty.Medium, inganeis, _tempProgressPath);
             Assert.IsTrue(unlockedFirst);
-            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(ibaneis));
+            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(inganeis));
 
             GameProgressionData p1 = ProgressionManager.Load(_tempProgressPath);
             Assert.AreEqual(1, p1.towerCompletionsCount);
             Assert.AreEqual((int)CpuDifficulty.Medium, p1.highestTowerDifficultyCleared);
-            Assert.IsTrue(p1.ContainsTowerWinnerName("Lucas"));
+            Assert.IsTrue(p1.ContainsTowerWinnerName("Jamal"));
 
             // Second completion on Hard with Tiago returns false (already unlocked) and updates stats
-            bool unlockedSecond = ProgressionManager.RecordTowerVictory(tiago, CpuDifficulty.Hard, ibaneis, _tempProgressPath);
+            bool unlockedSecond = ProgressionManager.RecordTowerVictory(tiago, CpuDifficulty.Hard, inganeis, _tempProgressPath);
             Assert.IsFalse(unlockedSecond);
 
             GameProgressionData p2 = ProgressionManager.Load(_tempProgressPath);
@@ -123,19 +123,43 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void ArcadeTowerRun_BuildRun_Produces7Matches6UniqueRegularsAndBossIbaneisAtArenaCadeia()
+        public void ProgressionManager_Load_MigratesLegacyFighterNamesWithoutDuplicates()
+        {
+            string legacyJson = @"{
+                ""unlockedFighterNames"": [""Ibaneis"", ""Lucas"", ""Jompes"", ""Inganeis"", ""lucas""],
+                ""towerCompletedByFighters"": [""Lucas"", ""Jompes"", ""Ibaneis"", ""Jomps""],
+                ""towerCompletionsCount"": 3,
+                ""highestTowerDifficultyCleared"": 2
+            }";
+            System.IO.File.WriteAllText(_tempProgressPath, legacyJson);
+
+            GameProgressionData loaded = ProgressionManager.Load(_tempProgressPath);
+            Assert.IsNotNull(loaded);
+            CollectionAssert.AreEqual(
+                new[] { "Inganeis", "Jamal", "Jomps" },
+                loaded.unlockedFighterNames);
+            CollectionAssert.AreEqual(
+                new[] { "Jamal", "Jomps", "Inganeis" },
+                loaded.towerCompletedByFighters);
+            Assert.IsTrue(loaded.ContainsUnlockedFighterName("Inganeis"));
+            Assert.IsTrue(loaded.ContainsTowerWinnerName("Jamal"));
+            Assert.IsTrue(loaded.ContainsTowerWinnerName("Jomps"));
+        }
+
+        [Test]
+        public void ArcadeTowerRun_BuildRun_Produces7Matches6UniqueRegularsAndBossInganeisAtArenaCadeia()
         {
             var fighterRoster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
             var stageRoster = AssetDatabase.LoadAssetAtPath<StageRoster>("Assets/UnDFight/Data/StageRoster.asset");
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
-            var ibaneis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
+            var inganeis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Inganeis.asset");
             Assert.IsNotNull(fighterRoster);
             Assert.IsNotNull(stageRoster);
 
-            ArcadeTowerRun run = ArcadeTowerRun.BuildRun(lucas, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 12345);
+            ArcadeTowerRun run = ArcadeTowerRun.BuildRun(jamal, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 12345);
 
             Assert.AreEqual(7, run.TotalMatches);
-            Assert.AreSame(lucas, run.PlayerFighter);
+            Assert.AreSame(jamal, run.PlayerFighter);
             Assert.AreEqual(0, run.CurrentMatchIndex);
             Assert.AreEqual(0, run.ContinuesUsed);
             Assert.IsFalse(run.IsCompleted);
@@ -148,7 +172,7 @@ namespace UnDFight.Tests
                 Assert.IsNotNull(entry.opponent, $"Match {i + 1} missing opponent");
                 Assert.IsFalse(entry.isBossMatch, $"Match {i + 1} must not be marked boss");
                 Assert.IsFalse(entry.opponent.isSecretBoss, $"Match {i + 1} opponent must not be secret boss");
-                Assert.AreNotSame(lucas, entry.opponent, $"Match {i + 1} must not repeat player fighter");
+                Assert.AreNotSame(jamal, entry.opponent, $"Match {i + 1} must not repeat player fighter");
                 Assert.IsTrue(seenRegulars.Add(entry.opponent), $"Match {i + 1} repeated opponent {entry.opponent.fighterName}");
                 Assert.IsNotNull(stageRoster.FindBySceneName(entry.stageSceneName), $"Invalid stage scene {entry.stageSceneName}");
             }
@@ -168,22 +192,22 @@ namespace UnDFight.Tests
             Assert.AreEqual("Arena_UnDF", run.Matches[5].stageSceneName);
             Assert.AreEqual(StageWeatherVariant.RainyNight, run.Matches[5].weather);
 
-            // 7th match is always Secret Final Boss Ibaneis at Arena_Cadeia (fixed Day/Indoor) on Hard for Medium base
+            // 7th match is always Secret Final Boss Inganeis at Arena_Cadeia (fixed Day/Indoor) on Hard for Medium base
             ArcadeTowerStageEntry bossMatch = run.Matches[6];
             Assert.IsTrue(bossMatch.isBossMatch);
-            Assert.AreSame(ibaneis, bossMatch.opponent);
+            Assert.AreSame(inganeis, bossMatch.opponent);
             Assert.AreEqual("Arena_Cadeia", bossMatch.stageSceneName);
             Assert.AreEqual(StageWeatherVariant.Day, bossMatch.weather);
             Assert.AreEqual(CpuDifficulty.Hard, bossMatch.cpuDifficulty);
             Assert.IsNotNull(stageRoster.FindBySceneName(bossMatch.stageSceneName));
 
             // Easy base scales Boss to Medium
-            ArcadeTowerRun easyRun = ArcadeTowerRun.BuildRun(lucas, fighterRoster, stageRoster, CpuDifficulty.Easy, randomSeed: 7);
+            ArcadeTowerRun easyRun = ArcadeTowerRun.BuildRun(jamal, fighterRoster, stageRoster, CpuDifficulty.Easy, randomSeed: 7);
             Assert.AreEqual(CpuDifficulty.Easy, easyRun.Matches[0].cpuDifficulty);
             Assert.AreEqual(CpuDifficulty.Medium, easyRun.Matches[6].cpuDifficulty);
 
-            // Playing as unlocked Ibaneis still produces 6 distinct regular opponents + Boss Ibaneis at match 7
-            ArcadeTowerRun bossPlayerRun = ArcadeTowerRun.BuildRun(ibaneis, fighterRoster, stageRoster, CpuDifficulty.Hard, randomSeed: 99);
+            // Playing as unlocked Inganeis still produces 6 distinct regular opponents + Boss Inganeis at match 7
+            ArcadeTowerRun bossPlayerRun = ArcadeTowerRun.BuildRun(inganeis, fighterRoster, stageRoster, CpuDifficulty.Hard, randomSeed: 99);
             Assert.AreEqual(7, bossPlayerRun.TotalMatches);
             var seenForBossRun = new HashSet<FighterData>();
             for (int i = 0; i < 6; i++)
@@ -191,20 +215,20 @@ namespace UnDFight.Tests
                 Assert.IsFalse(bossPlayerRun.Matches[i].opponent.isSecretBoss);
                 Assert.IsTrue(seenForBossRun.Add(bossPlayerRun.Matches[i].opponent));
             }
-            Assert.AreSame(ibaneis, bossPlayerRun.Matches[6].opponent);
+            Assert.AreSame(inganeis, bossPlayerRun.Matches[6].opponent);
         }
 
         [Test]
-        public void CharacterSelectController_BlocksLockedIbaneisAndAllowsSelectionImmediatelyAfterUnlock()
+        public void CharacterSelectController_BlocksLockedInganeisAndAllowsSelectionImmediatelyAfterUnlock()
         {
             var fighterRoster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
             var stageRoster = AssetDatabase.LoadAssetAtPath<StageRoster>("Assets/UnDFight/Data/StageRoster.asset");
-            var ibaneis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
+            var inganeis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Inganeis.asset");
             Assert.IsNotNull(fighterRoster);
-            Assert.IsNotNull(ibaneis);
+            Assert.IsNotNull(inganeis);
 
-            int ibaneisIdx = fighterRoster.IndexOf(ibaneis);
-            Assert.AreEqual(7, ibaneisIdx);
+            int inganeisIdx = fighterRoster.IndexOf(inganeis);
+            Assert.AreEqual(7, inganeisIdx);
 
             var canvasGo = Track(new GameObject("TestTowerSelectCanvas", typeof(RectTransform), typeof(Canvas)));
             var p1Anchor = Track(new GameObject("P1Anchor")).transform;
@@ -218,28 +242,28 @@ namespace UnDFight.Tests
 
             Transform grid = canvasGo.transform.Find("RosterGridPanel/Grid");
             Assert.IsNotNull(grid);
-            var ibaneisCardName = grid.GetChild(ibaneisIdx).Find("Name")?.GetComponent<TextMeshProUGUI>();
-            var ibaneisCardBadge = grid.GetChild(ibaneisIdx).Find("Badge")?.GetComponent<TextMeshProUGUI>();
+            var inganeisCardName = grid.GetChild(inganeisIdx).Find("Name")?.GetComponent<TextMeshProUGUI>();
+            var inganeisCardBadge = grid.GetChild(inganeisIdx).Find("Badge")?.GetComponent<TextMeshProUGUI>();
 
             // While locked: card shows "???" + "BLOQUEADO", preview is hidden, confirmation is blocked
-            ctrl.SetP1Index(ibaneisIdx);
-            Assert.AreEqual("???", ibaneisCardName.text);
-            Assert.AreEqual("BLOQUEADO", ibaneisCardBadge.text);
+            ctrl.SetP1Index(inganeisIdx);
+            Assert.AreEqual("???", inganeisCardName.text);
+            Assert.AreEqual("BLOQUEADO", inganeisCardBadge.text);
             Assert.AreEqual("???", ctrl.P1NameText.text);
             StringAssert.Contains("MODO TORRE", ctrl.P1StatusText.text);
             Assert.IsFalse(ctrl.HasP1PreviewInstance, "Locked fighter must not instantiate 3D preview");
-            Assert.IsFalse(ctrl.TryConfirmP1(), "Locked Ibaneis must not be confirmable");
+            Assert.IsFalse(ctrl.TryConfirmP1(), "Locked Inganeis must not be confirmable");
             Assert.IsFalse(ctrl.P1Confirmed);
             Assert.AreEqual(CharacterSelectController.SelectStep.FighterPick, ctrl.CurrentStep);
 
-            // Unlock Ibaneis -> immediately displays name/badge, instantiates preview, and confirms into TowerLadder
-            Assert.IsTrue(ProgressionManager.UnlockFighter(ibaneis, _tempProgressPath));
+            // Unlock Inganeis -> immediately displays name/badge, instantiates preview, and confirms into TowerLadder
+            Assert.IsTrue(ProgressionManager.UnlockFighter(inganeis, _tempProgressPath));
             ctrl.RefreshAll();
 
-            Assert.AreEqual("IBANEIS", ibaneisCardName.text);
-            Assert.AreEqual("IBANEIS", ctrl.P1NameText.text);
-            Assert.IsTrue(ctrl.HasP1PreviewInstance, "Unlocked Ibaneis must restore 3D preview");
-            Assert.IsTrue(ctrl.TryConfirmP1(), "Unlocked Ibaneis must be selectable");
+            Assert.AreEqual("INGANEIS", inganeisCardName.text);
+            Assert.AreEqual("INGANEIS", ctrl.P1NameText.text);
+            Assert.IsTrue(ctrl.HasP1PreviewInstance, "Unlocked Inganeis must restore 3D preview");
+            Assert.IsTrue(ctrl.TryConfirmP1(), "Unlocked Inganeis must be selectable");
             Assert.IsTrue(ctrl.P1Confirmed);
             Assert.AreEqual(CharacterSelectController.SelectStep.TowerLadder, ctrl.CurrentStep);
             Assert.IsTrue(ctrl.IsTowerLadderOpen);
@@ -248,15 +272,15 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void MatchManager_InArcadeTower_AutoEnablesCpuAndUnlocksIbaneisOnBossDefeat()
+        public void MatchManager_InArcadeTower_AutoEnablesCpuAndUnlocksInganeisOnBossDefeat()
         {
             var fighterRoster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
             var stageRoster = AssetDatabase.LoadAssetAtPath<StageRoster>("Assets/UnDFight/Data/StageRoster.asset");
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
-            var ibaneis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
-            Assert.IsFalse(ProgressionManager.IsFighterUnlocked(ibaneis));
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
+            var inganeis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Inganeis.asset");
+            Assert.IsFalse(ProgressionManager.IsFighterUnlocked(inganeis));
 
-            ArcadeTowerRun run = ArcadeTowerRun.BuildRun(lucas, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 42);
+            ArcadeTowerRun run = ArcadeTowerRun.BuildRun(jamal, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 42);
             while (run.HasNextMatch)
             {
                 run.AdvanceToNextMatch();
@@ -268,21 +292,21 @@ namespace UnDFight.Tests
             var oneShotMove = Track(ScriptableObject.CreateInstance<MoveData>());
             oneShotMove.Configure("OneShot", AttackType.HeavyPunch, 4, 4, 10, 2000, 18, 12, 6, 2.0f, HitHeight.Mid, true, new Vector2(0.75f, 1.15f), new Vector2(1.0f, 0.55f));
 
-            var testP1Data = Track(Object.Instantiate(lucas));
+            var testP1Data = Track(Object.Instantiate(jamal));
             testP1Data.heavyPunch = oneShotMove;
-            var testBossData = Track(Object.Instantiate(ibaneis));
+            var testBossData = Track(Object.Instantiate(inganeis));
 
             var simGo = Track(new GameObject("Test_TowerMatchSim"));
             var sim = simGo.AddComponent<FightSimulation>();
             var match = simGo.AddComponent<MatchManager>();
 
-            var p1Go = Track(new GameObject("P1_Lucas"));
+            var p1Go = Track(new GameObject("P1_Jamal"));
             p1Go.transform.position = new Vector3(-0.55f, 0f, 0f);
             p1Go.AddComponent<PlayerInputHandler>();
             var p1 = p1Go.AddComponent<FighterController>();
             p1.SetFighterData(testP1Data);
 
-            var p2Go = Track(new GameObject("P2_Ibaneis"));
+            var p2Go = Track(new GameObject("P2_Inganeis"));
             p2Go.transform.position = new Vector3(0.55f, 0f, 0f);
             p2Go.AddComponent<PlayerInputHandler>();
             var p2 = p2Go.AddComponent<FighterController>();
@@ -325,12 +349,12 @@ namespace UnDFight.Tests
             Assert.AreEqual(0, match.WinnerPlayerIndex);
             Assert.IsTrue(run.IsCompleted);
             Assert.IsTrue(run.UnlockedBossThisRun);
-            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(ibaneis), "Defeating Boss Ibaneis on Match 7 must unlock Ibaneis permanently");
+            Assert.IsTrue(ProgressionManager.IsFighterUnlocked(inganeis), "Defeating Boss Inganeis on Match 7 must unlock Inganeis permanently");
 
             GameProgressionData saved = ProgressionManager.Load(_tempProgressPath);
             Assert.AreEqual(1, saved.towerCompletionsCount);
-            Assert.IsTrue(saved.ContainsUnlockedFighterName("Ibaneis"));
-            Assert.IsTrue(saved.ContainsTowerWinnerName("Lucas"));
+            Assert.IsTrue(saved.ContainsUnlockedFighterName("Inganeis"));
+            Assert.IsTrue(saved.ContainsTowerWinnerName("Jamal"));
 
             // Also verify FightMenuController renders Champion panel with Boss Unlock banner
             var menuCanvasGo = Track(new GameObject("Test_TowerMenuCanvas", typeof(RectTransform), typeof(Canvas)));
@@ -342,7 +366,7 @@ namespace UnDFight.Tests
             Assert.IsTrue(fightMenu.IsTowerMatchOverOpen);
             StringAssert.Contains("CAMPEÃO", fightMenu.TowerMatchOverTitle);
             Assert.IsTrue(fightMenu.IsBossUnlockBannerVisible);
-            StringAssert.Contains("IBANEIS", fightMenu.TowerUnlockBannerText);
+            StringAssert.Contains("INGANEIS", fightMenu.TowerUnlockBannerText);
         }
 
         [Test]
@@ -422,11 +446,11 @@ namespace UnDFight.Tests
             var fighterRoster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
             var stageRoster = AssetDatabase.LoadAssetAtPath<StageRoster>("Assets/UnDFight/Data/StageRoster.asset");
             var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
-            var ibaneis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
+            var inganeis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Inganeis.asset");
             Assert.IsNotNull(fighterRoster);
             Assert.IsNotNull(stageRoster);
             Assert.IsNotNull(tiago);
-            Assert.IsNotNull(ibaneis);
+            Assert.IsNotNull(inganeis);
 
             ArcadeTowerRun runA = ArcadeTowerRun.BuildRun(tiago, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 202605);
             ArcadeTowerRun runB = ArcadeTowerRun.BuildRun(tiago, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 202605);
@@ -442,7 +466,7 @@ namespace UnDFight.Tests
                 Assert.AreEqual(runA.Matches[i].isBossMatch, runB.Matches[i].isBossMatch);
             }
 
-            // Different seeds produce varied ladders while always preserving 6 unique regulars + Boss Ibaneis
+            // Different seeds produce varied ladders while always preserving 6 unique regulars + Boss Inganeis
             var distinctOrders = new HashSet<string>();
             for (int seed = 1; seed <= 25; seed++)
             {
@@ -463,7 +487,7 @@ namespace UnDFight.Tests
 
                 Assert.AreEqual(6, seen.Count);
                 Assert.IsTrue(run.Matches[6].isBossMatch);
-                Assert.AreSame(ibaneis, run.Matches[6].opponent);
+                Assert.AreSame(inganeis, run.Matches[6].opponent);
                 distinctOrders.Add(string.Join(">", orderNames));
             }
 
@@ -476,34 +500,34 @@ namespace UnDFight.Tests
             var fighterRoster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
             var stageRoster = AssetDatabase.LoadAssetAtPath<StageRoster>("Assets/UnDFight/Data/StageRoster.asset");
             var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             var rochard = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Rochard.asset");
             var isaac = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Isaac.asset");
 
             Assert.IsNotNull(fighterRoster);
             Assert.IsNotNull(stageRoster);
             Assert.IsNotNull(tiago);
-            Assert.IsNotNull(lucas);
+            Assert.IsNotNull(jamal);
             Assert.IsNotNull(rochard);
             Assert.IsNotNull(isaac);
 
             const int sampleCount = 600;
-            int lucasOpeningCount = 0;
-            int lucasLateCount = 0;
+            int jamalOpeningCount = 0;
+            int jamalLateCount = 0;
             int consecutiveAgilePairRuns = 0;
 
             for (int seed = 1000; seed < 1000 + sampleCount; seed++)
             {
                 ArcadeTowerRun run = ArcadeTowerRun.BuildRun(tiago, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: seed);
 
-                if (run.Matches[0].opponent == lucas)
+                if (run.Matches[0].opponent == jamal)
                 {
-                    lucasOpeningCount++;
+                    jamalOpeningCount++;
                 }
 
-                if (run.Matches[4].opponent == lucas || run.Matches[5].opponent == lucas)
+                if (run.Matches[4].opponent == jamal || run.Matches[5].opponent == jamal)
                 {
-                    lucasLateCount++;
+                    jamalLateCount++;
                 }
 
                 bool hadConsecutiveAgilePair = false;
@@ -524,16 +548,16 @@ namespace UnDFight.Tests
                 }
             }
 
-            float lucasOpeningRate = (float)lucasOpeningCount / sampleCount;
-            float lucasLateRate = (float)lucasLateCount / sampleCount;
+            float jamalOpeningRate = (float)jamalOpeningCount / sampleCount;
+            float jamalLateRate = (float)jamalLateCount / sampleCount;
             float consecutiveAgileRate = (float)consecutiveAgilePairRuns / sampleCount;
 
-            Assert.Greater(lucasLateCount, lucasOpeningCount * 2,
-                $"Expected Lucas (HeavyBrawler/Heavy) to appear significantly more in Matches[4..5] ({lucasLateRate:P1}) than in Match[0] ({lucasOpeningRate:P1}).");
-            Assert.Greater(lucasLateRate, 0.35f,
-                $"Expected Lucas late-tower presence > 35%, got {lucasLateRate:P1}.");
-            Assert.Less(lucasOpeningRate, 0.14f,
-                $"Expected Lucas opening-match rate < 14%, got {lucasOpeningRate:P1}.");
+            Assert.Greater(jamalLateCount, jamalOpeningCount * 2,
+                $"Expected Jamal (HeavyBrawler/Heavy) to appear significantly more in Matches[4..5] ({jamalLateRate:P1}) than in Match[0] ({jamalOpeningRate:P1}).");
+            Assert.Greater(jamalLateRate, 0.35f,
+                $"Expected Jamal late-tower presence > 35%, got {jamalLateRate:P1}.");
+            Assert.Less(jamalOpeningRate, 0.14f,
+                $"Expected Jamal opening-match rate < 14%, got {jamalOpeningRate:P1}.");
             Assert.Less(consecutiveAgileRate, 0.20f,
                 $"Expected consecutive Rochard <-> Isaac agile matches < 20% (vs 33.3% uniform), got {consecutiveAgileRate:P1}.");
         }

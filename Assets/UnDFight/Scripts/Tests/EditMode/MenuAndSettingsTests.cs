@@ -113,10 +113,10 @@ namespace UnDFight.Tests
         [Test]
         public void GameSessionState_RosterSelectionAndMirrorMatch_ResolvesCorrectly()
         {
-            var lucas = Track(ScriptableObject.CreateInstance<FighterData>());
-            lucas.fighterName = "Lucas";
-            lucas.heightMeters = 1.81f;
-            lucas.weightKg = 92f;
+            var jamal = Track(ScriptableObject.CreateInstance<FighterData>());
+            jamal.fighterName = "Jamal";
+            jamal.heightMeters = 1.81f;
+            jamal.weightKg = 92f;
 
             var tiago = Track(ScriptableObject.CreateInstance<FighterData>());
             tiago.fighterName = "Tiago";
@@ -125,17 +125,17 @@ namespace UnDFight.Tests
 
             var roster = Track(ScriptableObject.CreateInstance<FighterRoster>());
             var field = typeof(FighterRoster).GetField("fighters", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            field.SetValue(roster, new List<FighterData> { lucas, tiago });
+            field.SetValue(roster, new List<FighterData> { jamal, tiago });
 
             // Default fallback without explicit selection
             GameSessionState.ResolveFighters(roster, null, null, out FighterData defP1, out FighterData defP2);
-            Assert.AreSame(lucas, defP1);
+            Assert.AreSame(jamal, defP1);
             Assert.AreSame(tiago, defP2);
 
             // Mirror match support (Tiago vs Tiago)
             GameSessionState.SelectMode(GameMode.LocalVersus);
             GameSessionState.SelectFighters(tiago, tiago);
-            GameSessionState.ResolveFighters(roster, lucas, tiago, out FighterData mirP1, out FighterData mirP2);
+            GameSessionState.ResolveFighters(roster, jamal, tiago, out FighterData mirP1, out FighterData mirP2);
             Assert.AreSame(tiago, mirP1);
             Assert.AreSame(tiago, mirP2);
             Assert.IsFalse(GameSessionState.P1SelectsBothFighters);
@@ -435,17 +435,17 @@ namespace UnDFight.Tests
                 ctrl.SetP1Index(7);
                 Assert.IsFalse(ctrl.TryConfirmP1());
 
-                // Pick unlocked Lucas and open TowerLadder
+                // Pick unlocked Jamal and open TowerLadder
                 ctrl.SetP1Index(0);
                 Assert.IsTrue(ctrl.TryConfirmP1());
                 Assert.IsTrue(ctrl.IsTowerLadderOpen);
 
-                // Header must display ONLY "TORRE ARCADE" (never "7 LUTAS • CHEFE FINAL: IBANEIS")
+                // Header must display ONLY "TORRE ARCADE" (never "7 LUTAS • CHEFE FINAL: INGANEIS")
                 var heading = ctrl.TowerLadderPanel.transform.Find("TowerHeader/TowerHeading")?.GetComponent<TextMeshProUGUI>();
                 Assert.IsNotNull(heading);
                 Assert.AreEqual("TORRE ARCADE", heading.text);
                 StringAssert.DoesNotContain("7 LUTAS", heading.text);
-                StringAssert.DoesNotContain("IBANEIS", heading.text);
+                StringAssert.DoesNotContain("INGANEIS", heading.text);
             }
             finally
             {
@@ -515,13 +515,13 @@ namespace UnDFight.Tests
             var sim = simGo.AddComponent<FightSimulation>();
             var match = simGo.AddComponent<MatchManager>();
 
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
 
             var p1Go = Track(new GameObject("P1"));
             p1Go.AddComponent<PlayerInputHandler>();
             var p1 = p1Go.AddComponent<FighterController>();
-            p1.SetFighterData(lucas);
+            p1.SetFighterData(jamal);
 
             var p2Go = Track(new GameObject("P2"));
             p2Go.AddComponent<PlayerInputHandler>();
@@ -572,7 +572,7 @@ namespace UnDFight.Tests
 
             var fighterRoster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
             var stageRoster = AssetDatabase.LoadAssetAtPath<StageRoster>("Assets/UnDFight/Data/StageRoster.asset");
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
 
             var simGo = Track(new GameObject("Test_HudSim"));
@@ -583,7 +583,7 @@ namespace UnDFight.Tests
             p1Go.transform.position = new Vector3(-0.5f, 0f, 0f);
             p1Go.AddComponent<PlayerInputHandler>();
             var p1 = p1Go.AddComponent<FighterController>();
-            p1.SetFighterData(lucas);
+            p1.SetFighterData(jamal);
 
             var p2Go = Track(new GameObject("P2"));
             p2Go.transform.position = new Vector3(1.5f, 0f, 0f);
@@ -610,7 +610,7 @@ namespace UnDFight.Tests
             // Tower badge hidden in LocalVersus, shown in ArcadeTower (1/7 and 7/7 Boss)
             Assert.IsFalse(hud.IsTowerBadgeVisible);
 
-            ArcadeTowerRun run = ArcadeTowerRun.BuildRun(lucas, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 12);
+            ArcadeTowerRun run = ArcadeTowerRun.BuildRun(jamal, fighterRoster, stageRoster, CpuDifficulty.Medium, randomSeed: 12);
             run.ApplyCurrentMatchToSession();
             hud.RefreshImmediate();
             Assert.IsTrue(hud.IsTowerBadgeVisible);
@@ -688,12 +688,12 @@ namespace UnDFight.Tests
             Sprite emblem = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/Logo_UnDF_Emblem.png");
             Sprite sweep = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/UI_SoftSweep.png");
 
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
 
             var oneShotMove = Track(ScriptableObject.CreateInstance<MoveData>());
             oneShotMove.Configure("OneShot", AttackType.HeavyPunch, 4, 4, 10, 2000, 18, 12, 6, 2.0f, HitHeight.Mid, true, new Vector2(0.75f, 1.15f), new Vector2(1.0f, 0.55f));
-            var testP1Data = Track(Object.Instantiate(lucas));
+            var testP1Data = Track(Object.Instantiate(jamal));
             testP1Data.heavyPunch = oneShotMove;
 
             var simGo = Track(new GameObject("Test_BannerVisSim"));
@@ -755,7 +755,7 @@ namespace UnDFight.Tests
             }
 
             Assert.AreEqual(MatchPhase.MatchOver, match.Phase);
-            Assert.AreEqual("LUCAS WINS!", match.BannerText, "MatchManager.BannerText contract must remain intact");
+            Assert.AreEqual("JAMAL WINS!", match.BannerText, "MatchManager.BannerText contract must remain intact");
             hud.RefreshImmediate();
             Assert.IsFalse(hud.IsBannerVisible, "FightHUD BannerContainer must automatically hide during MatchOver");
         }
@@ -766,12 +766,12 @@ namespace UnDFight.Tests
             Sprite white = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/Textures/UI_White.png");
             Sprite emblem = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/Logo_UnDF_Emblem.png");
             Sprite diamond = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/UI_Diamond.png");
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
 
             var oneShotMove = Track(ScriptableObject.CreateInstance<MoveData>());
             oneShotMove.Configure("OneShot", AttackType.HeavyPunch, 4, 4, 10, 2000, 18, 12, 6, 2.0f, HitHeight.Mid, true, new Vector2(0.75f, 1.15f), new Vector2(1.0f, 0.55f));
-            var testP1Data = Track(Object.Instantiate(lucas));
+            var testP1Data = Track(Object.Instantiate(jamal));
             testP1Data.heavyPunch = oneShotMove;
 
             var simGo = Track(new GameObject("Test_StandardMatchOverSim"));
@@ -824,7 +824,7 @@ namespace UnDFight.Tests
             fightMenu.HandleMatchStateChanged(match);
 
             Assert.IsTrue(fightMenu.IsStandardMatchOverOpen);
-            Assert.AreEqual("VITÓRIA DE LUCAS", fightMenu.StandardMatchOverTitle);
+            Assert.AreEqual("VITÓRIA DE JAMAL", fightMenu.StandardMatchOverTitle);
             StringAssert.Contains("2 - 0", fightMenu.StandardMatchOverSubtitle);
             StringAssert.Contains("VS CPU", fightMenu.StandardMatchOverSubtitle);
 

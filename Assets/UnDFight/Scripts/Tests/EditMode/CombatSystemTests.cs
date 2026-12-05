@@ -14,7 +14,7 @@ namespace UnDFight.Tests
             public MatchManager Match;
             public FighterController P1;
             public FighterController P2;
-            public FighterData LucasData;
+            public FighterData JamalData;
             public FighterData TiagoData;
             public MoveData LightPunch;
             public MoveData HeavyPunch;
@@ -92,13 +92,13 @@ namespace UnDFight.Tests
             rig.Special = Track(ScriptableObject.CreateInstance<MoveData>());
             rig.Special.Configure("Golpe Especial", AttackType.Special, 8, 5, 15, 220, 30, 14, 12, 4.4f, HitHeight.Mid, true, new Vector2(0.95f, 1.15f), new Vector2(1.25f, 0.72f), chip: 30, lungeSpeedValue: 5.5f);
 
-            rig.LucasData = CreateFighterData("Lucas", 1.81f, 92f, rig);
+            rig.JamalData = CreateFighterData("Jamal", 1.81f, 92f, rig);
             rig.TiagoData = CreateFighterData("Tiago", 1.79f, 87f, rig);
 
             var simGo = Track(new GameObject("Test_FightSimulation"));
             rig.Sim = simGo.AddComponent<FightSimulation>();
 
-            rig.P1 = CreateFighterObject("Test_P1_Lucas", rig.LucasData, -0.55f);
+            rig.P1 = CreateFighterObject("Test_P1_Jamal", rig.JamalData, -0.55f);
             rig.P2 = CreateFighterObject("Test_P2_Tiago", rig.TiagoData, 0.55f);
 
             rig.Sim.SetParticipants(rig.P1, rig.P2);
@@ -186,9 +186,9 @@ namespace UnDFight.Tests
         [Test]
         public void HitResolution_AppliesDamageHitstunAndWeightScaledKnockback()
         {
-            // Case A: Light attacker hits heavier Lucas (92 kg)
+            // Case A: Light attacker hits heavier Jamal (92 kg)
             FighterRig rigHeavyDef = CreateRig();
-            rigHeavyDef.P2.SetFighterData(rigHeavyDef.LucasData);
+            rigHeavyDef.P2.SetFighterData(rigHeavyDef.JamalData);
             rigHeavyDef.P2.ResetForRound(0.55f, -1);
             rigHeavyDef.P1.InputHandler.SetSimulatedInput(default, true);
             rigHeavyDef.P2.InputHandler.SetSimulatedInput(default, true);
@@ -198,11 +198,11 @@ namespace UnDFight.Tests
             rigHeavyDef.Sim.StepSimulationTicks(9);
             Assert.AreEqual(890, rigHeavyDef.P2.CurrentHealth);
             Assert.AreEqual(FighterState.Hit, rigHeavyDef.P2.State);
-            float lucasStartX = rigHeavyDef.P2.SimPosition.x;
+            float jamalStartX = rigHeavyDef.P2.SimPosition.x;
 
             // Wait out hitstop (7) + hitstun (18)
             rigHeavyDef.Sim.StepSimulationTicks(7 + 18);
-            float lucasDisplacement = rigHeavyDef.P2.SimPosition.x - lucasStartX;
+            float jamalDisplacement = rigHeavyDef.P2.SimPosition.x - jamalStartX;
             Assert.AreEqual(FighterState.Idle, rigHeavyDef.P2.State);
 
             // Case B: Attacker hits lighter Tiago (87 kg)
@@ -218,8 +218,8 @@ namespace UnDFight.Tests
             rigLightDef.Sim.StepSimulationTicks(7 + 18);
             float tiagoDisplacement = rigLightDef.P2.SimPosition.x - tiagoStartX;
 
-            Assert.Greater(lucasDisplacement, 0.2f);
-            Assert.Greater(tiagoDisplacement, lucasDisplacement);
+            Assert.Greater(jamalDisplacement, 0.2f);
+            Assert.Greater(tiagoDisplacement, jamalDisplacement);
         }
 
         [Test]
@@ -365,10 +365,10 @@ namespace UnDFight.Tests
             Assert.AreEqual(2, rig.Match.P1RoundsWon);
             Assert.AreEqual(0, rig.P2.CurrentHealth);
 
-            // Finish RoundOver -> MatchOver ("LUCAS WINS!")
+            // Finish RoundOver -> MatchOver ("JAMAL WINS!")
             rig.Sim.StepSimulationTicks(150);
             Assert.AreEqual(MatchPhase.MatchOver, rig.Match.Phase);
-            Assert.AreEqual("LUCAS WINS!", rig.Match.BannerText);
+            Assert.AreEqual("JAMAL WINS!", rig.Match.BannerText);
 
             // Restart resets to Round 1, 0-0
             rig.Match.RestartMatch();
@@ -549,7 +549,7 @@ namespace UnDFight.Tests
             var simGo = Track(new GameObject("Test_TurnSim"));
             var sim = simGo.AddComponent<FightSimulation>();
 
-            var lucasData = CreateFighterData("Lucas", 1.81f, 92f, new FighterRig
+            var jamalData = CreateFighterData("Jamal", 1.81f, 92f, new FighterRig
             {
                 LightPunch = Track(ScriptableObject.CreateInstance<MoveData>()),
                 HeavyPunch = Track(ScriptableObject.CreateInstance<MoveData>()),
@@ -557,7 +557,7 @@ namespace UnDFight.Tests
                 HeavyKick = Track(ScriptableObject.CreateInstance<MoveData>()),
                 Special = Track(ScriptableObject.CreateInstance<MoveData>()),
             });
-            lucasData.lightPunch.Configure("LP", AttackType.LightPunch, 4, 3, 9, 50, 12, 8, 4, 1.4f, HitHeight.Mid, false, new Vector2(0.68f, 1.18f), new Vector2(0.78f, 0.42f));
+            jamalData.lightPunch.Configure("LP", AttackType.LightPunch, 4, 3, 9, 50, 12, 8, 4, 1.4f, HitHeight.Mid, false, new Vector2(0.68f, 1.18f), new Vector2(0.78f, 0.42f));
 
             var p1Go = Track(new GameObject("Test_TurnP1"));
             p1Go.transform.position = new Vector3(-1f, 0f, 0f);
@@ -565,7 +565,7 @@ namespace UnDFight.Tests
             p1Vis.transform.SetParent(p1Go.transform, false);
             p1Go.AddComponent<PlayerInputHandler>();
             var p1 = p1Go.AddComponent<FighterController>();
-            p1.SetFighterData(lucasData);
+            p1.SetFighterData(jamalData);
 
             var p2Go = Track(new GameObject("Test_TurnP2"));
             p2Go.transform.position = new Vector3(1f, 0f, 0f);
@@ -573,7 +573,7 @@ namespace UnDFight.Tests
             p2Vis.transform.SetParent(p2Go.transform, false);
             p2Go.AddComponent<PlayerInputHandler>();
             var p2 = p2Go.AddComponent<FighterController>();
-            p2.SetFighterData(lucasData);
+            p2.SetFighterData(jamalData);
 
             sim.SetParticipants(p1, p2);
             p1.InputHandler.SetSimulatedInput(default, true);
@@ -894,7 +894,7 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void LucasSpecial_SuperArmor_AbsorbsNormalStrikeWithoutInterruptingAttack()
+        public void JamalSpecial_SuperArmor_AbsorbsNormalStrikeWithoutInterruptingAttack()
         {
             FighterRig rig = CreateRig();
             rig.Special.Configure("Martelo do Asfalto", AttackType.Special, 10, 5, 17, 250, 24, 16, 14, 5.4f, HitHeight.Mid, true, new Vector2(0.92f, 1.16f), new Vector2(1.18f, 0.72f), chip: 35, lungeSpeedValue: 1.8f);
@@ -928,7 +928,7 @@ namespace UnDFight.Tests
             Assert.AreEqual(AttackType.Special, rig.P1.CurrentAttack);
             Assert.IsTrue(events.Exists(e => e.WasArmorAbsorbed && e.Defender == rig.P1));
 
-            // Finish hitstop + Lucas Special active frame -> P2 gets crushed by Martelo do Asfalto
+            // Finish hitstop + Jamal Special active frame -> P2 gets crushed by Martelo do Asfalto
             rig.Sim.StepSimulationTicks(12);
             Assert.AreEqual(750, rig.P2.CurrentHealth);
             Assert.AreEqual(FighterState.KnockDown, rig.P2.State);
@@ -971,7 +971,7 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void JompesSpecial_SpawnsDeterministicProjectile_ThatHitsAndClashesAt60Hz()
+        public void JompsSpecial_SpawnsDeterministicProjectile_ThatHitsAndClashesAt60Hz()
         {
             // 1. Projectile spawns at tick 8 and hits distant opponent deterministically
             FighterRig rigHit = CreateRig();
@@ -1134,9 +1134,9 @@ namespace UnDFight.Tests
             Assert.IsTrue(rig.P1.IsCrouching, "CrouchWalkForward must preserve crouched state.");
             Assert.Less(rig.P1.CurrentHurtboxHeight, fullHeight * 0.70f, "CrouchWalkForward must maintain low hurtbox.");
             float moved = rig.P1.SimPosition.x - startX;
-            float expected = rig.LucasData.EffectiveCrouchWalkForwardSpeed * 0.5f;
+            float expected = rig.JamalData.EffectiveCrouchWalkForwardSpeed * 0.5f;
             Assert.AreEqual(expected, moved, 0.02f);
-            Assert.Less(rig.P1.SimVelocity.x, rig.LucasData.EffectiveWalkForwardSpeed, "CrouchWalkForward must be slower than standing WalkForward.");
+            Assert.Less(rig.P1.SimVelocity.x, rig.JamalData.EffectiveWalkForwardSpeed, "CrouchWalkForward must be slower than standing WalkForward.");
         }
 
         [Test]
@@ -1230,9 +1230,9 @@ namespace UnDFight.Tests
                 chip: 0,
                 lungeSpeedValue: 3.0f);
 
-            rig.LucasData.comboPunchFinisher = comboPunchFinisher;
-            rig.LucasData.comboKickFinisher = comboKickFinisher;
-            rig.LucasData.comboStrings = new[]
+            rig.JamalData.comboPunchFinisher = comboPunchFinisher;
+            rig.JamalData.comboKickFinisher = comboKickFinisher;
+            rig.JamalData.comboStrings = new[]
             {
                 new ComboStringDefinition
                 {
@@ -1485,29 +1485,29 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void IbaneisSpecial_BossDecree_AbsorbsStrikeWithArmor_HitsMeleeAndFiresShockwaveProjectile()
+        public void InganeisSpecial_BossDecree_AbsorbsStrikeWithArmor_HitsMeleeAndFiresShockwaveProjectile()
         {
-            var ibaneisData = UnityEditor.AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
-            var lucasData = UnityEditor.AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
-            Assert.IsNotNull(ibaneisData, "Missing FighterData_Ibaneis");
-            Assert.IsNotNull(lucasData, "Missing FighterData_Lucas");
+            var inganeisData = UnityEditor.AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Inganeis.asset");
+            var jamalData = UnityEditor.AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
+            Assert.IsNotNull(inganeisData, "Missing FighterData_Inganeis");
+            Assert.IsNotNull(jamalData, "Missing FighterData_Jamal");
 
             // 1. Point-blank test: Super Armor absorbs opponent's LightPunch during startup, lands melee hit (255 dmg + knockdown) AND fires shockwave without double-hitting on same frame
             {
                 var simGo = Track(new GameObject("Sim_BossDecree_Close"));
                 var sim = simGo.AddComponent<FightSimulation>();
 
-                var p1Go = Track(new GameObject("Ibaneis_Close"));
+                var p1Go = Track(new GameObject("Inganeis_Close"));
                 p1Go.transform.position = new Vector3(-0.55f, 0f, 0f);
                 p1Go.AddComponent<PlayerInputHandler>();
                 var p1 = p1Go.AddComponent<FighterController>();
-                p1.SetFighterData(ibaneisData);
+                p1.SetFighterData(inganeisData);
 
                 var p2Go = Track(new GameObject("Defender_Close"));
                 p2Go.transform.position = new Vector3(0.55f, 0f, 0f);
                 p2Go.AddComponent<PlayerInputHandler>();
                 var p2 = p2Go.AddComponent<FighterController>();
-                p2.SetFighterData(lucasData);
+                p2.SetFighterData(jamalData);
 
                 sim.SetParticipants(p1, p2);
                 p1.InputHandler.SetSimulatedInput(default, true);
@@ -1532,7 +1532,7 @@ namespace UnDFight.Tests
                 Assert.AreEqual(AttackType.Special, p1.CurrentAttack);
                 Assert.IsTrue(p1.HasActiveSuperArmor);
 
-                // P2 throws LightPunch (startup=7) so it hits Ibaneis during startup while Super Armor is active
+                // P2 throws LightPunch (startup=7) so it hits Inganeis during startup while Super Armor is active
                 p2.InputHandler.BufferButton(FighterInputButton.LightPunch);
                 sim.StepSimulationTicks(35);
 
@@ -1553,7 +1553,7 @@ namespace UnDFight.Tests
                     }
                 }
 
-                Assert.IsTrue(armorAbsorbedFound, "Ibaneis's BossDecree must absorb incoming strike with Super Armor.");
+                Assert.IsTrue(armorAbsorbedFound, "Inganeis's BossDecree must absorb incoming strike with Super Armor.");
                 Assert.AreEqual(1, hitsOnP2, "At close range, BossDecree melee hit must connect without instant double-damage from the shockwave.");
                 Assert.AreEqual(255, damageToP2);
                 Assert.AreEqual(FighterState.KnockDown, p2.State);
@@ -1564,17 +1564,17 @@ namespace UnDFight.Tests
                 var simGo = Track(new GameObject("Sim_BossDecree_Far"));
                 var sim = simGo.AddComponent<FightSimulation>();
 
-                var p1Go = Track(new GameObject("Ibaneis_Far"));
+                var p1Go = Track(new GameObject("Inganeis_Far"));
                 p1Go.transform.position = new Vector3(-1.80f, 0f, 0f);
                 p1Go.AddComponent<PlayerInputHandler>();
                 var p1 = p1Go.AddComponent<FighterController>();
-                p1.SetFighterData(ibaneisData);
+                p1.SetFighterData(inganeisData);
 
                 var p2Go = Track(new GameObject("Defender_Far"));
                 p2Go.transform.position = new Vector3(1.80f, 0f, 0f);
                 p2Go.AddComponent<PlayerInputHandler>();
                 var p2 = p2Go.AddComponent<FighterController>();
-                p2.SetFighterData(lucasData);
+                p2.SetFighterData(jamalData);
 
                 sim.SetParticipants(p1, p2);
                 p1.InputHandler.SetSimulatedInput(default, true);

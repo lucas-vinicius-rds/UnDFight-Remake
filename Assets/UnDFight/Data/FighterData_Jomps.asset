@@ -1,0 +1,183 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28ae1d8b8b5fc5d4f9e46675799d4ca7, type: 3}
+  m_Name: FighterData_Jomps
+  m_EditorClassIdentifier: UnDFight.Runtime::UnDFight.FighterData
+  fighterName: Jomps
+  archetype: 3
+  prefab: {fileID: 4469884727020104671, guid: 179032320b18bde4fa5967f64e5f08fd, type: 3}
+  portrait: {fileID: 0}
+  isSecretBoss: 0
+  unlockedByDefault: 1
+  heightMeters: 1.65
+  weightKg: 70
+  fbxHeightPrebaked: 1
+  fbxBakedHeightMeters: 1.65
+  maxHealth: 1000
+  walkForwardSpeed: 3.85
+  walkBackwardSpeed: 2.95
+  crouchWalkForwardSpeed: 2
+  crouchWalkBackwardSpeed: 1.55
+  dashForwardSpeed: 7.2
+  dashForwardTicks: 14
+  dashBackwardSpeed: 6.2
+  dashBackwardTicks: 16
+  backdashInvulnerableTicks: 5
+  jumpForce: 10.7
+  baseGravity: 28
+  crouchHeightRatio: 0.62
+  pushboxRadius: 0.36
+  lightPunch: {fileID: 11400000, guid: a6d864e12d7e99d4ea00b17b67ce65cb, type: 2}
+  heavyPunch: {fileID: 11400000, guid: bc0a8b8f0679dfe4686da51720d838b1, type: 2}
+  lightKick: {fileID: 11400000, guid: 17f3f171abea95c489729fa9d03dd982, type: 2}
+  heavyKick: {fileID: 11400000, guid: 4674c8d60f7806f40b77456c578bffca, type: 2}
+  crouchKick: {fileID: 11400000, guid: f3fe6b8eca6965a4b9a25fc22df601b6, type: 2}
+  jumpAttack: {fileID: 11400000, guid: 496dbd053ab8430448105c87377ea4e5, type: 2}
+  throwMove: {fileID: 11400000, guid: 047decc0a745f1b48ade3923e869d3b7, type: 2}
+  exHeavyPunch: {fileID: 11400000, guid: 9f72a8cc0c2ad65449349f17efd8aedd, type: 2}
+  exHeavyKick: {fileID: 11400000, guid: b5d780a24f2d8ff41874443f4ad061fa, type: 2}
+  specialMove: {fileID: 11400000, guid: 87876c63a2c598f4a862a8ceff9ba387, type: 2}
+  comboPunchFinisher: {fileID: 11400000, guid: 9e22e82712a0ee749bce1397760ad370, type: 2}
+  comboKickFinisher: {fileID: 11400000, guid: 0a2d09cbb6eb75a408229667650159a8, type: 2}
+  ultimateStarter: {fileID: 11400000, guid: e73c9d2c056a0f543a29e25cebd0b16f, type: 2}
+  ultimateMove:
+    ultimateName: "PRECIS\xC3O CIR\xDARGICA"
+    flashFreezeTicks: 20
+    minimumComboDamageScale: 0.7
+    finisherKnockback: 5.8
+    steps:
+    - animationAttack: 3
+      durationTicks: 20
+      impactTick: 10
+      damage: 55
+      hitstopTicks: 7
+      attackerAdvanceX: 0.24
+      defenderPushX: 0.14
+      defenderLaunchVelocityY: 0
+      cameraDistance: 3.55
+      cameraSideOffset: 0.3
+      cameraHeightBias: 0
+      cameraYawDegrees: 11
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 11
+      durationTicks: 20
+      impactTick: 10
+      damage: 70
+      hitstopTicks: 8
+      attackerAdvanceX: 0.28
+      defenderPushX: 0.16
+      defenderLaunchVelocityY: 0
+      cameraDistance: 3.25
+      cameraSideOffset: -0.32
+      cameraHeightBias: 0.04
+      cameraYawDegrees: -11
+      triggerStageShockwave: 0
+      shockwaveRadius: 0
+      shockwaveImpulse: 0
+      isFinisher: 0
+    - animationAttack: 4
+      durationTicks: 22
+      impactTick: 11
+      damage: 80
+      hitstopTicks: 10
+      attackerAdvanceX: 0.3
+      defenderPushX: 0.12
+      defenderLaunchVelocityY: 5.4
+      cameraDistance: 3.05
+      cameraSideOffset: 0.26
+      cameraHeightBias: 0.1
+      cameraYawDegrees: 13
+      triggerStageShockwave: 1
+      shockwaveRadius: 3.8
+      shockwaveImpulse: 4.8
+      isFinisher: 0
+    - animationAttack: 5
+      durationTicks: 34
+      impactTick: 16
+      damage: 125
+      hitstopTicks: 16
+      attackerAdvanceX: 0.36
+      defenderPushX: 0
+      defenderLaunchVelocityY: 0
+      cameraDistance: 2.8
+      cameraSideOffset: 0
+      cameraHeightBias: 0.04
+      cameraYawDegrees: -10
+      triggerStageShockwave: 1
+      shockwaveRadius: 5.6
+      shockwaveImpulse: 8
+      isFinisher: 1
+  rangedSpecialMove: {fileID: 0}
+  comboStrings:
+  - stringName: GOLPE CELESTE
+    steps:
+    - inputButton: 0
+      requireCrouch: 0
+      attackType: 1
+      stepMoveOverride: {fileID: 0}
+    - inputButton: 0
+      requireCrouch: 0
+      attackType: 1
+      stepMoveOverride: {fileID: 0}
+    - inputButton: 1
+      requireCrouch: 0
+      attackType: 11
+      stepMoveOverride: {fileID: 11400000, guid: a289e014e1388c348b6d9248c5788dcf, type: 2}
+    allowSpecialOrExCancelOnEnd: 1
+  - stringName: "ROTA\xC7\xC3O MARCIAL"
+    steps:
+    - inputButton: 0
+      requireCrouch: 0
+      attackType: 1
+      stepMoveOverride: {fileID: 0}
+    - inputButton: 2
+      requireCrouch: 0
+      attackType: 3
+      stepMoveOverride: {fileID: 0}
+    - inputButton: 3
+      requireCrouch: 0
+      attackType: 12
+      stepMoveOverride: {fileID: 0}
+    allowSpecialOrExCancelOnEnd: 1
+  - stringName: VARREDURA SOMBRIA
+    steps:
+    - inputButton: 2
+      requireCrouch: 0
+      attackType: 3
+      stepMoveOverride: {fileID: 0}
+    - inputButton: 0
+      requireCrouch: 0
+      attackType: 1
+      stepMoveOverride: {fileID: 0}
+    - inputButton: 3
+      requireCrouch: 1
+      attackType: 6
+      stepMoveOverride: {fileID: 0}
+    allowSpecialOrExCancelOnEnd: 1
+  - stringName: ESTILO PRECISO
+    steps:
+    - inputButton: 0
+      requireCrouch: 0
+      attackType: 1
+      stepMoveOverride: {fileID: 0}
+    - inputButton: 1
+      requireCrouch: 0
+      attackType: 2
+      stepMoveOverride: {fileID: 0}
+    - inputButton: 1
+      requireCrouch: 0
+      attackType: 11
+      stepMoveOverride: {fileID: 0}
+    allowSpecialOrExCancelOnEnd: 1

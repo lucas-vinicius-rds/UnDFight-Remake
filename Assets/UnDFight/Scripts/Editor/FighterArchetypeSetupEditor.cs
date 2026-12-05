@@ -58,50 +58,50 @@ namespace UnDFight.Editor
 
         private const string BaseControllerPath = "Assets/UnDFight/Art/Animations/AC_Fighter.controller";
         private const string FighterRosterPath = "Assets/UnDFight/Data/FighterRoster.asset";
-        private const string LucasFbxPath = "Assets/UnDFight/Art/Models/Lucas/Lucas.fbx";
+        private const string JamalFbxPath = "Assets/UnDFight/Art/Models/Jamal/Jamal.fbx";
         private const string TiagoFbxPath = "Assets/UnDFight/Art/Models/Tiago/Tiago.fbx";
-        private const string JompesFbxPath = "Assets/UnDFight/Art/Models/Jompes/Jompes.fbx";
+        private const string JompsFbxPath = "Assets/UnDFight/Art/Models/Jomps/Jomps.fbx";
         private const string RochardFbxPath = "Assets/UnDFight/Art/Models/Rochard/Rochard.fbx";
         private const string IsaacFbxPath = "Assets/UnDFight/Art/Models/Isaac/Isaac.fbx";
         private const string EnomotoFbxPath = "Assets/UnDFight/Art/Models/Enomoto/Enomoto.fbx";
         private const string GabubuFbxPath = "Assets/UnDFight/Art/Models/Gabubu/Gabubu.fbx";
-        private const string IbaneisFbxPath = "Assets/UnDFight/Art/Models/Ibaneis/Ibaneis.fbx";
-        private const string LucasOverridePath = "Assets/UnDFight/Art/Animations/AOC_Lucas.overrideController";
+        private const string InganeisFbxPath = "Assets/UnDFight/Art/Models/Inganeis/Inganeis.fbx";
+        private const string JamalOverridePath = "Assets/UnDFight/Art/Animations/AOC_Jamal.overrideController";
         private const string TiagoOverridePath = "Assets/UnDFight/Art/Animations/AOC_Tiago.overrideController";
-        private const string JompesOverridePath = "Assets/UnDFight/Art/Animations/AOC_Jompes.overrideController";
+        private const string JompsOverridePath = "Assets/UnDFight/Art/Animations/AOC_Jomps.overrideController";
         private const string RochardOverridePath = "Assets/UnDFight/Art/Animations/AOC_Rochard.overrideController";
         private const string IsaacOverridePath = "Assets/UnDFight/Art/Animations/AOC_Isaac.overrideController";
         private const string EnomotoOverridePath = "Assets/UnDFight/Art/Animations/AOC_Enomoto.overrideController";
         private const string GabubuOverridePath = "Assets/UnDFight/Art/Animations/AOC_Gabubu.overrideController";
-        private const string IbaneisOverridePath = "Assets/UnDFight/Art/Animations/AOC_Ibaneis.overrideController";
-        private const string JompesMatPath = "Assets/UnDFight/Art/Materials/Jompes_Mat.mat";
+        private const string InganeisOverridePath = "Assets/UnDFight/Art/Animations/AOC_Inganeis.overrideController";
+        private const string JompsMatPath = "Assets/UnDFight/Art/Materials/Jomps_Mat.mat";
         private const string RochardMatPath = "Assets/UnDFight/Art/Materials/Rochard_Mat.mat";
         private const string IsaacMatPath = "Assets/UnDFight/Art/Materials/Isaac_Mat.mat";
         private const string EnomotoMatPath = "Assets/UnDFight/Art/Materials/Enomoto_Mat.mat";
         private const string GabubuMatPath = "Assets/UnDFight/Art/Materials/Gabubu_Mat.mat";
-        private const string IbaneisMatPath = "Assets/UnDFight/Art/Materials/Ibaneis_Mat.mat";
-        private const string JompesTextureFolder = "Assets/UnDFight/Art/Source/Jompes";
+        private const string InganeisMatPath = "Assets/UnDFight/Art/Materials/Inganeis_Mat.mat";
+        private const string JompsTextureFolder = "Assets/UnDFight/Art/Source/Jompes";
         private const string RochardTextureFolder = "Assets/UnDFight/Art/Source/Rochard";
         private const string IsaacTextureFolder = "Assets/UnDFight/Art/Source/Isaac";
         private const string EnomotoTextureFolder = "Assets/UnDFight/Art/Source/Enomoto";
         private const string GabubuTextureFolder = "Assets/UnDFight/Art/Source/Gabubu";
-        private const string IbaneisTextureFolder = "Assets/UnDFight/Art/Source/Ibaneis";
-        private const string LucasPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Lucas.prefab";
+        private const string InganeisTextureFolder = "Assets/UnDFight/Art/Source/Ibaneis";
+        private const string JamalPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Jamal.prefab";
         private const string TiagoPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Tiago.prefab";
-        private const string JompesPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Jompes.prefab";
+        private const string JompsPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Jomps.prefab";
         private const string RochardPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Rochard.prefab";
         private const string IsaacPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Isaac.prefab";
         private const string EnomotoPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Enomoto.prefab";
         private const string GabubuPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Gabubu.prefab";
-        private const string IbaneisPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Ibaneis.prefab";
-        private const string LucasDataPath = "Assets/UnDFight/Data/FighterData_Lucas.asset";
+        private const string InganeisPrefabPath = "Assets/UnDFight/Prefabs/Fighter_Inganeis.prefab";
+        private const string JamalDataPath = "Assets/UnDFight/Data/FighterData_Jamal.asset";
         private const string TiagoDataPath = "Assets/UnDFight/Data/FighterData_Tiago.asset";
-        private const string JompesDataPath = "Assets/UnDFight/Data/FighterData_Jompes.asset";
+        private const string JompsDataPath = "Assets/UnDFight/Data/FighterData_Jomps.asset";
         private const string RochardDataPath = "Assets/UnDFight/Data/FighterData_Rochard.asset";
         private const string IsaacDataPath = "Assets/UnDFight/Data/FighterData_Isaac.asset";
         private const string EnomotoDataPath = "Assets/UnDFight/Data/FighterData_Enomoto.asset";
         private const string GabubuDataPath = "Assets/UnDFight/Data/FighterData_Gabubu.asset";
-        private const string IbaneisDataPath = "Assets/UnDFight/Data/FighterData_Ibaneis.asset";
+        private const string InganeisDataPath = "Assets/UnDFight/Data/FighterData_Inganeis.asset";
 
         private static readonly HashSet<string> LoopClipNames = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -176,24 +176,24 @@ namespace UnDFight.Editor
         public static string ApplyPhase9Setup()
         {
             // 1. Reimport FBXs and configure exact 15 clips at 60fps without root motion
-            ReimportAndConfigureFbxClips(LucasFbxPath, "Lucas_Armature|");
+            ReimportAndConfigureFbxClips(JamalFbxPath, "Lucas_Armature|");
             ReimportAndConfigureFbxClips(TiagoFbxPath, "Tiago_Armature|");
 
             // 2. Ensure AC_Fighter attack exit transitions handle 13..40 tick attacks cleanly
             EnsureAttackExitTransitions(BaseControllerPath);
 
             // 3. Generate/update AnimatorOverrideControllers from FBX clips
-            AnimatorOverrideController aocLucas = CreateOrUpdateOverrideController(LucasOverridePath, BaseControllerPath, LucasFbxPath);
+            AnimatorOverrideController aocJamal = CreateOrUpdateOverrideController(JamalOverridePath, BaseControllerPath, JamalFbxPath);
             AnimatorOverrideController aocTiago = CreateOrUpdateOverrideController(TiagoOverridePath, BaseControllerPath, TiagoFbxPath);
 
             // 4. Bind override controllers to fighter prefabs
-            AssignAnimatorControllerToPrefab(LucasPrefabPath, aocLucas);
+            AssignAnimatorControllerToPrefab(JamalPrefabPath, aocJamal);
             AssignAnimatorControllerToPrefab(TiagoPrefabPath, aocTiago);
 
             // 5. Generate fighter-specific MoveData assets using archetype + Special moveset
             CreateOrUpdateFighterData(
-                LucasDataPath,
-                "Lucas",
+                JamalDataPath,
+                "Jamal",
                 FightingArchetype.HeavyBrawler,
                 1.81f,
                 95.0f,
@@ -212,20 +212,20 @@ namespace UnDFight.Editor
                 jumpForce: 10.6f,
                 fbxBakedHeightMeters: 1.79f);
 
-            MoveSpec[] lucasSpecs = BuildArchetypeMoveSpecs(WeightClass.Heavy, FightingArchetype.HeavyBrawler, "Lucas");
+            MoveSpec[] jamalSpecs = BuildArchetypeMoveSpecs(WeightClass.Heavy, FightingArchetype.HeavyBrawler, "Jamal");
             MoveSpec[] tiagoSpecs = BuildArchetypeMoveSpecs(WeightClass.Medium, FightingArchetype.StreetScrappy, "Tiago");
 
-            CreateOrUpdateFighterMoveset("Lucas", FightingArchetype.HeavyBrawler, LucasDataPath, lucasSpecs);
+            CreateOrUpdateFighterMoveset("Jamal", FightingArchetype.HeavyBrawler, JamalDataPath, jamalSpecs);
             CreateOrUpdateFighterMoveset("Tiago", FightingArchetype.StreetScrappy, TiagoDataPath, tiagoSpecs);
-            SetPrebakedHeightFlag(LucasDataPath, true);
+            SetPrebakedHeightFlag(JamalDataPath, true);
             SetPrebakedHeightFlag(TiagoDataPath, true);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            int lucasBones = CountMappedHumanBones(LucasFbxPath);
+            int jamalBones = CountMappedHumanBones(JamalFbxPath);
             int tiagoBones = CountMappedHumanBones(TiagoFbxPath);
-            return $"Phase 9.1 Unity setup complete: Lucas ({lucasBones}/52 human bones, Heavy/HeavyBrawler) & Tiago ({tiagoBones}/52 human bones, Medium/StreetScrappy) updated cleanly.";
+            return $"Phase 9.1 Unity setup complete: Jamal ({jamalBones}/52 human bones, Heavy/HeavyBrawler) & Tiago ({tiagoBones}/52 human bones, Medium/StreetScrappy) updated cleanly.";
         }
 
         [MenuItem("UnDFight/Setup Fase 13.5 - Transição Crouch sem Levantar")]
@@ -257,7 +257,7 @@ namespace UnDFight.Editor
             Debug.Log("[FighterArchetypeSetupEditor] " + summary);
         }
 
-        [MenuItem("UnDFight/Setup Fase 10 - Jompes & Rochard")]
+        [MenuItem("UnDFight/Setup Fase 10 - Jomps & Rochard")]
         public static void ApplyPhase10SetupMenu()
         {
             string summary = ApplyPhase14_1Setup();
@@ -274,20 +274,20 @@ namespace UnDFight.Editor
             ApplyPhase9Setup();
 
             SetupCompleteFighter(
-                fighterName: "Jompes",
+                fighterName: "Jomps",
                 archetype: FightingArchetype.TechnicalStriker,
                 heightMeters: 1.65f,
                 weightKg: 70.0f,
                 walkForwardSpeed: 3.85f,
                 walkBackwardSpeed: 2.95f,
                 jumpForce: 10.7f,
-                fbxPath: JompesFbxPath,
+                fbxPath: JompsFbxPath,
                 expectedTakePrefix: "Jompes_Armature|",
-                overridePath: JompesOverridePath,
-                materialPath: JompesMatPath,
-                textureFolder: JompesTextureFolder,
-                prefabPath: JompesPrefabPath,
-                fighterDataPath: JompesDataPath,
+                overridePath: JompsOverridePath,
+                materialPath: JompsMatPath,
+                textureFolder: JompsTextureFolder,
+                prefabPath: JompsPrefabPath,
+                fighterDataPath: JompsDataPath,
                 fbxBakedHeightMeters: 1.65f);
 
             SetupCompleteFighter(
@@ -359,48 +359,48 @@ namespace UnDFight.Editor
                 fbxBakedHeightMeters: 1.62f);
 
             SetupCompleteFighter(
-                fighterName: "Ibaneis",
+                fighterName: "Inganeis",
                 archetype: FightingArchetype.BossExecutive,
                 heightMeters: 1.70f,
                 weightKg: 120.0f,
                 walkForwardSpeed: 3.55f,
                 walkBackwardSpeed: 2.70f,
                 jumpForce: 10.50f,
-                fbxPath: IbaneisFbxPath,
+                fbxPath: InganeisFbxPath,
                 expectedTakePrefix: "Ibaneis_Armature|",
-                overridePath: IbaneisOverridePath,
-                materialPath: IbaneisMatPath,
-                textureFolder: IbaneisTextureFolder,
-                prefabPath: IbaneisPrefabPath,
-                fighterDataPath: IbaneisDataPath,
+                overridePath: InganeisOverridePath,
+                materialPath: InganeisMatPath,
+                textureFolder: InganeisTextureFolder,
+                prefabPath: InganeisPrefabPath,
+                fighterDataPath: InganeisDataPath,
                 maxHealth: 1100,
                 isSecretBoss: true,
                 unlockedByDefault: false,
                 fbxBakedHeightMeters: 1.70f);
 
             UpdateFighterRoster(
-                LucasDataPath,
+                JamalDataPath,
                 TiagoDataPath,
-                JompesDataPath,
+                JompsDataPath,
                 RochardDataPath,
                 IsaacDataPath,
                 EnomotoDataPath,
                 GabubuDataPath,
-                IbaneisDataPath);
+                InganeisDataPath);
             SerializeFightHudInScenes();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            int lucasBones = CountMappedHumanBones(LucasFbxPath);
+            int jamalBones = CountMappedHumanBones(JamalFbxPath);
             int tiagoBones = CountMappedHumanBones(TiagoFbxPath);
-            int jompesBones = CountMappedHumanBones(JompesFbxPath);
+            int jompsBones = CountMappedHumanBones(JompsFbxPath);
             int rochardBones = CountMappedHumanBones(RochardFbxPath);
             int isaacBones = CountMappedHumanBones(IsaacFbxPath);
             int enomotoBones = CountMappedHumanBones(EnomotoFbxPath);
             int gabubuBones = CountMappedHumanBones(GabubuFbxPath);
-            int ibaneisBones = CountMappedHumanBones(IbaneisFbxPath);
-            return $"Phase 14.2 setup complete: Lucas({lucasBones}), Tiago({tiagoBones}), Jompes({jompesBones}), Rochard({rochardBones}), Isaac({isaacBones}), Enomoto({enomotoBones}), Gabubu({gabubuBones}), Ibaneis({ibaneisBones}) [26 clips, heightFromFeet=false].";
+            int inganeisBones = CountMappedHumanBones(InganeisFbxPath);
+            return $"Phase 14.2 setup complete: Jamal({jamalBones}), Tiago({tiagoBones}), Jomps({jompsBones}), Rochard({rochardBones}), Isaac({isaacBones}), Enomoto({enomotoBones}), Gabubu({gabubuBones}), Inganeis({inganeisBones}) [26 clips, heightFromFeet=false].";
         }
 
         [MenuItem("UnDFight/Setup Fase 17.4 - Atualizar Alturas e Pesos Reais")]
@@ -414,14 +414,14 @@ namespace UnDFight.Editor
         {
             (string name, string dataPath, string prefabPath, float heightMeters, float weightKg, float fbxBakedHeightMeters)[] specs =
             {
-                ("Lucas",   LucasDataPath,   LucasPrefabPath,   1.81f,  95.0f, 1.81f),
+                ("Jamal",   JamalDataPath,   JamalPrefabPath,   1.81f,  95.0f, 1.81f),
                 ("Tiago",   TiagoDataPath,   TiagoPrefabPath,   1.78f,  88.0f, 1.79f),
-                ("Jompes",  JompesDataPath,  JompesPrefabPath,  1.65f,  70.0f, 1.65f),
+                ("Jomps",  JompsDataPath,  JompsPrefabPath,  1.65f,  70.0f, 1.65f),
                 ("Rochard", RochardDataPath, RochardPrefabPath, 1.77f,  60.0f, 1.75f),
                 ("Isaac",   IsaacDataPath,   IsaacPrefabPath,   1.70f,  72.0f, 1.73f),
                 ("Enomoto", EnomotoDataPath, EnomotoPrefabPath, 1.78f,  81.0f, 1.77f),
                 ("Gabubu",  GabubuDataPath,  GabubuPrefabPath,  1.62f,  67.0f, 1.62f),
-                ("Ibaneis", IbaneisDataPath, IbaneisPrefabPath, 1.70f, 120.0f, 1.70f),
+                ("Inganeis", InganeisDataPath, InganeisPrefabPath, 1.70f, 120.0f, 1.70f),
             };
 
             int updatedDataCount = 0;
@@ -521,14 +521,14 @@ namespace UnDFight.Editor
         {
             (string name, string fbxPath, string takePrefix, string overridePath)[] fighters =
             {
-                ("Lucas",   LucasFbxPath,   "Lucas_Armature|",   LucasOverridePath),
+                ("Jamal",   JamalFbxPath,   "Lucas_Armature|",   JamalOverridePath),
                 ("Tiago",   TiagoFbxPath,   "Tiago_Armature|",   TiagoOverridePath),
-                ("Jompes",  JompesFbxPath,  "Jompes_Armature|",  JompesOverridePath),
+                ("Jomps",  JompsFbxPath,  "Jompes_Armature|",  JompsOverridePath),
                 ("Rochard", RochardFbxPath, "Rochard_Armature|", RochardOverridePath),
                 ("Isaac",   IsaacFbxPath,   "Isaac_Armature|",   IsaacOverridePath),
                 ("Enomoto", EnomotoFbxPath, "Enomoto_Armature|", EnomotoOverridePath),
                 ("Gabubu",  GabubuFbxPath,  "Gabubu_Armature|",  GabubuOverridePath),
-                ("Ibaneis", IbaneisFbxPath, "Ibaneis_Armature|", IbaneisOverridePath),
+                ("Inganeis", InganeisFbxPath, "Ibaneis_Armature|", InganeisOverridePath),
             };
 
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -566,14 +566,14 @@ namespace UnDFight.Editor
 
             (string name, string fbxPath, string overridePath)[] fighters =
             {
-                ("Lucas",   LucasFbxPath,   LucasOverridePath),
+                ("Jamal",   JamalFbxPath,   JamalOverridePath),
                 ("Tiago",   TiagoFbxPath,   TiagoOverridePath),
-                ("Jompes",  JompesFbxPath,  JompesOverridePath),
+                ("Jomps",  JompsFbxPath,  JompsOverridePath),
                 ("Rochard", RochardFbxPath, RochardOverridePath),
                 ("Isaac",   IsaacFbxPath,   IsaacOverridePath),
                 ("Enomoto", EnomotoFbxPath, EnomotoOverridePath),
                 ("Gabubu",  GabubuFbxPath,  GabubuOverridePath),
-                ("Ibaneis", IbaneisFbxPath, IbaneisOverridePath),
+                ("Inganeis", InganeisFbxPath, InganeisOverridePath),
             };
 
             var updated = new List<string>(fighters.Length);
@@ -595,14 +595,14 @@ namespace UnDFight.Editor
 
             (string fighterName, string dataPath)[] roster =
             {
-                ("Lucas",   LucasDataPath),
+                ("Jamal",   JamalDataPath),
                 ("Tiago",   TiagoDataPath),
-                ("Jompes",  JompesDataPath),
+                ("Jomps",  JompsDataPath),
                 ("Rochard", RochardDataPath),
                 ("Isaac",   IsaacDataPath),
                 ("Enomoto", EnomotoDataPath),
                 ("Gabubu",  GabubuDataPath),
-                ("Ibaneis", IbaneisDataPath),
+                ("Inganeis", InganeisDataPath),
             };
 
             int configuredCount = 0;
@@ -1448,7 +1448,7 @@ namespace UnDFight.Editor
             }
 
             AnimationClip baseClip = null;
-            foreach (UnityEngine.Object obj in AssetDatabase.LoadAllAssetsAtPath(LucasFbxPath))
+            foreach (UnityEngine.Object obj in AssetDatabase.LoadAllAssetsAtPath(JamalFbxPath))
             {
                 if (obj is AnimationClip clip && string.Equals(clip.name, stateName, StringComparison.Ordinal))
                 {
@@ -1599,7 +1599,7 @@ namespace UnDFight.Editor
             }
 
             AnimationClip turnBaseClip = null;
-            foreach (UnityEngine.Object obj in AssetDatabase.LoadAllAssetsAtPath(LucasFbxPath))
+            foreach (UnityEngine.Object obj in AssetDatabase.LoadAllAssetsAtPath(JamalFbxPath))
             {
                 if (obj is AnimationClip clip && string.Equals(clip.name, "Turn180", StringComparison.Ordinal))
                 {
@@ -1949,7 +1949,7 @@ namespace UnDFight.Editor
         {
             return fighterName switch
             {
-                "Lucas" => CreateFourStepUltimate(
+                "Jamal" => CreateFourStepUltimate(
                     "COLAPSO DO ASFALTO",
                     (AttackType.HeavyPunch, 65),
                     (AttackType.ComboPunchFinisher, 75),
@@ -1965,7 +1965,7 @@ namespace UnDFight.Editor
                     (AttackType.Special, 125),
                     shockwaveRadius: 5.8f,
                     shockwaveImpulse: 8.2f),
-                "Jompes" => CreateFourStepUltimate(
+                "Jomps" => CreateFourStepUltimate(
                     "PRECISÃO CIRÚRGICA",
                     (AttackType.LightKick, 55),
                     (AttackType.ComboPunchFinisher, 70),
@@ -2005,7 +2005,7 @@ namespace UnDFight.Editor
                     (AttackType.Special, 125),
                     shockwaveRadius: 5.8f,
                     shockwaveImpulse: 8.2f),
-                "Ibaneis" => CreateFourStepUltimate(
+                "Inganeis" => CreateFourStepUltimate(
                     "DECRETO SUPREMO",
                     (AttackType.HeavyPunch, 70),
                     (AttackType.ComboPunchFinisher, 80),

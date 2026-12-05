@@ -104,7 +104,7 @@ namespace UnDFight
                     continue;
                 }
 
-                string trimmed = raw.Trim();
+                string trimmed = MigrateLegacyFighterName(raw.Trim());
                 if (seen.Add(trimmed))
                 {
                     result.Add(trimmed);
@@ -112,10 +112,18 @@ namespace UnDFight
             }
             return result;
         }
+
+        private static string MigrateLegacyFighterName(string name)
+        {
+            if (string.Equals(name, "Lucas", StringComparison.OrdinalIgnoreCase)) return "Jamal";
+            if (string.Equals(name, "Jompes", StringComparison.OrdinalIgnoreCase)) return "Jomps";
+            if (string.Equals(name, "Ibaneis", StringComparison.OrdinalIgnoreCase)) return "Inganeis";
+            return name;
+        }
     }
 
     /// <summary>
-    /// JSON persistence for player progression: permanent fighter unlocks (such as secret boss Ibaneis)
+    /// JSON persistence for player progression: permanent fighter unlocks (such as secret boss Inganeis)
     /// and Arcade Tower completion statistics. Supports isolated custom paths for unit tests.
     /// </summary>
     public static class ProgressionManager

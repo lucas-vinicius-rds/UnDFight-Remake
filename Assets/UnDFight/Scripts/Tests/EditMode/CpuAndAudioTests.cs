@@ -358,7 +358,7 @@ namespace UnDFight.Tests
             Assert.AreEqual(BgmTheme.ArenaCadeiaBoss, FightAudioManager.ResolveBgmThemeForContext("Arena_Cadeia"));
             Assert.AreEqual(BgmTheme.Training, FightAudioManager.ResolveBgmThemeForContext("Training"));
 
-            // Context resolution with secret boss on another arena (Ibaneis on Arena_UnDF -> ArenaCadeiaBoss)
+            // Context resolution with secret boss on another arena (Inganeis on Arena_UnDF -> ArenaCadeiaBoss)
             var (sim, _, _, p2, _) = CreateCpuRig(CpuDifficulty.Medium);
             p2.Data.isSecretBoss = true;
             Assert.AreEqual(BgmTheme.ArenaCadeiaBoss, FightAudioManager.ResolveBgmThemeForContext("Arena_UnDF", sim));

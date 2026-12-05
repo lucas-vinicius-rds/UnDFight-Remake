@@ -28,25 +28,25 @@ namespace UnDFight.Tests
         [Test]
         public void WeightScaling_HeavierFighter_HasHigherGravitySlowerWalkAndLessKnockback()
         {
-            float lucasWeight = 92f;
+            float jamalWeight = 92f;
             float tiagoWeight = 87f;
             float baseGravity = 34f;
             float baseWalk = 4.2f;
 
-            float lucasGravity = FighterScaling.ComputeEffectiveGravity(baseGravity, lucasWeight);
+            float jamalGravity = FighterScaling.ComputeEffectiveGravity(baseGravity, jamalWeight);
             float tiagoGravity = FighterScaling.ComputeEffectiveGravity(baseGravity, tiagoWeight);
-            Assert.Greater(lucasGravity, tiagoGravity);
-            Assert.AreEqual(baseGravity, lucasGravity, 1e-4f);
+            Assert.Greater(jamalGravity, tiagoGravity);
+            Assert.AreEqual(baseGravity, jamalGravity, 1e-4f);
 
-            float lucasWalk = FighterScaling.ComputeEffectiveWalkSpeed(baseWalk, lucasWeight);
+            float jamalWalk = FighterScaling.ComputeEffectiveWalkSpeed(baseWalk, jamalWeight);
             float tiagoWalk = FighterScaling.ComputeEffectiveWalkSpeed(baseWalk, tiagoWeight);
-            Assert.Less(lucasWalk, tiagoWalk);
-            Assert.AreEqual(baseWalk, lucasWalk, 1e-4f);
+            Assert.Less(jamalWalk, tiagoWalk);
+            Assert.AreEqual(baseWalk, jamalWalk, 1e-4f);
 
-            float lucasKb = FighterScaling.ComputeKnockbackMultiplier(lucasWeight);
+            float jamalKb = FighterScaling.ComputeKnockbackMultiplier(jamalWeight);
             float tiagoKb = FighterScaling.ComputeKnockbackMultiplier(tiagoWeight);
-            Assert.Less(lucasKb, tiagoKb);
-            Assert.AreEqual(1.0f, lucasKb, 1e-4f);
+            Assert.Less(jamalKb, tiagoKb);
+            Assert.AreEqual(1.0f, jamalKb, 1e-4f);
         }
 
         [Test]

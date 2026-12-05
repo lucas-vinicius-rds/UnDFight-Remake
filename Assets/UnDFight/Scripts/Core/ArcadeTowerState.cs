@@ -42,7 +42,7 @@ namespace UnDFight
     /// <summary>
     /// Full 7-match Arcade Tower ladder state: 6 unique regular opponents escalating through
     /// Favela Carioca and Frente da UnDF across Day -> Night -> RainyNight, culminating in
-    /// the Secret Final Boss (Ibaneis) inside Arena_Cadeia (Bloco de Celas).
+    /// the Secret Final Boss (Inganeis) inside Arena_Cadeia (Bloco de Celas).
     /// </summary>
     public class ArcadeTowerRun
     {
@@ -119,7 +119,7 @@ namespace UnDFight
             // 1-2: Favela (Day) -> UnDF (Day)
             // 3-4: UnDF (Night) -> Favela (Night)
             // 5-6: Favela (RainyNight) -> UnDF (RainyNight)
-            // 7:   Boss Ibaneis @ Arena_Cadeia (Day / Fixed Indoor)
+            // 7:   Boss Inganeis @ Arena_Cadeia (Day / Fixed Indoor)
             var stagePlan = new (string sceneName, StageWeatherVariant weather, string ladderLabel)[]
             {
                 (FavelaSceneName, StageWeatherVariant.Day, "LUTA 1/7"),
@@ -248,7 +248,7 @@ namespace UnDFight
                 {
                     return f;
                 }
-                if (string.Equals(f.fighterName, "Ibaneis", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(f.fighterName, "Inganeis", StringComparison.OrdinalIgnoreCase))
                 {
                     byName = f;
                 }

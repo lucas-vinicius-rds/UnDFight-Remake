@@ -720,7 +720,7 @@ namespace UnDFight
             nameShd = CreateShadowedLabel(
                 groupRt,
                 $"{prefix}_Name",
-                isLeft ? "LUCAS" : "TIAGO",
+                isLeft ? "JAMAL" : "TIAGO",
                 27f,
                 isLeft ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight,
                 MenuUiFactory.TextActive,

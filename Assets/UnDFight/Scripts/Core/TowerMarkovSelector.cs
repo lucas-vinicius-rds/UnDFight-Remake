@@ -51,11 +51,11 @@ namespace UnDFight
         // Any unlisted pair or future fighter safely falls back to 1.0f.
         private static readonly RivalryPair[] ThematicRivalries =
         {
-            new RivalryPair("Lucas", "Tiago", 1.45f),
-            new RivalryPair("Jompes", "Enomoto", 1.35f),
+            new RivalryPair("Jamal", "Tiago", 1.45f),
+            new RivalryPair("Jomps", "Enomoto", 1.35f),
             new RivalryPair("Rochard", "Isaac", 1.35f),
             new RivalryPair("Tiago", "Gabubu", 1.35f),
-            new RivalryPair("Lucas", "Enomoto", 1.25f),
+            new RivalryPair("Jamal", "Enomoto", 1.25f),
         };
 
         /// <summary>

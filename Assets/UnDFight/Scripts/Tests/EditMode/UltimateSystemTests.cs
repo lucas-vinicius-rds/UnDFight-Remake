@@ -99,7 +99,7 @@ namespace UnDFight.Tests.EditMode
             Assert.AreEqual(50, FighterData.SuperBarUnit);
             Assert.AreEqual(150, FighterController.MaxSuperGauge);
 
-            UltimateRig rig = CreateAssetRig("Lucas", "Tiago");
+            UltimateRig rig = CreateAssetRig("Jamal", "Tiago");
 
             // At 150 (3 full bars), casting Special (cost 100) leaves 50 (1 full bar)
             rig.P1.SetSuperGauge(150);
@@ -141,7 +141,7 @@ namespace UnDFight.Tests.EditMode
         public void UltimateStarter_BlockedOrWhiffed_DoesNotStartSequence_Consumes3Bars_AndRecoversNormally()
         {
             // 1. Blocked starter -> deals only chip (25), does not enter sequence, spends 150, recovers cleanly
-            UltimateRig rigBlock = CreateAssetRig("Lucas", "Tiago");
+            UltimateRig rigBlock = CreateAssetRig("Jamal", "Tiago");
             rigBlock.P1.SetSimPositionX(-0.70f);
             rigBlock.P2.SetSimPositionX(0.70f);
             rigBlock.Sim.ForceUpdateFacing();
@@ -166,7 +166,7 @@ namespace UnDFight.Tests.EditMode
             Assert.AreEqual(FighterState.Idle, rigBlock.P1.State, "Attacker must recover cleanly to Idle after blocked starter.");
 
             // 2. Whiffed starter at far range -> 0 damage, does not enter sequence, spends 150, recovers cleanly
-            UltimateRig rigWhiff = CreateAssetRig("Lucas", "Tiago");
+            UltimateRig rigWhiff = CreateAssetRig("Jamal", "Tiago");
             rigWhiff.P1.SetSimPositionX(-5.0f);
             rigWhiff.P2.SetSimPositionX(5.0f);
             rigWhiff.Sim.ForceUpdateFacing();
@@ -192,8 +192,8 @@ namespace UnDFight.Tests.EditMode
         [Test]
         public void UltimateStarter_CleanHit_TriggersFlashAnd4HitChoreography_ExactDamage_ZeroMeterGain_AndZLocked()
         {
-            AssertCleanUltimateExecution("Lucas", "Tiago", expectedName: "COLAPSO DO ASFALTO", expectedTotalDamage: 355);
-            AssertCleanUltimateExecution("Ibaneis", "Lucas", expectedName: "DECRETO SUPREMO", expectedTotalDamage: 370);
+            AssertCleanUltimateExecution("Jamal", "Tiago", expectedName: "COLAPSO DO ASFALTO", expectedTotalDamage: 355);
+            AssertCleanUltimateExecution("Inganeis", "Jamal", expectedName: "DECRETO SUPREMO", expectedTotalDamage: 370);
         }
 
         private void AssertCleanUltimateExecution(string attackerName, string defenderName, string expectedName, int expectedTotalDamage)
@@ -283,7 +283,7 @@ namespace UnDFight.Tests.EditMode
         [Test]
         public void UltimateSequence_ProtectsAgainstPrematureDeath_AndFreezesRoundTimerUntilFinisherEnds()
         {
-            UltimateRig rig = CreateAssetRig("Lucas", "Tiago", withMatchManager: true);
+            UltimateRig rig = CreateAssetRig("Jamal", "Tiago", withMatchManager: true);
 
             // Reduce defender HP to exactly 100 cleanly using a temporary MoveData
             MoveData setupMove = Track(ScriptableObject.CreateInstance<MoveData>());
@@ -353,7 +353,7 @@ namespace UnDFight.Tests.EditMode
         [Test]
         public void UltimateCancelFromNormal_WorksOnHit_AndAppliesMinimum70PercentScalingFloor()
         {
-            UltimateRig rig = CreateAssetRig("Lucas", "Tiago");
+            UltimateRig rig = CreateAssetRig("Jamal", "Tiago");
             rig.P1.SetSimPositionX(-0.55f);
             rig.P2.SetSimPositionX(0.55f);
             rig.Sim.ForceUpdateFacing();
@@ -399,17 +399,17 @@ namespace UnDFight.Tests.EditMode
             Assert.IsTrue(sequenceStarted, "Combo-canceled Ultimate starter must connect and start choreography.");
             Assert.IsTrue(sequenceEnded);
 
-            const int rawLucasDamage = 355;
-            int minExpected70Pct = Mathf.FloorToInt(rawLucasDamage * 0.70f);
-            Assert.GreaterOrEqual(ultTotalDamage, minExpected70Pct, $"Combo-canceled Ultimate must respect >= 70% scaling floor (got {ultTotalDamage}/{rawLucasDamage}).");
-            Assert.Less(ultTotalDamage, rawLucasDamage, "Combo-canceled Ultimate should still be slightly scaled compared to raw 100%.");
+            const int rawJamalDamage = 355;
+            int minExpected70Pct = Mathf.FloorToInt(rawJamalDamage * 0.70f);
+            Assert.GreaterOrEqual(ultTotalDamage, minExpected70Pct, $"Combo-canceled Ultimate must respect >= 70% scaling floor (got {ultTotalDamage}/{rawJamalDamage}).");
+            Assert.Less(ultTotalDamage, rawJamalDamage, "Combo-canceled Ultimate should still be slightly scaled compared to raw 100%.");
             Assert.AreEqual(lpDamage + ultTotalDamage, hpBefore - rig.P2.CurrentHealth);
         }
 
         [Test]
         public void AllEightFighterDataAssets_HaveValidUniqueUltimatesWithFourStepsAndFinisher()
         {
-            string[] names = { "Lucas", "Tiago", "Jompes", "Rochard", "Isaac", "Enomoto", "Gabubu", "Ibaneis" };
+            string[] names = { "Jamal", "Tiago", "Jomps", "Rochard", "Isaac", "Enomoto", "Gabubu", "Inganeis" };
             int[] expectedTotals = { 355, 335, 330, 325, 330, 340, 330, 370 };
             var uniqueNames = new HashSet<string>();
 
@@ -463,7 +463,7 @@ namespace UnDFight.Tests.EditMode
         [Test]
         public void FightCameraController_UltimateFocusAndStepShots_ZoomCloserRespectBoundsAndResetOnEnd()
         {
-            UltimateRig rig = CreateAssetRig("Lucas", "Tiago");
+            UltimateRig rig = CreateAssetRig("Jamal", "Tiago");
 
             GameObject camGo = Track(new GameObject("Test_UltimateCamera"));
             FightCameraController cam = camGo.AddComponent<FightCameraController>();
@@ -550,7 +550,7 @@ namespace UnDFight.Tests.EditMode
             Sprite emblem = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/Logo_UnDF_Emblem.png");
             Sprite softSweep = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/UnDFight/Art/UI/UI_SoftSweep.png");
 
-            UltimateRig rig = CreateAssetRig("Lucas", "Tiago", withMatchManager: true);
+            UltimateRig rig = CreateAssetRig("Jamal", "Tiago", withMatchManager: true);
             GameObject canvasGo = Track(new GameObject("Test_UltimateHUDCanvas", typeof(RectTransform), typeof(Canvas)));
             FightHUD hud = canvasGo.AddComponent<FightHUD>();
             hud.ConfigureThemeSprites(white, bladeLeft, bladeRight, diamond, circle, emblem, softSweep);

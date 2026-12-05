@@ -266,7 +266,7 @@ namespace UnDFight.Editor
 
             // Dramatic indoor lighting:
             // - Main Directional Light angled like the cold-blue skylight (ONLY light casting shadows!)
-            // - Calibrated readability fill so dark outfits (Lucas / Ibaneis) stand out crisply on Z=0
+            // - Calibrated readability fill so dark outfits (Jamal / Inganeis) stand out crisply on Z=0
             Light skylightKey = CreateDirectionalLight("SkylightKeyLight_Cadeia", envRoot.transform, new Vector3(54f, 152f, 0f), new Color(0.68f, 0.84f, 1.00f, 1f), intensity: 1.55f, shadows: LightShadows.Soft);
             Light ambientRimFill = CreateDirectionalLight("CellblockRimFill_Cadeia", envRoot.transform, new Vector3(28f, 340f, 0f), new Color(0.76f, 0.86f, 0.96f, 1f), intensity: 0.78f, shadows: LightShadows.None);
             Light fighterFrontFill = CreateDirectionalLight("FighterReadabilityFill_Cadeia", envRoot.transform, new Vector3(16f, 18f, 0f), new Color(0.92f, 0.94f, 0.98f, 1f), intensity: 0.65f, shadows: LightShadows.None);

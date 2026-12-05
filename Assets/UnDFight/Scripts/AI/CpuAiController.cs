@@ -519,7 +519,7 @@ namespace UnDFight
                     return;
                 }
 
-                // Jompes / Enomoto / Ibaneis ProjectileShot Special at mid/long range on Medium/Hard
+                // Jomps / Enomoto / Inganeis ProjectileShot Special at mid/long range on Medium/Hard
                 if (canAct &&
                     _attackCooldownTicks <= 0 &&
                     difficulty != CpuDifficulty.Easy &&

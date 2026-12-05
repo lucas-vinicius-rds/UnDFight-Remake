@@ -57,70 +57,70 @@ namespace UnDFight.Tests
             var roster = AssetDatabase.LoadAssetAtPath<FighterRoster>("Assets/UnDFight/Data/FighterRoster.asset");
             Assert.IsNotNull(roster);
             Assert.AreEqual(8, roster.Count);
-            Assert.AreEqual("Lucas", roster.GetFighter(0).fighterName);
+            Assert.AreEqual("Jamal", roster.GetFighter(0).fighterName);
             Assert.AreEqual("Tiago", roster.GetFighter(1).fighterName);
-            Assert.AreEqual("Jompes", roster.GetFighter(2).fighterName);
+            Assert.AreEqual("Jomps", roster.GetFighter(2).fighterName);
             Assert.AreEqual("Rochard", roster.GetFighter(3).fighterName);
             Assert.AreEqual("Isaac", roster.GetFighter(4).fighterName);
             Assert.AreEqual("Enomoto", roster.GetFighter(5).fighterName);
             Assert.AreEqual("Gabubu", roster.GetFighter(6).fighterName);
-            Assert.AreEqual("Ibaneis", roster.GetFighter(7).fighterName);
+            Assert.AreEqual("Inganeis", roster.GetFighter(7).fighterName);
         }
 
         [Test]
-        public void FighterAssets_IbaneisBossExecutive_HasHeavyMoveset52Bones26ClipsAndBossDecree()
+        public void FighterAssets_InganeisBossExecutive_HasHeavyMoveset52Bones26ClipsAndBossDecree()
         {
-            var ibaneis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
-            Assert.IsNotNull(ibaneis, "Missing FighterData_Ibaneis");
+            var inganeis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Inganeis.asset");
+            Assert.IsNotNull(inganeis, "Missing FighterData_Inganeis");
 
-            Assert.AreEqual("Ibaneis", ibaneis.fighterName);
-            Assert.AreEqual(1.70f, ibaneis.heightMeters, 0.001f);
-            Assert.AreEqual(120f, ibaneis.weightKg, 0.01f);
-            Assert.AreEqual(1100, ibaneis.maxHealth);
-            Assert.AreEqual(WeightClass.Heavy, ibaneis.WeightCategory);
-            Assert.AreEqual(FightingArchetype.BossExecutive, ibaneis.archetype);
-            Assert.IsTrue(ibaneis.isSecretBoss);
-            Assert.IsFalse(ibaneis.unlockedByDefault);
-            Assert.IsTrue(ibaneis.fbxHeightPrebaked);
-            Assert.AreEqual(1.0f, ibaneis.VisualScale, 1e-5f);
-            Assert.AreEqual(1.70f / 1.81f, ibaneis.HurtboxScale, 1e-5f);
+            Assert.AreEqual("Inganeis", inganeis.fighterName);
+            Assert.AreEqual(1.70f, inganeis.heightMeters, 0.001f);
+            Assert.AreEqual(120f, inganeis.weightKg, 0.01f);
+            Assert.AreEqual(1100, inganeis.maxHealth);
+            Assert.AreEqual(WeightClass.Heavy, inganeis.WeightCategory);
+            Assert.AreEqual(FightingArchetype.BossExecutive, inganeis.archetype);
+            Assert.IsTrue(inganeis.isSecretBoss);
+            Assert.IsFalse(inganeis.unlockedByDefault);
+            Assert.IsTrue(inganeis.fbxHeightPrebaked);
+            Assert.AreEqual(1.0f, inganeis.VisualScale, 1e-5f);
+            Assert.AreEqual(1.70f / 1.81f, inganeis.HurtboxScale, 1e-5f);
 
-            Assert.AreEqual(24, ibaneis.lightPunch.TotalTicks);
-            Assert.AreEqual(39, ibaneis.heavyPunch.TotalTicks);
-            Assert.AreEqual(27, ibaneis.lightKick.TotalTicks);
-            Assert.AreEqual(45, ibaneis.heavyKick.TotalTicks);
-            Assert.AreEqual(37, ibaneis.comboPunchFinisher.TotalTicks);
-            Assert.AreEqual(40, ibaneis.comboKickFinisher.TotalTicks);
-            Assert.AreEqual(37, ibaneis.crouchKick.TotalTicks);
-            Assert.AreEqual(21, ibaneis.jumpAttack.TotalTicks);
-            Assert.AreEqual(25, ibaneis.throwMove.TotalTicks);
+            Assert.AreEqual(24, inganeis.lightPunch.TotalTicks);
+            Assert.AreEqual(39, inganeis.heavyPunch.TotalTicks);
+            Assert.AreEqual(27, inganeis.lightKick.TotalTicks);
+            Assert.AreEqual(45, inganeis.heavyKick.TotalTicks);
+            Assert.AreEqual(37, inganeis.comboPunchFinisher.TotalTicks);
+            Assert.AreEqual(40, inganeis.comboKickFinisher.TotalTicks);
+            Assert.AreEqual(37, inganeis.crouchKick.TotalTicks);
+            Assert.AreEqual(21, inganeis.jumpAttack.TotalTicks);
+            Assert.AreEqual(25, inganeis.throwMove.TotalTicks);
 
-            Assert.AreEqual("Decreto de Ferro", ibaneis.specialMove.moveName);
-            Assert.AreEqual(SpecialMechanicType.BossDecree, ibaneis.specialMove.specialMechanic);
-            Assert.AreEqual(37, ibaneis.specialMove.TotalTicks);
-            Assert.AreEqual(255, ibaneis.specialMove.damage);
-            Assert.AreEqual(35, ibaneis.specialMove.chipDamage);
-            Assert.AreEqual(2, ibaneis.specialMove.armorStartTick);
-            Assert.AreEqual(16, ibaneis.specialMove.armorEndTick);
-            Assert.IsTrue(ibaneis.specialMove.spawnsProjectile);
-            Assert.AreEqual(9.0f, ibaneis.specialMove.projectileSpeed, 0.01f);
-            Assert.IsTrue(ibaneis.specialMove.causesKnockdown);
-            Assert.AreEqual(14, ibaneis.specialMove.hitstopTicks);
-            Assert.AreEqual(14, ibaneis.specialMove.superFreezeTicks);
+            Assert.AreEqual("Decreto de Ferro", inganeis.specialMove.moveName);
+            Assert.AreEqual(SpecialMechanicType.BossDecree, inganeis.specialMove.specialMechanic);
+            Assert.AreEqual(37, inganeis.specialMove.TotalTicks);
+            Assert.AreEqual(255, inganeis.specialMove.damage);
+            Assert.AreEqual(35, inganeis.specialMove.chipDamage);
+            Assert.AreEqual(2, inganeis.specialMove.armorStartTick);
+            Assert.AreEqual(16, inganeis.specialMove.armorEndTick);
+            Assert.IsTrue(inganeis.specialMove.spawnsProjectile);
+            Assert.AreEqual(9.0f, inganeis.specialMove.projectileSpeed, 0.01f);
+            Assert.IsTrue(inganeis.specialMove.causesKnockdown);
+            Assert.AreEqual(14, inganeis.specialMove.hitstopTicks);
+            Assert.AreEqual(14, inganeis.specialMove.superFreezeTicks);
 
-            Assert.IsNotNull(ibaneis.comboStrings);
-            Assert.AreEqual(4, ibaneis.comboStrings.Length);
-            Assert.AreEqual("ORDEM EXECUTIVA", ibaneis.comboStrings[0].stringName);
-            Assert.AreEqual("VETO ABSOLUTO", ibaneis.comboStrings[1].stringName);
-            Assert.AreEqual("CORTE DE VERBA", ibaneis.comboStrings[2].stringName);
-            Assert.AreEqual("DEMISSÃO SUMÁRIA", ibaneis.comboStrings[3].stringName);
-            Assert.AreEqual(FighterInputButton.HeavyKick, ibaneis.comboStrings[3].steps[2].inputButton);
-            Assert.AreEqual(AttackType.ComboKickFinisher, ibaneis.comboStrings[3].steps[2].attackType);
+            Assert.IsNotNull(inganeis.comboStrings);
+            Assert.AreEqual(4, inganeis.comboStrings.Length);
+            Assert.AreEqual("ORDEM EXECUTIVA", inganeis.comboStrings[0].stringName);
+            Assert.AreEqual("VETO ABSOLUTO", inganeis.comboStrings[1].stringName);
+            Assert.AreEqual("CORTE DE VERBA", inganeis.comboStrings[2].stringName);
+            Assert.AreEqual("DEMISSÃO SUMÁRIA", inganeis.comboStrings[3].stringName);
+            Assert.AreEqual(FighterInputButton.HeavyKick, inganeis.comboStrings[3].steps[2].inputButton);
+            Assert.AreEqual(AttackType.ComboKickFinisher, inganeis.comboStrings[3].steps[2].attackType);
 
-            string ibaneisFbx = "Assets/UnDFight/Art/Models/Ibaneis/Ibaneis.fbx";
-            AssertMovesetMatchesFbx(ibaneis, ibaneisFbx, "AOC_Ibaneis");
-            Assert.AreEqual(52, ((ModelImporter)AssetImporter.GetAtPath(ibaneisFbx)).humanDescription.human.Length);
-            AssertPrefabHurtboxPhysics(ibaneis.prefab);
+            string inganeisFbx = "Assets/UnDFight/Art/Models/Inganeis/Inganeis.fbx";
+            AssertMovesetMatchesFbx(inganeis, inganeisFbx, "AOC_Inganeis");
+            Assert.AreEqual(52, ((ModelImporter)AssetImporter.GetAtPath(inganeisFbx)).humanDescription.human.Length);
+            AssertPrefabHurtboxPhysics(inganeis.prefab);
         }
 
         [Test]
@@ -230,20 +230,20 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void FighterAssets_JompesAndRochard_HaveLightMovesets52BonesAndExactScaling()
+        public void FighterAssets_JompsAndRochard_HaveLightMovesets52BonesAndExactScaling()
         {
-            var jompes = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jompes.asset");
+            var jomps = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jomps.asset");
             var rochard = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Rochard.asset");
-            Assert.IsNotNull(jompes);
+            Assert.IsNotNull(jomps);
             Assert.IsNotNull(rochard);
 
-            Assert.AreEqual(1.65f, jompes.heightMeters, 0.001f);
-            Assert.AreEqual(70f, jompes.weightKg, 0.01f);
-            Assert.AreEqual(WeightClass.Light, jompes.WeightCategory);
-            Assert.AreEqual(FightingArchetype.TechnicalStriker, jompes.archetype);
-            Assert.AreEqual(1.65f / 1.81f, jompes.ModelScale, 1e-5f);
-            Assert.AreEqual(1.65f / 1.81f, jompes.HurtboxScale, 1e-5f);
-            Assert.AreEqual(1.0f, jompes.VisualScale, 1e-5f);
+            Assert.AreEqual(1.65f, jomps.heightMeters, 0.001f);
+            Assert.AreEqual(70f, jomps.weightKg, 0.01f);
+            Assert.AreEqual(WeightClass.Light, jomps.WeightCategory);
+            Assert.AreEqual(FightingArchetype.TechnicalStriker, jomps.archetype);
+            Assert.AreEqual(1.65f / 1.81f, jomps.ModelScale, 1e-5f);
+            Assert.AreEqual(1.65f / 1.81f, jomps.HurtboxScale, 1e-5f);
+            Assert.AreEqual(1.0f, jomps.VisualScale, 1e-5f);
 
             Assert.AreEqual(1.77f, rochard.heightMeters, 0.001f);
             Assert.AreEqual(60f, rochard.weightKg, 0.01f);
@@ -253,37 +253,37 @@ namespace UnDFight.Tests
             Assert.AreEqual(1.77f / 1.81f, rochard.HurtboxScale, 1e-5f);
             Assert.AreEqual(1.77f / 1.75f, rochard.VisualScale, 1e-5f);
 
-            Assert.AreNotSame(jompes.lightPunch, rochard.lightPunch);
-            Assert.AreNotSame(jompes.heavyPunch, rochard.heavyPunch);
-            Assert.AreNotSame(jompes.lightKick, rochard.lightKick);
-            Assert.AreNotSame(jompes.heavyKick, rochard.heavyKick);
-            Assert.AreNotSame(jompes.crouchKick, rochard.crouchKick);
-            Assert.AreNotSame(jompes.jumpAttack, rochard.jumpAttack);
-            Assert.AreNotSame(jompes.throwMove, rochard.throwMove);
-            Assert.AreNotSame(jompes.exHeavyPunch, rochard.exHeavyPunch);
-            Assert.AreNotSame(jompes.exHeavyKick, rochard.exHeavyKick);
-            Assert.AreNotSame(jompes.specialMove, rochard.specialMove);
+            Assert.AreNotSame(jomps.lightPunch, rochard.lightPunch);
+            Assert.AreNotSame(jomps.heavyPunch, rochard.heavyPunch);
+            Assert.AreNotSame(jomps.lightKick, rochard.lightKick);
+            Assert.AreNotSame(jomps.heavyKick, rochard.heavyKick);
+            Assert.AreNotSame(jomps.crouchKick, rochard.crouchKick);
+            Assert.AreNotSame(jomps.jumpAttack, rochard.jumpAttack);
+            Assert.AreNotSame(jomps.throwMove, rochard.throwMove);
+            Assert.AreNotSame(jomps.exHeavyPunch, rochard.exHeavyPunch);
+            Assert.AreNotSame(jomps.exHeavyKick, rochard.exHeavyKick);
+            Assert.AreNotSame(jomps.specialMove, rochard.specialMove);
 
-            Assert.AreEqual(SpecialMechanicType.ProjectileShot, jompes.specialMove.specialMechanic);
-            Assert.IsTrue(jompes.specialMove.spawnsProjectile);
-            Assert.AreEqual(8.5f, jompes.specialMove.projectileSpeed, 0.01f);
-            Assert.AreEqual(14, jompes.specialMove.superFreezeTicks);
+            Assert.AreEqual(SpecialMechanicType.ProjectileShot, jomps.specialMove.specialMechanic);
+            Assert.IsTrue(jomps.specialMove.spawnsProjectile);
+            Assert.AreEqual(8.5f, jomps.specialMove.projectileSpeed, 0.01f);
+            Assert.AreEqual(14, jomps.specialMove.superFreezeTicks);
 
             Assert.AreEqual(SpecialMechanicType.AntiAirSpin, rochard.specialMove.specialMechanic);
             Assert.IsTrue(rochard.specialMove.antiAirInvulnerable);
             Assert.AreEqual(14, rochard.specialMove.superFreezeTicks);
 
-            AssertLightTicks(jompes);
+            AssertLightTicks(jomps);
             AssertLightTicks(rochard);
-            Assert.AreEqual(29, jompes.specialMove.TotalTicks);
+            Assert.AreEqual(29, jomps.specialMove.TotalTicks);
             Assert.AreEqual(27, rochard.specialMove.TotalTicks);
 
-            string jompesFbx = "Assets/UnDFight/Art/Models/Jompes/Jompes.fbx";
+            string jompsFbx = "Assets/UnDFight/Art/Models/Jomps/Jomps.fbx";
             string rochardFbx = "Assets/UnDFight/Art/Models/Rochard/Rochard.fbx";
-            AssertMovesetMatchesFbx(jompes, jompesFbx, "AOC_Jompes");
+            AssertMovesetMatchesFbx(jomps, jompsFbx, "AOC_Jomps");
             AssertMovesetMatchesFbx(rochard, rochardFbx, "AOC_Rochard");
 
-            Assert.AreEqual(52, ((ModelImporter)AssetImporter.GetAtPath(jompesFbx)).humanDescription.human.Length);
+            Assert.AreEqual(52, ((ModelImporter)AssetImporter.GetAtPath(jompsFbx)).humanDescription.human.Length);
             Assert.AreEqual(52, ((ModelImporter)AssetImporter.GetAtPath(rochardFbx)).humanDescription.human.Length);
         }
 
@@ -301,22 +301,22 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void FighterAssets_LucasAndTiago_HaveDistinctMovesetsMatching60FpsFbxClips()
+        public void FighterAssets_JamalAndTiago_HaveDistinctMovesetsMatching60FpsFbxClips()
         {
-            var lucas = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamal = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             var tiago = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
 
-            Assert.IsNotNull(lucas);
+            Assert.IsNotNull(jamal);
             Assert.IsNotNull(tiago);
 
-            Assert.AreEqual(1.81f, lucas.heightMeters, 0.001f);
-            Assert.AreEqual(95f, lucas.weightKg, 0.01f);
-            Assert.AreEqual(WeightClass.Heavy, lucas.WeightCategory);
-            Assert.AreEqual(FightingArchetype.HeavyBrawler, lucas.archetype);
-            Assert.IsTrue(lucas.fbxHeightPrebaked);
-            Assert.AreEqual(1.0f, lucas.ModelScale, 1e-5f);
-            Assert.AreEqual(1.0f, lucas.HurtboxScale, 1e-5f);
-            Assert.AreEqual(1.0f, lucas.VisualScale, 1e-5f);
+            Assert.AreEqual(1.81f, jamal.heightMeters, 0.001f);
+            Assert.AreEqual(95f, jamal.weightKg, 0.01f);
+            Assert.AreEqual(WeightClass.Heavy, jamal.WeightCategory);
+            Assert.AreEqual(FightingArchetype.HeavyBrawler, jamal.archetype);
+            Assert.IsTrue(jamal.fbxHeightPrebaked);
+            Assert.AreEqual(1.0f, jamal.ModelScale, 1e-5f);
+            Assert.AreEqual(1.0f, jamal.HurtboxScale, 1e-5f);
+            Assert.AreEqual(1.0f, jamal.VisualScale, 1e-5f);
 
             Assert.AreEqual(1.78f, tiago.heightMeters, 0.001f);
             Assert.AreEqual(88f, tiago.weightKg, 0.01f);
@@ -328,38 +328,38 @@ namespace UnDFight.Tests
             Assert.AreEqual(1.78f / 1.79f, tiago.VisualScale, 1e-5f);
 
             // Distinct MoveData assets
-            Assert.AreNotSame(lucas.lightPunch, tiago.lightPunch);
-            Assert.AreNotSame(lucas.heavyPunch, tiago.heavyPunch);
-            Assert.AreNotSame(lucas.lightKick, tiago.lightKick);
-            Assert.AreNotSame(lucas.heavyKick, tiago.heavyKick);
-            Assert.AreNotSame(lucas.crouchKick, tiago.crouchKick);
-            Assert.AreNotSame(lucas.jumpAttack, tiago.jumpAttack);
-            Assert.AreNotSame(lucas.throwMove, tiago.throwMove);
-            Assert.AreNotSame(lucas.exHeavyPunch, tiago.exHeavyPunch);
-            Assert.AreNotSame(lucas.exHeavyKick, tiago.exHeavyKick);
-            Assert.AreNotSame(lucas.specialMove, tiago.specialMove);
+            Assert.AreNotSame(jamal.lightPunch, tiago.lightPunch);
+            Assert.AreNotSame(jamal.heavyPunch, tiago.heavyPunch);
+            Assert.AreNotSame(jamal.lightKick, tiago.lightKick);
+            Assert.AreNotSame(jamal.heavyKick, tiago.heavyKick);
+            Assert.AreNotSame(jamal.crouchKick, tiago.crouchKick);
+            Assert.AreNotSame(jamal.jumpAttack, tiago.jumpAttack);
+            Assert.AreNotSame(jamal.throwMove, tiago.throwMove);
+            Assert.AreNotSame(jamal.exHeavyPunch, tiago.exHeavyPunch);
+            Assert.AreNotSame(jamal.exHeavyKick, tiago.exHeavyKick);
+            Assert.AreNotSame(jamal.specialMove, tiago.specialMove);
 
-            Assert.AreEqual(SpecialMechanicType.ArmoredSmash, lucas.specialMove.specialMechanic);
-            Assert.Greater(lucas.specialMove.armorStartTick, 0);
-            Assert.AreEqual(14, lucas.specialMove.superFreezeTicks);
-            Assert.AreEqual(37, lucas.specialMove.TotalTicks);
-            Assert.AreEqual(24, lucas.lightPunch.TotalTicks);
-            Assert.AreEqual(39, lucas.heavyPunch.TotalTicks);
-            Assert.AreEqual(27, lucas.lightKick.TotalTicks);
-            Assert.AreEqual(45, lucas.heavyKick.TotalTicks);
-            Assert.AreEqual(37, lucas.comboPunchFinisher.TotalTicks);
-            Assert.AreEqual(40, lucas.comboKickFinisher.TotalTicks);
-            Assert.AreEqual(37, lucas.crouchKick.TotalTicks);
-            Assert.AreEqual(21, lucas.jumpAttack.TotalTicks);
-            Assert.AreEqual(25, lucas.throwMove.TotalTicks);
-            Assert.AreEqual(3.7f, lucas.walkForwardSpeed, 0.01f);
-            Assert.AreEqual(2.8f, lucas.walkBackwardSpeed, 0.01f);
-            Assert.AreEqual(2.0f, lucas.crouchWalkForwardSpeed, 0.01f);
-            Assert.AreEqual(1.55f, lucas.crouchWalkBackwardSpeed, 0.01f);
-            Assert.AreEqual(7.2f, lucas.dashForwardSpeed, 0.01f);
-            Assert.AreEqual(6.2f, lucas.dashBackwardSpeed, 0.01f);
-            Assert.AreEqual(10.6f, lucas.jumpForce, 0.01f);
-            Assert.AreEqual(28.0f, lucas.baseGravity, 0.01f);
+            Assert.AreEqual(SpecialMechanicType.ArmoredSmash, jamal.specialMove.specialMechanic);
+            Assert.Greater(jamal.specialMove.armorStartTick, 0);
+            Assert.AreEqual(14, jamal.specialMove.superFreezeTicks);
+            Assert.AreEqual(37, jamal.specialMove.TotalTicks);
+            Assert.AreEqual(24, jamal.lightPunch.TotalTicks);
+            Assert.AreEqual(39, jamal.heavyPunch.TotalTicks);
+            Assert.AreEqual(27, jamal.lightKick.TotalTicks);
+            Assert.AreEqual(45, jamal.heavyKick.TotalTicks);
+            Assert.AreEqual(37, jamal.comboPunchFinisher.TotalTicks);
+            Assert.AreEqual(40, jamal.comboKickFinisher.TotalTicks);
+            Assert.AreEqual(37, jamal.crouchKick.TotalTicks);
+            Assert.AreEqual(21, jamal.jumpAttack.TotalTicks);
+            Assert.AreEqual(25, jamal.throwMove.TotalTicks);
+            Assert.AreEqual(3.7f, jamal.walkForwardSpeed, 0.01f);
+            Assert.AreEqual(2.8f, jamal.walkBackwardSpeed, 0.01f);
+            Assert.AreEqual(2.0f, jamal.crouchWalkForwardSpeed, 0.01f);
+            Assert.AreEqual(1.55f, jamal.crouchWalkBackwardSpeed, 0.01f);
+            Assert.AreEqual(7.2f, jamal.dashForwardSpeed, 0.01f);
+            Assert.AreEqual(6.2f, jamal.dashBackwardSpeed, 0.01f);
+            Assert.AreEqual(10.6f, jamal.jumpForce, 0.01f);
+            Assert.AreEqual(28.0f, jamal.baseGravity, 0.01f);
 
             Assert.AreEqual(SpecialMechanicType.MultiHitRush, tiago.specialMove.specialMechanic);
             Assert.AreEqual(17, tiago.specialMove.secondActiveStartTick);
@@ -367,7 +367,7 @@ namespace UnDFight.Tests
             Assert.AreEqual(33, tiago.specialMove.TotalTicks);
             AssertMediumTicks(tiago);
 
-            AssertMovesetMatchesFbx(lucas, "Assets/UnDFight/Art/Models/Lucas/Lucas.fbx", "AOC_Lucas");
+            AssertMovesetMatchesFbx(jamal, "Assets/UnDFight/Art/Models/Jamal/Jamal.fbx", "AOC_Jamal");
             AssertMovesetMatchesFbx(tiago, "Assets/UnDFight/Art/Models/Tiago/Tiago.fbx", "AOC_Tiago");
         }
 
@@ -507,26 +507,26 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void HeavyPunch_LucasDealsMoreDamageKnockbackAndLongerDurationThanTiago()
+        public void HeavyPunch_JamalDealsMoreDamageKnockbackAndLongerDurationThanTiago()
         {
-            var lucasData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamalData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             var tiagoData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
-            Assert.IsNotNull(lucasData);
+            Assert.IsNotNull(jamalData);
             Assert.IsNotNull(tiagoData);
 
-            Assert.Greater(lucasData.heavyPunch.TotalTicks, tiagoData.heavyPunch.TotalTicks);
-            Assert.Greater(lucasData.heavyPunch.damage, tiagoData.heavyPunch.damage);
-            Assert.Greater(lucasData.heavyPunch.knockback, tiagoData.heavyPunch.knockback);
+            Assert.Greater(jamalData.heavyPunch.TotalTicks, tiagoData.heavyPunch.TotalTicks);
+            Assert.Greater(jamalData.heavyPunch.damage, tiagoData.heavyPunch.damage);
+            Assert.Greater(jamalData.heavyPunch.knockback, tiagoData.heavyPunch.knockback);
 
             // Simulate both fighters' HeavyPunch against identical Medium (87 kg) defender
-            SimulateHeavyPunch(lucasData, tiagoData, out int lucasDmg, out float lucasKb, out int lucasTotalTicks);
+            SimulateHeavyPunch(jamalData, tiagoData, out int jamalDmg, out float jamalKb, out int jamalTotalTicks);
             SimulateHeavyPunch(tiagoData, tiagoData, out int tiagoDmg, out float tiagoKb, out int tiagoTotalTicks);
 
-            Assert.AreEqual(140, lucasDmg);
+            Assert.AreEqual(140, jamalDmg);
             Assert.AreEqual(108, tiagoDmg);
-            Assert.Greater(lucasDmg, tiagoDmg);
-            Assert.Greater(lucasKb, tiagoKb);
-            Assert.Greater(lucasTotalTicks, tiagoTotalTicks);
+            Assert.Greater(jamalDmg, tiagoDmg);
+            Assert.Greater(jamalKb, tiagoKb);
+            Assert.Greater(jamalTotalTicks, tiagoTotalTicks);
         }
 
         private void SimulateHeavyPunch(
@@ -704,18 +704,18 @@ namespace UnDFight.Tests
         [Test]
         public void CrouchWalkToCrouch_EntersCrouchAtAlreadyCrouchedOffset_WithoutStandingUp()
         {
-            var lucasData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamalData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             var tiagoData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
-            Assert.IsNotNull(lucasData);
-            Assert.IsNotNull(lucasData.prefab);
+            Assert.IsNotNull(jamalData);
+            Assert.IsNotNull(jamalData.prefab);
 
             var simGo = Track(new GameObject("Sim_CrouchOffset"));
             var sim = simGo.AddComponent<FightSimulation>();
 
-            var p1Go = Track(UnityEngine.Object.Instantiate(lucasData.prefab));
+            var p1Go = Track(UnityEngine.Object.Instantiate(jamalData.prefab));
             p1Go.transform.position = new Vector3(-1.5f, 0f, 0f);
             var p1 = p1Go.GetComponent<FighterController>();
-            p1.SetFighterData(lucasData);
+            p1.SetFighterData(jamalData);
 
             var p2Go = Track(UnityEngine.Object.Instantiate(tiagoData.prefab));
             p2Go.transform.position = new Vector3(1.5f, 0f, 0f);
@@ -796,14 +796,14 @@ namespace UnDFight.Tests
                     Assert.AreEqual(24f, nameTmp.fontSizeMax, 0.01f);
                     Assert.AreEqual(TMPro.TextWrappingModes.NoWrap, nameTmp.textWrappingMode);
                 }
-                var ibaneisBadge = grid.GetChild(7).Find("Badge")?.GetComponent<TMPro.TextMeshProUGUI>();
-                Assert.IsNotNull(ibaneisBadge);
-                Assert.AreEqual("BLOQUEADO", ibaneisBadge.text);
+                var inganeisBadge = grid.GetChild(7).Find("Badge")?.GetComponent<TMPro.TextMeshProUGUI>();
+                Assert.IsNotNull(inganeisBadge);
+                Assert.AreEqual("BLOQUEADO", inganeisBadge.text);
 
-                // After unlocking Ibaneis, card displays CHEFE badge
+                // After unlocking Inganeis, card displays CHEFE badge
                 ProgressionManager.UnlockFighter(roster.GetFighter(7), tempProgress);
                 selectCtrl.RefreshAll();
-                StringAssert.Contains("CHEFE", ibaneisBadge.text);
+                StringAssert.Contains("CHEFE", inganeisBadge.text);
             }
             finally
             {
@@ -1096,7 +1096,7 @@ namespace UnDFight.Tests
             Assert.IsTrue(hasVictoryToIdle, "Missing Victory -> Idle smooth cancel transition");
 
             // 5. All 8 AOC_*.overrideController map all 29 clips cleanly to their own FBX
-            string[] fighters = { "Lucas", "Tiago", "Jompes", "Rochard", "Isaac", "Enomoto", "Gabubu", "Ibaneis" };
+            string[] fighters = { "Jamal", "Tiago", "Jomps", "Rochard", "Isaac", "Enomoto", "Gabubu", "Inganeis" };
             string[] spotlightClips = { "BlockCrouch", "RangedThrow", "HitReactHeavy", "Idle", "Victory" };
 
             foreach (string fighter in fighters)
@@ -1131,9 +1131,9 @@ namespace UnDFight.Tests
         public void Phase18_6_RuntimeAnimatorIntegration_BlockCrouchHeavyHitReactAndRangedThrow()
         {
             var tiagoData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
-            var lucasData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            var jamalData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             Assert.IsNotNull(tiagoData?.prefab);
-            Assert.IsNotNull(lucasData?.prefab);
+            Assert.IsNotNull(jamalData?.prefab);
 
             var simGo = Track(new GameObject("Sim_Phase18_6"));
             var sim = simGo.AddComponent<FightSimulation>();
@@ -1143,10 +1143,10 @@ namespace UnDFight.Tests
             var p1 = p1Go.GetComponent<FighterController>();
             p1.SetFighterData(tiagoData);
 
-            var p2Go = Track(UnityEngine.Object.Instantiate(lucasData.prefab));
+            var p2Go = Track(UnityEngine.Object.Instantiate(jamalData.prefab));
             p2Go.transform.position = new Vector3(0.55f, 0f, 0f);
             var p2 = p2Go.GetComponent<FighterController>();
-            p2.SetFighterData(lucasData);
+            p2.SetFighterData(jamalData);
 
             sim.SetParticipants(p1, p2);
             Animator p1Anim = p1Go.GetComponentInChildren<Animator>();
@@ -1266,7 +1266,7 @@ namespace UnDFight.Tests
         [Test]
         public void Fix18_6_AllEightFbxAvatars_HaveValidRestTPoseSkeleton()
         {
-            string[] fighters = { "Lucas", "Tiago", "Jompes", "Rochard", "Isaac", "Enomoto", "Gabubu", "Ibaneis" };
+            string[] fighters = { "Jamal", "Tiago", "Jomps", "Rochard", "Isaac", "Enomoto", "Gabubu", "Inganeis" };
 
             foreach (string fighter in fighters)
             {
@@ -1304,7 +1304,7 @@ namespace UnDFight.Tests
         [Test]
         public void Fix18_6_RuntimePoses_AllEightFighters_IdleFeetGroundedAndStatePosesValid()
         {
-            string[] allFighters = { "Lucas", "Tiago", "Jompes", "Rochard", "Isaac", "Enomoto", "Gabubu", "Ibaneis" };
+            string[] allFighters = { "Jamal", "Tiago", "Jomps", "Rochard", "Isaac", "Enomoto", "Gabubu", "Inganeis" };
             var dataByName = new Dictionary<string, FighterData>(StringComparer.Ordinal);
             foreach (string fighter in allFighters)
             {
@@ -1324,9 +1324,9 @@ namespace UnDFight.Tests
                 var p1 = p1Go.GetComponent<FighterController>();
                 p1.SetFighterData(d);
 
-                var p2Go = Track(UnityEngine.Object.Instantiate(dataByName["Lucas"].prefab));
+                var p2Go = Track(UnityEngine.Object.Instantiate(dataByName["Jamal"].prefab));
                 var p2 = p2Go.GetComponent<FighterController>();
-                p2.SetFighterData(dataByName["Lucas"]);
+                p2.SetFighterData(dataByName["Jamal"]);
 
                 sim.SetParticipants(p1, p2);
                 p1.ResetForRound(-0.8f, 1, 0f);
@@ -1348,8 +1348,8 @@ namespace UnDFight.Tests
                 Assert.Less(rightFootY, 0.25f, $"{fighter} Idle RightFoot.y={rightFootY:F4}m should be near ground (<0.25m)");
             }
 
-            // 2. Validate WalkForward & Victory across personality sample (Lucas, Tiago, Gabubu, Enomoto, Isaac)
-            foreach (string fighter in new[] { "Lucas", "Tiago", "Gabubu", "Enomoto", "Isaac" })
+            // 2. Validate WalkForward & Victory across personality sample (Jamal, Tiago, Gabubu, Enomoto, Isaac)
+            foreach (string fighter in new[] { "Jamal", "Tiago", "Gabubu", "Enomoto", "Isaac" })
             {
                 FighterData d = dataByName[fighter];
                 var simGo = Track(new GameObject($"Sim_LocomotionVictory_{fighter}"));
@@ -1359,9 +1359,9 @@ namespace UnDFight.Tests
                 var p1 = p1Go.GetComponent<FighterController>();
                 p1.SetFighterData(d);
 
-                var p2Go = Track(UnityEngine.Object.Instantiate(dataByName["Lucas"].prefab));
+                var p2Go = Track(UnityEngine.Object.Instantiate(dataByName["Jamal"].prefab));
                 var p2 = p2Go.GetComponent<FighterController>();
-                p2.SetFighterData(dataByName["Lucas"]);
+                p2.SetFighterData(dataByName["Jamal"]);
 
                 sim.SetParticipants(p1, p2);
                 p1.ResetForRound(-1.5f, 1, 0f);
@@ -1397,65 +1397,65 @@ namespace UnDFight.Tests
                 var tiago = tiagoGo.GetComponent<FighterController>();
                 tiago.SetFighterData(dataByName["Tiago"]);
 
-                var lucasGo = Track(UnityEngine.Object.Instantiate(dataByName["Lucas"].prefab));
-                var lucas = lucasGo.GetComponent<FighterController>();
-                lucas.SetFighterData(dataByName["Lucas"]);
+                var jamalGo = Track(UnityEngine.Object.Instantiate(dataByName["Jamal"].prefab));
+                var jamal = jamalGo.GetComponent<FighterController>();
+                jamal.SetFighterData(dataByName["Jamal"]);
 
-                sim.SetParticipants(tiago, lucas);
+                sim.SetParticipants(tiago, jamal);
                 Animator tiagoAnim = tiagoGo.GetComponentInChildren<Animator>();
-                Animator lucasAnim = lucasGo.GetComponentInChildren<Animator>();
+                Animator jamalAnim = jamalGo.GetComponentInChildren<Animator>();
 
                 // Crouch
                 tiago.ResetForRound(-0.8f, 1, 0f);
-                lucas.ResetForRound(0.8f, -1, 0f);
+                jamal.ResetForRound(0.8f, -1, 0f);
                 tiago.InputHandler.SetSimulatedInput(default, true);
-                lucas.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f }, true);
+                jamal.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f }, true);
                 sim.StepSimulationTicks(16);
-                Assert.IsTrue(IsAnimatorInOrTransitioningTo(lucasAnim, "Crouch"), "Lucas must enter Crouch");
-                MeasureHumanoidPose(lucasAnim, "Lucas.Crouch", out float crouchHipsY, out float crouchLFY, out float crouchRFY);
-                Debug.Log($"[PoseAudit][Crouch] Lucas: Hips.y={crouchHipsY:F4}, LeftFoot.y={crouchLFY:F4}, RightFoot.y={crouchRFY:F4}");
-                Assert.Less(crouchHipsY, 0.72f, $"Lucas Crouch Hips.y={crouchHipsY:F4}m must be genuinely crouched (<0.72m)");
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(jamalAnim, "Crouch"), "Jamal must enter Crouch");
+                MeasureHumanoidPose(jamalAnim, "Jamal.Crouch", out float crouchHipsY, out float crouchLFY, out float crouchRFY);
+                Debug.Log($"[PoseAudit][Crouch] Jamal: Hips.y={crouchHipsY:F4}, LeftFoot.y={crouchLFY:F4}, RightFoot.y={crouchRFY:F4}");
+                Assert.Less(crouchHipsY, 0.72f, $"Jamal Crouch Hips.y={crouchHipsY:F4}m must be genuinely crouched (<0.72m)");
 
                 // BlockCrouch (low LightKick blocked while holding Down + Block)
                 sim.ClearHitstop();
                 tiago.ResetForRound(-0.55f, 1, 0f);
-                lucas.ResetForRound(0.55f, -1, 0f);
+                jamal.ResetForRound(0.55f, -1, 0f);
                 tiago.InputHandler.SetSimulatedInput(default, true);
-                lucas.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f, HoldBlock = true }, true);
+                jamal.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f, HoldBlock = true }, true);
                 sim.StepSimulationTicks(3);
                 tiago.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
                 tiago.InputHandler.BufferButton(FighterInputButton.LightKick);
                 MoveData lk = dataByName["Tiago"].lightKick;
                 sim.StepSimulationTicks(1 + lk.FirstActiveTick + lk.hitstopTicks + 5);
-                Assert.IsTrue(IsAnimatorInOrTransitioningTo(lucasAnim, "BlockCrouch"), "Lucas must enter BlockCrouch");
-                MeasureHumanoidPose(lucasAnim, "Lucas.BlockCrouch", out float bcHipsY, out float bcLFY, out float bcRFY);
-                Debug.Log($"[PoseAudit][BlockCrouch] Lucas: Hips.y={bcHipsY:F4}, LeftFoot.y={bcLFY:F4}, RightFoot.y={bcRFY:F4}");
-                Assert.Less(bcHipsY, 0.72f, $"Lucas BlockCrouch Hips.y={bcHipsY:F4}m must be crouched (<0.72m)");
-                Assert.Less(bcLFY, 0.25f, $"Lucas BlockCrouch LeftFoot.y={bcLFY:F4}m must be near ground");
-                Assert.Less(bcRFY, 0.25f, $"Lucas BlockCrouch RightFoot.y={bcRFY:F4}m must be near ground");
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(jamalAnim, "BlockCrouch"), "Jamal must enter BlockCrouch");
+                MeasureHumanoidPose(jamalAnim, "Jamal.BlockCrouch", out float bcHipsY, out float bcLFY, out float bcRFY);
+                Debug.Log($"[PoseAudit][BlockCrouch] Jamal: Hips.y={bcHipsY:F4}, LeftFoot.y={bcLFY:F4}, RightFoot.y={bcRFY:F4}");
+                Assert.Less(bcHipsY, 0.72f, $"Jamal BlockCrouch Hips.y={bcHipsY:F4}m must be crouched (<0.72m)");
+                Assert.Less(bcLFY, 0.25f, $"Jamal BlockCrouch LeftFoot.y={bcLFY:F4}m must be near ground");
+                Assert.Less(bcRFY, 0.25f, $"Jamal BlockCrouch RightFoot.y={bcRFY:F4}m must be near ground");
 
                 // HitReactHeavy
                 sim.ClearHitstop();
                 tiago.ResetForRound(-0.55f, 1, 0f);
-                lucas.ResetForRound(0.55f, -1, 0f);
+                jamal.ResetForRound(0.55f, -1, 0f);
                 tiago.InputHandler.SetSimulatedInput(default, true);
-                lucas.InputHandler.SetSimulatedInput(default, true);
+                jamal.InputHandler.SetSimulatedInput(default, true);
                 tiago.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
                 tiago.InputHandler.BufferButton(FighterInputButton.HeavyPunch);
                 MoveData hp = dataByName["Tiago"].heavyPunch;
                 sim.StepSimulationTicks(1 + hp.FirstActiveTick + hp.hitstopTicks + 6);
-                Assert.IsTrue(IsAnimatorInOrTransitioningTo(lucasAnim, "HitReactHeavy"), "Lucas must enter HitReactHeavy");
-                MeasureHumanoidPose(lucasAnim, "Lucas.HitReactHeavy", out float hitHeavyHipsY, out float hitHeavyLFY, out float hitHeavyRFY);
-                Debug.Log($"[PoseAudit][HitReactHeavy] Lucas: Hips.y={hitHeavyHipsY:F4}, LeftFoot.y={hitHeavyLFY:F4}, RightFoot.y={hitHeavyRFY:F4}");
-                Assert.GreaterOrEqual(hitHeavyHipsY, 0.70f, $"Lucas HitReactHeavy Hips.y={hitHeavyHipsY:F4}m deformed");
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(jamalAnim, "HitReactHeavy"), "Jamal must enter HitReactHeavy");
+                MeasureHumanoidPose(jamalAnim, "Jamal.HitReactHeavy", out float hitHeavyHipsY, out float hitHeavyLFY, out float hitHeavyRFY);
+                Debug.Log($"[PoseAudit][HitReactHeavy] Jamal: Hips.y={hitHeavyHipsY:F4}, LeftFoot.y={hitHeavyLFY:F4}, RightFoot.y={hitHeavyRFY:F4}");
+                Assert.GreaterOrEqual(hitHeavyHipsY, 0.70f, $"Jamal HitReactHeavy Hips.y={hitHeavyHipsY:F4}m deformed");
 
                 // RangedThrow (Tiago RangedSpecial at release tick)
                 sim.ClearHitstop();
                 tiago.ResetForRound(-2.0f, 1, 0f);
-                lucas.ResetForRound(2.0f, -1, 0f);
+                jamal.ResetForRound(2.0f, -1, 0f);
                 tiago.SetSuperGauge(50);
                 tiago.InputHandler.SetSimulatedInput(new FighterInputState { MoveY = -1f }, true);
-                lucas.InputHandler.SetSimulatedInput(default, true);
+                jamal.InputHandler.SetSimulatedInput(default, true);
                 tiago.InputHandler.SyncSimulationTick(sim.CurrentTick + 1);
                 tiago.InputHandler.BufferButton(FighterInputButton.Special);
                 sim.StepSimulationTicks(10);
@@ -1465,13 +1465,13 @@ namespace UnDFight.Tests
                 Debug.Log($"[PoseAudit][RangedThrow] Tiago: Hips.y={throwHipsY:F4}, LeftFoot.y={throwLFY:F4}, RightFoot.y={throwRFY:F4}");
                 Assert.GreaterOrEqual(throwHipsY, 0.70f, $"Tiago RangedThrow Hips.y={throwHipsY:F4}m deformed");
 
-                // ComboKickFinisher (Lucas LP -> LK -> HK sampled at active kick peak)
+                // ComboKickFinisher (Jamal LP -> LK -> HK sampled at active kick peak)
                 sim.ClearHitstop();
-                lucas.ResetForRound(-0.55f, 1, 0f);
+                jamal.ResetForRound(-0.55f, 1, 0f);
                 tiago.ResetForRound(0.55f, -1, 0f);
-                lucas.InputHandler.SetSimulatedInput(default, true);
+                jamal.InputHandler.SetSimulatedInput(default, true);
                 tiago.InputHandler.SetSimulatedInput(default, true);
-                lucas.InputHandler.BufferDialComboSequence(
+                jamal.InputHandler.BufferDialComboSequence(
                     FighterInputButton.LightPunch,
                     FighterInputButton.LightKick,
                     FighterInputButton.HeavyKick);
@@ -1479,18 +1479,18 @@ namespace UnDFight.Tests
                 for (int t = 0; t < 60; t++)
                 {
                     sim.StepSimulationTicks(1);
-                    if (lucas.State == FighterState.Attack && lucas.CurrentAttack == AttackType.ComboKickFinisher)
+                    if (jamal.State == FighterState.Attack && jamal.CurrentAttack == AttackType.ComboKickFinisher)
                     {
-                        sim.StepSimulationTicks(dataByName["Lucas"].comboKickFinisher.FirstActiveTick);
+                        sim.StepSimulationTicks(dataByName["Jamal"].comboKickFinisher.FirstActiveTick);
                         enteredComboFinisher = true;
                         break;
                     }
                 }
-                Assert.IsTrue(enteredComboFinisher, "Lucas must reach AttackType.ComboKickFinisher during LP->LK->HK string");
-                Assert.IsTrue(IsAnimatorInOrTransitioningTo(lucasAnim, "ComboKickFinisher"), "Lucas Animator must be in ComboKickFinisher");
-                MeasureHumanoidPose(lucasAnim, "Lucas.ComboKickFinisher", out float ckfHipsY, out float ckfLFY, out float ckfRFY);
-                Debug.Log($"[PoseAudit][ComboKickFinisher] Lucas: Hips.y={ckfHipsY:F4}, LeftFoot.y={ckfLFY:F4}, RightFoot.y={ckfRFY:F4}");
-                Assert.GreaterOrEqual(ckfHipsY, 0.70f, $"Lucas ComboKickFinisher Hips.y={ckfHipsY:F4}m deformed");
+                Assert.IsTrue(enteredComboFinisher, "Jamal must reach AttackType.ComboKickFinisher during LP->LK->HK string");
+                Assert.IsTrue(IsAnimatorInOrTransitioningTo(jamalAnim, "ComboKickFinisher"), "Jamal Animator must be in ComboKickFinisher");
+                MeasureHumanoidPose(jamalAnim, "Jamal.ComboKickFinisher", out float ckfHipsY, out float ckfLFY, out float ckfRFY);
+                Debug.Log($"[PoseAudit][ComboKickFinisher] Jamal: Hips.y={ckfHipsY:F4}, LeftFoot.y={ckfLFY:F4}, RightFoot.y={ckfRFY:F4}");
+                Assert.GreaterOrEqual(ckfHipsY, 0.70f, $"Jamal ComboKickFinisher Hips.y={ckfHipsY:F4}m deformed");
             }
         }
     }

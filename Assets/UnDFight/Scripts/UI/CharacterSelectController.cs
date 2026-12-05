@@ -13,7 +13,7 @@ namespace UnDFight
     /// - Stage Select keeps 3D fighters visible above a panoramic bottom stage strip (1 row <= 4, 2 rows for 5+)
     ///   with a hexagonal [?] Random button and [Q/E] weather toggle, while updating the 3D stage backdrop behind fighters.
     /// - Arcade Tower Ladder features clean UnDF emblem + "TORRE ARCADE" header, left challenger card, and right 7-rung ladder.
-    /// - Preserves strict lock/unlock rules for secret boss Ibaneis and exact RosterGridPanel/Grid child ordering.
+    /// - Preserves strict lock/unlock rules for secret boss Inganeis and exact RosterGridPanel/Grid child ordering.
     /// </summary>
     public class CharacterSelectController : MonoBehaviour
     {
@@ -576,7 +576,7 @@ namespace UnDFight
             p1NameText = MenuUiFactory.CreateText(
                 "P1FighterName",
                 stripRt,
-                "LUCAS",
+                "JAMAL",
                 44f,
                 FontStyles.Bold,
                 TextAlignmentOptions.BottomLeft,
@@ -973,7 +973,7 @@ namespace UnDFight
             _towerChallengerName = MenuUiFactory.CreateText(
                 "ChallengerName",
                 challCard,
-                "LUCAS",
+                "JAMAL",
                 42f,
                 FontStyles.Bold,
                 TextAlignmentOptions.MidlineLeft,
@@ -1131,7 +1131,7 @@ namespace UnDFight
             float rowHeight = 68f;
             float rowSpacing = 78f;
 
-            // Render from top (7 - Boss Ibaneis) down to bottom (1 - Match 1)
+            // Render from top (7 - Boss Inganeis) down to bottom (1 - Match 1)
             for (int visualRow = 0; visualRow < total; visualRow++)
             {
                 int matchIdx = total - 1 - visualRow;

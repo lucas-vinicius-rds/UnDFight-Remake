@@ -7,7 +7,7 @@ namespace UnDFight.Tests
 {
     /// <summary>
     /// Phase 18.4 Edit Mode tests verifying 3D projectile prop prefabs (Doritos, StackOfMoney, Mango, SushiRoll),
-    /// URP/Lit materials without physics colliders/rigidbodies, special move bindings for Jompes/Enomoto/Ibaneis,
+    /// URP/Lit materials without physics colliders/rigidbodies, special move bindings for Jomps/Enomoto/Inganeis,
     /// and deterministic 60 Hz execution of Tiago's extensible RangedSpecial ("Arremesso de Doritos").
     /// </summary>
     public class ProjectilePropsAndRangedSpecialTests
@@ -80,25 +80,25 @@ namespace UnDFight.Tests
         }
 
         [Test]
-        public void SpecialMoves_JompesEnomotoIbaneis_HaveAssigned3DPrefabsAndSmoothSpin()
+        public void SpecialMoves_JompsEnomotoInganeis_HaveAssigned3DPrefabsAndSmoothSpin()
         {
             GameObject mangoPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MangoPrefabPath);
             GameObject sushiPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SushiPrefabPath);
             GameObject moneyPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(MoneyPrefabPath);
 
-            FighterData jompes = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jompes.asset");
+            FighterData jomps = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jomps.asset");
             FighterData enomoto = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Enomoto.asset");
-            FighterData ibaneis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Ibaneis.asset");
+            FighterData inganeis = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Inganeis.asset");
 
-            Assert.IsNotNull(jompes?.specialMove);
+            Assert.IsNotNull(jomps?.specialMove);
             Assert.IsNotNull(enomoto?.specialMove);
-            Assert.IsNotNull(ibaneis?.specialMove);
+            Assert.IsNotNull(inganeis?.specialMove);
 
-            Assert.AreSame(mangoPrefab, jompes.specialMove.projectileVisualPrefab, "Jompes Golpe Sombrio should throw Mango");
+            Assert.AreSame(mangoPrefab, jomps.specialMove.projectileVisualPrefab, "Jomps Golpe Sombrio should throw Mango");
             Assert.AreSame(sushiPrefab, enomoto.specialMove.projectileVisualPrefab, "Enomoto Estocada do Cavalheiro should throw SushiRoll");
-            Assert.AreSame(moneyPrefab, ibaneis.specialMove.projectileVisualPrefab, "Ibaneis Decreto de Ferro should throw StackOfMoney");
+            Assert.AreSame(moneyPrefab, inganeis.specialMove.projectileVisualPrefab, "Inganeis Decreto de Ferro should throw StackOfMoney");
 
-            MoveData[] projectileSpecials = { jompes.specialMove, enomoto.specialMove, ibaneis.specialMove };
+            MoveData[] projectileSpecials = { jomps.specialMove, enomoto.specialMove, inganeis.specialMove };
             foreach (MoveData m in projectileSpecials)
             {
                 Vector3 spin = m.projectileSpinDegreesPerSec;
@@ -180,13 +180,13 @@ namespace UnDFight.Tests
         public void Tiago_DownPlusSpecial_FiresDeterministicDoritos_HitsBlocksLimitsSingleActive_AndClashes()
         {
             FighterData tiagoData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
-            FighterData jompesData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jompes.asset");
+            FighterData jompsData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jomps.asset");
             Assert.IsNotNull(tiagoData);
-            Assert.IsNotNull(jompesData);
+            Assert.IsNotNull(jompsData);
 
             GameObject simGo = new GameObject("Sim_RangedSpecialTest");
             GameObject p1Go = new GameObject("P1_Tiago");
-            GameObject p2Go = new GameObject("P2_Jompes");
+            GameObject p2Go = new GameObject("P2_Jomps");
 
             try
             {
@@ -194,7 +194,7 @@ namespace UnDFight.Tests
                 FighterController p1 = p1Go.AddComponent<FighterController>();
                 FighterController p2 = p2Go.AddComponent<FighterController>();
                 p1.SetFighterData(tiagoData);
-                p2.SetFighterData(jompesData);
+                p2.SetFighterData(jompsData);
 
                 p1Go.transform.position = new Vector3(-2.5f, 0f, 0f);
                 p2Go.transform.position = new Vector3(2.5f, 0f, 0f);
@@ -256,7 +256,7 @@ namespace UnDFight.Tests
                 sim.StepSimulationTicks(55);
                 Assert.AreEqual(p2PreBlockHp - 16, p2.CurrentHealth, "Blocked Doritos should deal exactly 16 chip damage");
 
-                // --- 3. Projectile Clash: Tiago Doritos vs Jompes Mango ---
+                // --- 3. Projectile Clash: Tiago Doritos vs Jomps Mango ---
                 sim.ClearHitstop();
                 p1.ResetForRound(-3.2f, 1, 0f);
                 p2.ResetForRound(3.2f, -1, 0f);
@@ -278,10 +278,10 @@ namespace UnDFight.Tests
                 sim.StepSimulationTicks(1);
                 p1.InputHandler.SetSimulatedInput(default, true);
 
-                // Step past Jompes superFreezeTicks (14) + startup (9) + travel time
+                // Step past Jomps superFreezeTicks (14) + startup (9) + travel time
                 sim.StepSimulationTicks(70);
 
-                Assert.IsTrue(clashed, "Tiago Doritos and Jompes Mango must trigger Projectile Clash");
+                Assert.IsTrue(clashed, "Tiago Doritos and Jomps Mango must trigger Projectile Clash");
                 Assert.AreEqual(0, sim.ActiveProjectiles.Count, "Both clashing projectiles must be destroyed");
                 Assert.AreEqual(p1ClashHp, p1.CurrentHealth, "P1 should take 0 damage after projectile clash");
                 Assert.AreEqual(p2ClashHp, p2.CurrentHealth, "P2 should take 0 damage after projectile clash");
@@ -297,13 +297,13 @@ namespace UnDFight.Tests
         [Test]
         public void FighterWithoutRangedSpecial_DownPlusSpecialWith100Gauge_TriggersNormalSpecial()
         {
-            FighterData lucasData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Lucas.asset");
+            FighterData jamalData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Jamal.asset");
             FighterData tiagoData = AssetDatabase.LoadAssetAtPath<FighterData>("Assets/UnDFight/Data/FighterData_Tiago.asset");
-            Assert.IsNotNull(lucasData);
-            Assert.IsFalse(lucasData.HasRangedSpecial, "Lucas should not have a separate RangedSpecial");
+            Assert.IsNotNull(jamalData);
+            Assert.IsFalse(jamalData.HasRangedSpecial, "Jamal should not have a separate RangedSpecial");
 
             GameObject simGo = new GameObject("Sim_FallbackSpecialTest");
-            GameObject p1Go = new GameObject("P1_Lucas");
+            GameObject p1Go = new GameObject("P1_Jamal");
             GameObject p2Go = new GameObject("P2_Tiago");
 
             try
@@ -311,7 +311,7 @@ namespace UnDFight.Tests
                 FightSimulation sim = simGo.AddComponent<FightSimulation>();
                 FighterController p1 = p1Go.AddComponent<FighterController>();
                 FighterController p2 = p2Go.AddComponent<FighterController>();
-                p1.SetFighterData(lucasData);
+                p1.SetFighterData(jamalData);
                 p2.SetFighterData(tiagoData);
 
                 p1Go.transform.position = new Vector3(-2.0f, 0f, 0f);

@@ -404,14 +404,14 @@ namespace UnDFight.Tests
 
             string[] fighterPaths =
             {
-                "Assets/UnDFight/Prefabs/Fighter_Lucas.prefab",
+                "Assets/UnDFight/Prefabs/Fighter_Jamal.prefab",
                 "Assets/UnDFight/Prefabs/Fighter_Tiago.prefab",
-                "Assets/UnDFight/Prefabs/Fighter_Jompes.prefab",
+                "Assets/UnDFight/Prefabs/Fighter_Jomps.prefab",
                 "Assets/UnDFight/Prefabs/Fighter_Rochard.prefab",
                 "Assets/UnDFight/Prefabs/Fighter_Isaac.prefab",
                 "Assets/UnDFight/Prefabs/Fighter_Enomoto.prefab",
                 "Assets/UnDFight/Prefabs/Fighter_Gabubu.prefab",
-                "Assets/UnDFight/Prefabs/Fighter_Ibaneis.prefab"
+                "Assets/UnDFight/Prefabs/Fighter_Inganeis.prefab"
             };
             int fighterLayer = StagePhysicsLayers.FighterHurtboxLayer;
             int pusherLayer = StagePhysicsLayers.FighterDebrisPusherLayer;

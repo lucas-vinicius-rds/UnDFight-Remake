@@ -12,7 +12,7 @@ Projeto acadêmico / demonstrativo de jogo de luta **2.5D** em **Unity 6 (`6000.
 - **Arenas:**
   1. `Arena_Favela.unity` — **Favela Carioca ao Pôr do Sol** (Dia, Noite Limpa e Noite Chuvosa)
   2. `Arena_UnDF.unity` — **Frente da UnDF** (Campus Universitário — Brasília/DF; Dia, Noite Limpa e Noite Chuvosa)
-  3. `Arena_Cadeia.unity` — **Bloco de Celas** (Penitenciária • Pavilhão de Segurança Máxima — arena do Chefe Final Ibaneis)
+  3. `Arena_Cadeia.unity` — **Bloco de Celas** (Penitenciária • Pavilhão de Segurança Máxima — arena do Chefe Final Inganeis)
   4. `Training.unity` — **Sala de Treino** (HUD técnica `[F1]`/`[F2]`, barra infinita e regeneração automática)
 
 ---
@@ -23,14 +23,14 @@ Todos os lutadores utilizam rig **Humanoid com 52 ossos** (incluindo 30 ossos de
 
 | Lutador | Base Original (`Assets/UnDFight/Art/Source/`) | Altura | Peso | Faixa / Arquétipo | Golpe Especial / Definitivo (3 Barras) |
 |---|---|---:|---:|---|---|
-| **Lucas** | `Meshy_AI_Man_in_Black_*` | `1,81 m` | `95 kg` | Pesado • *Heavy Brawler* | *Martelo do Asfalto* / *COLAPSO DO ASFALTO* |
+| **Jamal** | `Meshy_AI_Man_in_Black_*` | `1,81 m` | `95 kg` | Pesado • *Heavy Brawler* | *Martelo do Asfalto* / *COLAPSO DO ASFALTO* |
 | **Tiago** | `Meshy_AI_Casual_Smiling_Man_*` | `1,78 m` | `88 kg` | Médio • *Street Scrappy* | *Sequência de Rua* + *Arremesso de Doritos* (`↓ + O`) / *ATROPELO DA RUA* |
-| **Jompes** | `Meshy_AI_Shadow_Sentinel_*` | `1,65 m` | `70 kg` | Leve • *Technical Striker* | *Golpe Sombrio* (Manga) / *PRECISÃO CIRÚRGICA* |
+| **Jomps** | `Meshy_AI_Shadow_Sentinel_*` | `1,65 m` | `70 kg` | Leve • *Technical Striker* | *Golpe Sombrio* (Manga) / *PRECISÃO CIRÚRGICA* |
 | **Rochard** | `Meshy_AI_Vasco_Jacket_Avatar_*` | `1,77 m` | `60 kg` | Leve • *Agile Striker* | *Tornado Relâmpago* / *TEMPESTADE RELÂMPAGO* |
 | **Isaac** | `Meshy_AI_Emerald_Strength_*` | `1,70 m` | `72 kg` | Leve • *Agile Striker* | *Punho Esmeralda* / *ASCENSÃO ESMERALDA* |
 | **Enomoto** | `Meshy_AI_Modern_Gentleman_*` | `1,78 m` | `81 kg` | Médio • *Technical Striker* | *Estocada do Cavalheiro* (Sushi) / *DUELO DO CAVALHEIRO* |
 | **Gabubu** | `Meshy_AI_Studio_Rocker_Pose_*` | `1,62 m` | `67 kg` | Leve • *Street Scrappy* | *Riff Destruidor* / *SOLO DESTRUIDOR* |
-| **Ibaneis** *(Chefe Final Secreto)* | `Meshy_AI_The_Watchful_Executiv_*` | `1,70 m` | `120 kg` | Pesado • *Chefe Executivo* | *Decreto de Ferro* (Maço de Dinheiro + Onda de Choque) / *DECRETO SUPREMO* |
+| **Inganeis** *(Chefe Final Secreto)* | `Meshy_AI_The_Watchful_Executiv_*` | `1,70 m` | `120 kg` | Pesado • *Chefe Executivo* | *Decreto de Ferro* (Maço de Dinheiro + Onda de Choque) / *DECRETO SUPREMO* |
 
 ---
 
@@ -41,8 +41,8 @@ Os ativos originais estão preservados em `Assets/UnDFight/Art/Source/Props/` e 
 | Prop / Projétil | Lutador Associado | Arquivo Fonte (`Assets/UnDFight/Art/Source/Props/`) | Origem / Atribuição | Prefab Unity (`Assets/UnDFight/Prefabs/Projectiles/`) |
 |---|---|---|---|---|
 | **Doritos (Queijo Nacho)** | Tiago (`Arremesso de Doritos`) | `Doritos/Meshy_AI_Doritos_Queijo_Nacho_Chips_20261125_texture.fbx` | Gerado via **Meshy AI** | `Prefab_Projectile_Doritos.prefab` |
-| **Maço de Dinheiro** | Ibaneis (`Decreto de Ferro`) | `StackOfMoney/low_poly_stack_of_money.glb` | Modelo 3D externo via **Sketchfab** | `Prefab_Projectile_StackOfMoney.prefab` |
-| **Manga** | Jompes (`Golpe Sombrio`) | `Mango/mango.glb` | Modelo 3D externo via **Sketchfab** | `Prefab_Projectile_Mango.prefab` |
+| **Maço de Dinheiro** | Inganeis (`Decreto de Ferro`) | `StackOfMoney/low_poly_stack_of_money.glb` | Modelo 3D externo via **Sketchfab** | `Prefab_Projectile_StackOfMoney.prefab` |
+| **Manga** | Jomps (`Golpe Sombrio`) | `Mango/mango.glb` | Modelo 3D externo via **Sketchfab** | `Prefab_Projectile_Mango.prefab` |
 | **Sushi Roll** | Enomoto (`Estocada do Cavalheiro`) | `SushiRoll/sushi_roll.glb` | Modelo 3D externo via **Sketchfab** | `Prefab_Projectile_SushiRoll.prefab` |
 
 ---
@@ -51,7 +51,7 @@ Os ativos originais estão preservados em `Assets/UnDFight/Art/Source/Props/` e 
 
 Todo o áudio do jogo é sintetizado em código C# sem dependência de arquivos externos de áudio:
 - **`ProceduralAudioFactory.cs`:** Gera em `44,1 kHz` mono **5 temas musicais dinâmicos em loop contínuo de 8,0 s sem estalos** (`Menu`, `ArenaFavela`, `ArenaUnDF`, `ArenaCadeiaBoss`, `Training`), além de *cues* de locutor (`ROUND`, `FIGHT!`, `K.O.!`, `VICTORY`), impactos leves/pesados, bloqueios, *clash* de projéteis, ativações EX/Especial/Definitivo, quebras de cenário (madeira, plástico e vidro) e ambiente climático (chuva e vento).
-- **`FightAudioManager.cs`:** Controlador persistente (`DontDestroyOnLoad`) sincronizado em tempo real com `SettingsManager` (`Master`, `Música` e `SFX`), com *crossfade* suave em tempo real entre cenas (`~0,55 s`), tema exclusivo de chefe para `Ibaneis` e camada dinâmica de clímax com elevação gradual de *pitch* e ganho quando um dos lutadores entra em HP crítico.
+- **`FightAudioManager.cs`:** Controlador persistente (`DontDestroyOnLoad`) sincronizado em tempo real com `SettingsManager` (`Master`, `Música` e `SFX`), com *crossfade* suave em tempo real entre cenas (`~0,55 s`), tema exclusivo de chefe para `Inganeis` e camada dinâmica de clímax com elevação gradual de *pitch* e ganho quando um dos lutadores entra em HP crítico.
 
 ---
 

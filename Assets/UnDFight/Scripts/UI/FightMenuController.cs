@@ -740,7 +740,7 @@ namespace UnDFight
             _towerUnlockBannerText = MenuUiFactory.CreateText(
                 "UnlockText",
                 unlockBanner,
-                "NOVO LUTADOR DESBLOQUEADO: IBANEIS!",
+                "NOVO LUTADOR DESBLOQUEADO: INGANEIS!",
                 21f,
                 FontStyles.Bold,
                 TextAlignmentOptions.Center,
@@ -926,7 +926,7 @@ namespace UnDFight
 
             _towerTitleText.text = "CAMPEÃO DA TORRE!";
             _towerTitleText.color = MenuUiFactory.UnDFSky;
-            _towerSubtitleText.text = $"{champName} DERROTOU O CHEFE FINAL IBANEIS!";
+            _towerSubtitleText.text = $"{champName} DERROTOU O CHEFE FINAL INGANEIS!";
 
             RectTransform statsBox = MenuUiFactory.CreatePanel("ChampionStats", _towerBodyContainer, MenuUiFactory.PanelDarkBg, sprite);
             statsBox.anchorMin = new Vector2(0f, 1f);
@@ -949,7 +949,7 @@ namespace UnDFight
                 _towerUnlockBanner.SetActive(unlockedNow);
                 if (unlockedNow && _towerUnlockBannerText != null)
                 {
-                    string bossName = run.BossFighter != null ? run.BossFighter.fighterName.ToUpperInvariant() : "IBANEIS";
+                    string bossName = run.BossFighter != null ? run.BossFighter.fighterName.ToUpperInvariant() : "INGANEIS";
                     _towerUnlockBannerText.text = $"NOVO LUTADOR DESBLOQUEADO: {bossName}!";
                 }
             }
