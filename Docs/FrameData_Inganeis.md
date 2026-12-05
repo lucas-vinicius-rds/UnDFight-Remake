@@ -1,9 +1,9 @@
-# Frame Data — Ibaneis (`boss_executive`)
+# Frame Data — Inganeis (`boss_executive`)
 
 - **Altura:** `1,70 m` | **Peso:** `120 kg` | **Faixa de Peso:** `Pesado (> 90 kg)` | **Arquétipo:** `Boss Executive`
 - **Taxa de Quadros:** **`60 fps`** (`1 frame = 1 tick de simulação = 16,667 ms`)
-- **Rig:** Humanoid (`Ibaneis_Armature`, `52` ossos, escala `1.0`, sem *root motion*)
-- **FBX:** `Assets/UnDFight/Art/Models/Ibaneis/Ibaneis.fbx`
+- **Rig:** Humanoid (`Ibaneis_Armature` interno do FBX, `52` ossos, escala `1.0`, sem *root motion*)
+- **FBX:** `Assets/UnDFight/Art/Models/Inganeis/Inganeis.fbx`
 
 ---
 
@@ -44,6 +44,6 @@
 | **HitReactHeavy** | 26 (1–27) | 0,433 s | Não | Não | Reação pesada de impacto (whip forte de cabeça/peito, absorção no joelho dianteiro e contra-balanço firme de recuperação) |
 | **KnockDown** | 45 (1–46) | 0,750 s | Não | Não | Queda pesada em cadeia (quadril -> costas -> atraso de cabeça/braços -> quique e repouso relaxado no chão) |
 | **GetUp** | 40 (1–41) | 0,667 s | Não | Não | Levantamento a partir do chão até `Idle` |
-| **Victory** | 60 (1–61) | 1,000 s | Não | Não | Postura imperial de comando erguendo o queixo e o punho fechado com autoridade até o último frame |
+| **Victory** | Mixamo (`1,00 s`) | 1,000 s | Sim | Não | Dança exclusiva *Flair* (`Assets/UnDFight/Art/Animations/Victory/Victory_Inganeis_Flair.fbx`, loop com Bake Into Pose em `AOC_Inganeis`) |
 | **Defeat** | 50 (1–51) | 0,833 s | Não | Não | Queda contínua para frente/lado: joelhos -> apoio breve de mão -> colapso de bruços/lado no chão sem inversão |
 | **Turn180** | 8 (1–9) | 0,133 s | Não | Não | Pivô de troca de lado em pé: flexão leve nos joelhos, giro de tronco/cabeça, passo curto e retorno ao `Idle` |

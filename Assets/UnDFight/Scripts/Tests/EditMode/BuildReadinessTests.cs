@@ -122,10 +122,7 @@ namespace UnDFight.Tests
                 Assert.IsNotNull(stage, "Null StageData entry in StageRoster.");
                 Assert.IsFalse(string.IsNullOrEmpty(stage.displayName), $"Stage {stage.name} missing displayName.");
                 Assert.IsFalse(string.IsNullOrEmpty(stage.sceneName), $"Stage {stage.name} missing sceneName.");
-                if (stage.sceneName != "Training")
-                {
-                    Assert.IsNotNull(stage.previewImage, $"Stage {stage.displayName} missing previewImage.");
-                }
+                Assert.IsNotNull(stage.previewImage, $"Stage {stage.displayName} missing previewImage.");
                 Assert.IsTrue(File.Exists(Path.GetFullPath($"Assets/UnDFight/Scenes/{stage.sceneName}.unity")),
                     $"Scene file missing for Stage {stage.displayName}: {stage.sceneName}");
             }

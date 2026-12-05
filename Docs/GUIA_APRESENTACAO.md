@@ -3,6 +3,7 @@
 - **Executável Windows x64:** `Builds/UnDFight_Remake/UnDFightRemake.exe`
 - **Versão:** `1.0.0` (`UnDF` • `1920x1080 FullScreenWindow` redimensionável)
 - **Progressão / Opções salvas em JSON:** `undfight_progress.json` e `undfight_settings.json` (em `Application.persistentDataPath`)
+- **Destaques Audiovisuais:** 8 lutadores com danças de vitória exclusivas do Mixamo, 4 arenas oficiais com previews completos na Seleção (incluindo `Sala de Treino`) e trilha sonora customizada (*Samba de Luta*) com reinício limpo a cada luta e no retorno ao menu.
 
 ---
 

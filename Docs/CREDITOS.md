@@ -1,6 +1,6 @@
 # Créditos — UnDFight Remake
 
-Projeto acadêmico / demonstrativo de jogo de luta **2.5D** em **Unity 6 (`6000.5.9f1`)** com renderização **Universal Render Pipeline (URP)**, simulação determinística de combate a **60 Hz** (`1 tick = 16,667 ms`, plano XY em `Z = 0`), sistema de física de cenário **NVIDIA PhysX Híbrido v2**, pipeline automatizado **Blender 5.2+ (`Python`)** e trilha/SFX **100% procedurais**.
+Projeto acadêmico / demonstrativo de jogo de luta **2.5D** em **Unity 6 (`6000.5.9f1`)** com renderização **Universal Render Pipeline (URP)**, simulação determinística de combate a **60 Hz** (`1 tick = 16,667 ms`, plano XY em `Z = 0`), sistema de física de cenário **NVIDIA PhysX Híbrido v2**, pipeline automatizado **Blender 5.2+ (`Python`)**, danças de vitória do **Adobe Mixamo** e trilha sonora customizada (*Samba de Luta*) com SFX e fallback **100% procedurais**.
 
 ---
 
@@ -62,11 +62,14 @@ Os ativos originais estão preservados em `Assets/UnDFight/Art/Source/Props/` e 
 
 ---
 
-## 4. Sistema de Áudio Procedural (`44,1 kHz`)
+## 4. Trilha Sonora Customizada e Sistema de Áudio Procedural (`44,1 kHz`)
 
-Todo o áudio do jogo é sintetizado em código C# sem dependência de arquivos externos de áudio:
-- **`ProceduralAudioFactory.cs`:** Gera em `44,1 kHz` mono **5 temas musicais dinâmicos em loop contínuo de 8,0 s sem estalos** (`Menu`, `ArenaFavela`, `ArenaUnDF`, `ArenaCadeiaBoss`, `Training`), além de *cues* de locutor (`ROUND`, `FIGHT!`, `K.O.!`, `VICTORY`), impactos leves/pesados, bloqueios, *clash* de projéteis, ativações EX/Especial/Definitivo, quebras de cenário (madeira, plástico e vidro) e ambiente climático (chuva e vento).
-- **`FightAudioManager.cs`:** Controlador persistente (`DontDestroyOnLoad`) sincronizado em tempo real com `SettingsManager` (`Master`, `Música` e `SFX`), com *crossfade* suave em tempo real entre cenas (`~0,55 s`), tema exclusivo de chefe para `Inganeis` e camada dinâmica de clímax com elevação gradual de *pitch* e ganho quando um dos lutadores entra em HP crítico.
+O projeto combina uma trilha sonora principal customizada em estéreo com síntese procedural completa para SFX, *cues* e fallback automático:
+- **Trilha Sonora Customizada (`Samba_de_Luta_completo.wav`):** Faixa estéreo de `77,98 s` (`44,1 kHz`, importada em `Assets/UnDFight/Art/Audio/Music/Samba_de_Luta_completo.wav` como `CompressedInMemory` / `Vorbis 0,75`, pico `-1,36 dBFS` sem clipping) catalogada por tema em `Assets/UnDFight/Resources/Audio/BgmMusicCatalog.asset` (`BgmMusicCatalog.cs`, configurado via `AudioMusicSetupEditor.cs`).
+  - Preserva o *pitch* original (`1.0f`) em faixas customizadas durante o clímax de HP crítico (mantendo o aumento suave de ganho `1.12x` e escala base `0.45f`).
+  - Reinicia automaticamente a partir de `0:00` a cada nova luta, próxima luta da Torre, revanche/continue/reinício de luta e retorno da luta para os menus (`restartOnMatchAndReturnToMenu = true`), preservando reprodução contínua sem cortes entre `MainMenu <-> CharacterSelect`.
+- **`ProceduralAudioFactory.cs`:** Fallback automático para qualquer slot vazio do `BgmMusicCatalog` (gerando **5 temas musicais dinâmicos em loop contínuo de 8,0 s sem estalos** em `44,1 kHz`: `Menu`, `ArenaFavela`, `ArenaUnDF`, `ArenaCadeiaBoss`, `Training`), além de **100% dos SFX e *cues*** de locutor (`ROUND`, `FIGHT!`, `K.O.!`, `VICTORY`), impactos leves/pesados, bloqueios, *clash* de projéteis, ativações EX/Especial/Definitivo, quebras de cenário (madeira, plástico e vidro) e ambiente climático (chuva e vento).
+- **`FightAudioManager.cs`:** Controlador persistente (`DontDestroyOnLoad`) sincronizado em tempo real com `SettingsManager` (`Master`, `Música` e `SFX`), com *crossfade* suave em tempo real entre cenas (`~0,55 s`), tema exclusivo de chefe para `Inganeis` e camada dinâmica de clímax em HP crítico.
 
 ---
 
@@ -76,4 +79,4 @@ Todo o áudio do jogo é sintetizado em código C# sem dependência de arquivos 
 - **Simulação 60 Hz Determinística:** `FixedTickClock`, `FightSimulation`, `FighterController`, `MatchManager`, `CpuAiController`.
 - **Física de Cenário Híbrido v2:** `StagePhysicsLayers`, `StageInteractableManager`, `StageBreakableProp`, `StageThrowableProp`, `StageHangingProp`, `StageDynamicProp`, `StageWindController`, `StageWeatherController` (ver `Docs/FISICA_ARQUITETURA.md` e `Docs/PADRAO_CENARIOS.md`).
 - **Pipeline 3D / Blender (`5.2.0`):** `Tools/blender/character_pipeline.py` (29 clipes × 8 lutadores, auditoria quadro a quadro de chão e flexão de joelhos) e `Tools/blender/prop_pipeline.py`.
-- **Testes Automatizados:** `124` testes Edit Mode (`CombatSystemTests`, `WeightClassAndMovesetTests`, `StageInteractablesTests`, `MenuAndSettingsTests`, `CpuAndAudioTests`, `ArcadeTowerAndProgressionTests`, `FighterScalingTests`, `FightSimulationTests`, `UltimateSystemTests`, `ProjectilePropsAndRangedSpecialTests`, `BuildReadinessTests`) + `2` testes Play Mode (`StageThrowablePlayModeTests`).
+- **Testes Automatizados:** `127` testes Edit Mode (`CombatSystemTests`, `WeightClassAndMovesetTests`, `StageInteractablesTests`, `MenuAndSettingsTests`, `CpuAndAudioTests`, `ArcadeTowerAndProgressionTests`, `FighterScalingTests`, `FightSimulationTests`, `UltimateSystemTests`, `ProjectilePropsAndRangedSpecialTests`, `BuildReadinessTests`) + `2` testes Play Mode (`StageThrowablePlayModeTests`).
