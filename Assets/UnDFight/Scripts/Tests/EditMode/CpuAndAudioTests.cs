@@ -380,5 +380,66 @@ namespace UnDFight.Tests
             Assert.AreEqual(0.55f, audioMgr.SfxVolume, 1e-3f);
             Assert.IsFalse(audioMgr.IsCriticalMusicActive);
         }
+
+        [Test]
+        public void Phase21_CustomBgmCatalogLoadsSambaDeLutaAndSkipsDuplicateCrossfadeAcrossSharedThemes()
+        {
+            BgmMusicCatalog catalog = Resources.Load<BgmMusicCatalog>(BgmMusicCatalog.ResourcesLoadPath);
+            Assert.IsNotNull(catalog, $"BgmMusicCatalog must be loadable via Resources.Load(\"{BgmMusicCatalog.ResourcesLoadPath}\").");
+            Assert.IsTrue(catalog.preserveOriginalPitchOnCustomTracks, "Custom BGM tracks should preserve original pitch by default.");
+            Assert.IsNotNull(catalog.defaultTrack, "BgmMusicCatalog.defaultTrack must be assigned.");
+            Assert.AreEqual("Samba_de_Luta_completo", catalog.defaultTrack.name);
+            Assert.AreEqual(2, catalog.defaultTrack.channels, "Custom BGM track must remain stereo (2 channels).");
+            Assert.Greater(catalog.defaultTrack.length, 30f, "Samba_de_Luta_completo should have full song duration.");
+
+            foreach (BgmTheme theme in (BgmTheme[])System.Enum.GetValues(typeof(BgmTheme)))
+            {
+                AudioClip themeClip = catalog.GetClipForTheme(theme);
+                Assert.IsNotNull(themeClip, $"Catalog must provide a clip for {theme}.");
+                Assert.AreEqual("Samba_de_Luta_completo", themeClip.name, $"Expected Samba_de_Luta_completo for {theme}.");
+            }
+
+            // Fallback behavior on an in-memory catalog: unassigned specific slot falls back to defaultTrack
+            var tempCatalog = Track(ScriptableObject.CreateInstance<BgmMusicCatalog>());
+            tempCatalog.defaultTrack = catalog.defaultTrack;
+            tempCatalog.menuTrack = null;
+            Assert.AreSame(catalog.defaultTrack, tempCatalog.GetClipForTheme(BgmTheme.Menu));
+
+            // FightAudioManager integration & no duplicate crossfade when switching themes sharing the same clip
+            var audioGo = Track(new GameObject("Test_AudioManager_Phase21"));
+            var audioMgr = audioGo.AddComponent<FightAudioManager>();
+            audioMgr.EnsureAudioReady();
+
+            foreach (BgmTheme theme in (BgmTheme[])System.Enum.GetValues(typeof(BgmTheme)))
+            {
+                AudioClip resolved = audioMgr.GetBgmClipForTheme(theme);
+                Assert.AreSame(catalog.defaultTrack, resolved, $"FightAudioManager must resolve custom track for {theme}.");
+            }
+
+            audioMgr.SwitchBgmToTheme(BgmTheme.Menu, immediate: true);
+            AudioSource initialSource = audioMgr.MusicSource;
+            Assert.AreEqual(BgmTheme.Menu, audioMgr.CurrentBgmTheme);
+            Assert.IsTrue(audioMgr.IsCurrentTrackCustom);
+            Assert.AreSame(catalog.defaultTrack, initialSource.clip);
+            Assert.IsFalse(audioMgr.IsCrossfading);
+
+            // Transition to ArenaFavela and ArenaCadeiaBoss sharing the same clip must not start a duplicate crossfade
+            audioMgr.SwitchBgmToTheme(BgmTheme.ArenaFavela, immediate: false);
+            Assert.AreEqual(BgmTheme.ArenaFavela, audioMgr.CurrentBgmTheme);
+            Assert.IsFalse(audioMgr.IsCrossfading, "Switching between themes sharing the same AudioClip must not trigger self-crossfade.");
+            Assert.AreSame(initialSource, audioMgr.MusicSource, "Active AudioSource should remain the same without swapping.");
+            Assert.AreSame(catalog.defaultTrack, audioMgr.MusicSource.clip);
+
+            audioMgr.SwitchBgmToTheme(BgmTheme.ArenaCadeiaBoss, immediate: false);
+            Assert.AreEqual(BgmTheme.ArenaCadeiaBoss, audioMgr.CurrentBgmTheme);
+            Assert.IsFalse(audioMgr.IsCrossfading);
+            Assert.AreSame(initialSource, audioMgr.MusicSource);
+
+            // Preserve BaseMusicVolumeScale (0.45f)
+            var settings = GameSettingsData.CreateDefaults();
+            settings.musicVolume = 0.70f;
+            audioMgr.ApplyVolumes(settings);
+            Assert.AreEqual(0.70f * 0.45f, audioMgr.MusicSource.volume, 1e-3f);
+        }
     }
 }

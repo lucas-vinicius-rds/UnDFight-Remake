@@ -60,6 +60,8 @@ namespace UnDFight
         private AudioClip _victoryBossStingClip;
         private AudioClip _ambientMusicClip;
         private AudioClip[] _bgmThemeClips;
+        private bool[] _bgmThemeIsCustom;
+        private BgmMusicCatalog _bgmMusicCatalog;
         private AudioClip _rainAmbientClip;
         private AudioClip _nightWindAmbientClip;
 
@@ -85,6 +87,23 @@ namespace UnDFight
         public float SfxVolume => _sfxVolume;
         public BgmTheme CurrentBgmTheme => _currentTheme;
         public bool IsCriticalMusicActive => _isCriticalMusicActive;
+        public bool IsCrossfading => _isCrossfading;
+        public bool IsCurrentTrackCustom =>
+            _bgmThemeIsCustom != null &&
+            (int)_currentTheme >= 0 &&
+            (int)_currentTheme < _bgmThemeIsCustom.Length &&
+            _bgmThemeIsCustom[(int)_currentTheme];
+
+        public AudioClip GetBgmClipForTheme(BgmTheme theme)
+        {
+            GenerateClipsIfNeeded();
+            if (_bgmThemeClips == null || _bgmThemeClips.Length == 0)
+            {
+                return _ambientMusicClip;
+            }
+            int idx = Mathf.Clamp((int)theme, 0, _bgmThemeClips.Length - 1);
+            return _bgmThemeClips[idx] ?? _ambientMusicClip;
+        }
 
         private float TargetMusicVolume => Mathf.Clamp01(
             Mathf.Clamp01(SettingsManager.Current != null ? SettingsManager.Current.musicVolume : 0.7f) *
@@ -526,12 +545,32 @@ namespace UnDFight
             _victoryStingClip = ProceduralAudioFactory.CreateVictoryStingClip(isBossOrFinal: false);
             _victoryBossStingClip = ProceduralAudioFactory.CreateVictoryStingClip(isBossOrFinal: true);
 
+            _bgmMusicCatalog = Resources.Load<BgmMusicCatalog>(BgmMusicCatalog.ResourcesLoadPath);
             _bgmThemeClips = new AudioClip[5];
-            _bgmThemeClips[(int)BgmTheme.Menu] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.Menu);
-            _bgmThemeClips[(int)BgmTheme.ArenaFavela] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.ArenaFavela);
-            _bgmThemeClips[(int)BgmTheme.ArenaUnDF] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.ArenaUnDF);
-            _bgmThemeClips[(int)BgmTheme.ArenaCadeiaBoss] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.ArenaCadeiaBoss);
-            _bgmThemeClips[(int)BgmTheme.Training] = ProceduralAudioFactory.CreateBgmLoopClip(BgmTheme.Training);
+            _bgmThemeIsCustom = new bool[5];
+            BgmTheme[] allThemes =
+            {
+                BgmTheme.Menu,
+                BgmTheme.ArenaFavela,
+                BgmTheme.ArenaUnDF,
+                BgmTheme.ArenaCadeiaBoss,
+                BgmTheme.Training
+            };
+            for (int i = 0; i < allThemes.Length; i++)
+            {
+                BgmTheme theme = allThemes[i];
+                AudioClip customClip = _bgmMusicCatalog != null ? _bgmMusicCatalog.GetClipForTheme(theme) : null;
+                if (customClip != null)
+                {
+                    _bgmThemeClips[(int)theme] = customClip;
+                    _bgmThemeIsCustom[(int)theme] = true;
+                }
+                else
+                {
+                    _bgmThemeClips[(int)theme] = ProceduralAudioFactory.CreateBgmLoopClip(theme);
+                    _bgmThemeIsCustom[(int)theme] = false;
+                }
+            }
             _ambientMusicClip = _bgmThemeClips[(int)BgmTheme.ArenaFavela];
 
             _rainAmbientClip = ProceduralAudioFactory.CreateRainLoopClip();
@@ -615,11 +654,16 @@ namespace UnDFight
 
         private void SwitchBgmThemeIfNeeded(bool immediate)
         {
+            string sceneName = SceneManager.GetActiveScene().name;
+            BgmTheme targetTheme = ResolveBgmThemeForContext(sceneName, _boundSimulation);
+            SwitchBgmToTheme(targetTheme, immediate);
+        }
+
+        public void SwitchBgmToTheme(BgmTheme targetTheme, bool immediate)
+        {
             EnsureSources();
             GenerateClipsIfNeeded();
 
-            string sceneName = SceneManager.GetActiveScene().name;
-            BgmTheme targetTheme = ResolveBgmThemeForContext(sceneName, _boundSimulation);
             int idx = Mathf.Clamp((int)targetTheme, 0, _bgmThemeClips.Length - 1);
             AudioClip targetClip = _bgmThemeClips[idx] ?? _ambientMusicClip;
             if (targetClip == null || _activeMusicSource == null)
@@ -627,8 +671,10 @@ namespace UnDFight
                 return;
             }
 
-            if (_hasStartedMusic && _currentTheme == targetTheme && _activeMusicSource.clip == targetClip && _activeMusicSource.isPlaying)
+            // Avoid self-crossfading or restarting when transitioning across scenes/themes that share the same track
+            if (_hasStartedMusic && _activeMusicSource.clip == targetClip && _activeMusicSource.isPlaying)
             {
+                _currentTheme = targetTheme;
                 return;
             }
 
@@ -699,7 +745,9 @@ namespace UnDFight
             }
 
             _isCriticalMusicActive = shouldBeCritical;
-            float targetPitch = shouldBeCritical ? CriticalMusicPitch : 1.0f;
+            bool preserveCustomPitch = IsCurrentTrackCustom &&
+                                       (_bgmMusicCatalog == null || _bgmMusicCatalog.preserveOriginalPitchOnCustomTracks);
+            float targetPitch = (shouldBeCritical && !preserveCustomPitch) ? CriticalMusicPitch : 1.0f;
             float targetGain = shouldBeCritical ? CriticalMusicGainMultiplier : 1.0f;
             float lerpFactor = 1f - Mathf.Exp(-4.5f * Mathf.Max(0f, dt));
             _currentMusicPitch = Mathf.Lerp(_currentMusicPitch, targetPitch, lerpFactor);
