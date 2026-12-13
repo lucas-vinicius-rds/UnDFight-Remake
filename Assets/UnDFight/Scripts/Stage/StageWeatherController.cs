@@ -685,9 +685,9 @@ namespace UnDFight
             var vel = snowParticleSystem.velocityOverLifetime;
             vel.enabled = true;
             vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(0.8f);
+            vel.x = new ParticleSystem.MinMaxCurve(0.8f, 0.8f);
             vel.y = new ParticleSystem.MinMaxCurve(-maxFall, -minFall);
-            vel.z = new ParticleSystem.MinMaxCurve(0.1f);
+            vel.z = new ParticleSystem.MinMaxCurve(0.1f, 0.1f);
 
             var noise = snowParticleSystem.noise;
             noise.enabled = true;
@@ -805,9 +805,9 @@ namespace UnDFight
             var vel = snowParticleSystem.velocityOverLifetime;
             vel.enabled = true;
             vel.space = ParticleSystemSimulationSpace.World;
-            vel.x = new ParticleSystem.MinMaxCurve(wind.x * 0.55f);
+            vel.x = new ParticleSystem.MinMaxCurve(wind.x * 0.55f, wind.x * 0.55f);
             vel.y = new ParticleSystem.MinMaxCurve(-maxFall, -minFall);
-            vel.z = new ParticleSystem.MinMaxCurve(wind.z * 0.55f);
+            vel.z = new ParticleSystem.MinMaxCurve(wind.z * 0.55f, wind.z * 0.55f);
         }
 
         private void UpdateLightning(float dt)

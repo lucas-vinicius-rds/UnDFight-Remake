@@ -83,7 +83,7 @@ namespace UnDFight
 
         public StageThrowableState State => _state;
         public override bool IsBroken => _state == StageThrowableState.Broken;
-        public bool IsAvailableForInteraction => _state == StageThrowableState.Ready;
+        public bool IsAvailableForInteraction => gameObject.activeInHierarchy && isActiveAndEnabled && _state == StageThrowableState.Ready;
         public Rigidbody Body => body;
         public Collider PropCollider => propCollider;
         public float InteractionRadiusX => interactionRadiusX;
@@ -176,6 +176,11 @@ namespace UnDFight
 
         public bool IsFighterInRange(FighterController fighter)
         {
+            if (!gameObject.activeInHierarchy || !isActiveAndEnabled)
+            {
+                return false;
+            }
+
             InitializeIfNeeded();
             if (_state != StageThrowableState.Ready || fighter == null || fighter.CurrentHealth <= 0)
             {
@@ -198,6 +203,11 @@ namespace UnDFight
 
         public bool BeginGrab(FighterController thrower)
         {
+            if (!gameObject.activeInHierarchy || !isActiveAndEnabled)
+            {
+                return false;
+            }
+
             InitializeIfNeeded();
             if (_state != StageThrowableState.Ready || thrower == null)
             {
@@ -264,6 +274,11 @@ namespace UnDFight
 
         public bool LaunchProjectile(FighterController thrower, int facingSign)
         {
+            if (!gameObject.activeInHierarchy || !isActiveAndEnabled)
+            {
+                return false;
+            }
+
             InitializeIfNeeded();
             if (_state != StageThrowableState.Ready && _state != StageThrowableState.Grabbed)
             {
@@ -365,6 +380,11 @@ namespace UnDFight
 
         private void Update()
         {
+            if (!gameObject.activeInHierarchy)
+            {
+                return;
+            }
+
             if (_state == StageThrowableState.Thrown)
             {
                 _flightElapsed += Time.deltaTime;
