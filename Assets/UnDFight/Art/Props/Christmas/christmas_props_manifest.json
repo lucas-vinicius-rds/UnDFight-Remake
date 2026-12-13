@@ -4,26 +4,30 @@
     {
       "name": "Prop_SantaHat",
       "fbx": "D:\\Programas SSD\\Unity\\Unity Projects\\UnDFight Remake\\Assets\\UnDFight\\Art\\Props\\Christmas\\Prop_SantaHat.fbx",
-      "tris": 688,
+      "tris": 632,
+      "children": [
+        "SantaHat_Cone",
+        "SantaHat_Trim"
+      ],
       "materials": [
         "Mat_SantaHat_Red",
         "Mat_SantaHat_White"
       ],
       "bounds": {
         "min": [
-          -0.1384,
-          -0.1376,
-          -0.0234
+          -0.1272,
+          -0.126,
+          -0.0056
         ],
         "max": [
-          0.2461,
-          0.1376,
-          0.2671
+          0.1272,
+          0.126,
+          0.236
         ],
         "size": [
-          0.3845,
-          0.2752,
-          0.2905
+          0.2544,
+          0.252,
+          0.2416
         ]
       },
       "hasUVs": true

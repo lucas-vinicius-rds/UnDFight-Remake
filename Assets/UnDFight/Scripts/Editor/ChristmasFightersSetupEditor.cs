@@ -19,7 +19,7 @@ namespace UnDFight.Editor
             "Jamal", "Tiago", "Jomps", "Rochard", "Isaac", "Enomoto", "Gabubu", "Inganeis"
         };
 
-        private const float HatBrimInnerDiameterMeters = 0.216f;
+        private const float HatBrimInnerDiameterMeters = 0.210f;
 
         [MenuItem("UnDFight/Natal/Fase 23.2 - Configurar Gorros nos 8 Lutadores", false, 231)]
         public static void ApplyPhase23_2SetupMenu()
@@ -181,54 +181,66 @@ namespace UnDFight.Editor
                     return;
                 }
 
-                // Measure upper skull/forehead band [maxY - 0.085, maxY - 0.025] in Head-local space
-                float bandLow = maxY - 0.085f;
-                float bandHigh = maxY - 0.025f;
-                float minX = float.MaxValue, maxX = float.MinValue;
-                float minZ = float.MaxValue, maxZ = float.MinValue;
-                int bandCount = 0;
+                // Measure upper skull/forehead band [maxY - 0.105, maxY - 0.030] in Head-local space
+                // using inner percentiles (15%-85% for XZ width, 90% for crown Y) so voluminous afro/spiky
+                // hair tips do not inflate hat scale or push the brim up like a floating tower.
+                float bandLow = maxY - 0.105f;
+                float bandHigh = maxY - 0.030f;
+                var xs = new List<float>(headLocalPoints.Count);
+                var zs = new List<float>(headLocalPoints.Count);
+                var upperYs = new List<float>(headLocalPoints.Count);
 
                 for (int i = 0; i < headLocalPoints.Count; i++)
                 {
                     Vector3 p = headLocalPoints[i];
+                    if (p.y >= maxY - 0.120f)
+                    {
+                        upperYs.Add(p.y);
+                    }
                     if (p.y >= bandLow && p.y <= bandHigh)
                     {
-                        if (p.x < minX) minX = p.x;
-                        if (p.x > maxX) maxX = p.x;
-                        if (p.z < minZ) minZ = p.z;
-                        if (p.z > maxZ) maxZ = p.z;
-                        bandCount++;
+                        xs.Add(p.x);
+                        zs.Add(p.z);
                     }
                 }
 
-                float centerX = bandCount > 0 ? 0.5f * (minX + maxX) : 0f;
-                float centerZ = bandCount > 0 ? 0.5f * (minZ + maxZ) : 0f;
-                float widthX = bandCount > 0 ? (maxX - minX) : HatBrimInnerDiameterMeters;
-                float widthZ = bandCount > 0 ? (maxZ - minZ) : HatBrimInnerDiameterMeters;
+                xs.Sort();
+                zs.Sort();
+                upperYs.Sort();
+
+                float centerX = xs.Count > 0 ? 0.5f * (Percentile(xs, 0.10f) + Percentile(xs, 0.90f)) : 0f;
+                float centerZ = zs.Count > 0 ? 0.5f * (Percentile(zs, 0.10f) + Percentile(zs, 0.90f)) : 0f;
+                float widthX = xs.Count > 0 ? (Percentile(xs, 0.90f) - Percentile(xs, 0.10f)) : HatBrimInnerDiameterMeters;
+                float widthZ = zs.Count > 0 ? (Percentile(zs, 0.90f) - Percentile(zs, 0.10f)) : HatBrimInnerDiameterMeters;
+                float crownY = upperYs.Count > 0 ? Percentile(upperYs, 0.90f) : maxY;
 
                 // effectiveDiameter is already in Head-local meters (InverseTransformPoint discounted headBone.lossyScale).
-                // The hat mesh is also 1.0 unit = 1 m at scale 1.0, so no VisualScale factor is applied here (no double-scaling).
+                // Clamp to a realistic [0.90, 1.08] range so thick hair never inflates the hat into a tower.
                 float effectiveDiameter = 0.5f * (widthX + widthZ);
-                localScale = Mathf.Clamp(effectiveDiameter / HatBrimInnerDiameterMeters, 0.85f, 1.30f);
+                localScale = Mathf.Clamp(effectiveDiameter / HatBrimInnerDiameterMeters, 0.90f, 1.08f);
 
-                // Determine whether Head bone +Z points toward the character's face (+Z in Visual) or away (-Z in Visual)
+                // Keep hat practically upright relative to the top of the head (0 deg tilt; 180 deg yaw aligns local orientation)
                 Vector3 headFwdInVisual = visual.InverseTransformDirection(headBone.forward);
                 bool headPlusZIsFront = headFwdInVisual.z >= 0f;
 
-                float backTiltX = -8f;
                 float yaw = headPlusZIsFront ? 0f : 180f;
-                float backShiftZ = headPlusZIsFront ? -0.012f : 0.012f;
-
-                localEuler = new Vector3(backTiltX, yaw, 0f);
+                localEuler = new Vector3(0f, yaw, 0f);
                 localOffset = new Vector3(
                     centerX,
-                    maxY - 0.068f * localScale,
-                    centerZ + backShiftZ);
+                    crownY - 0.056f * localScale,
+                    centerZ);
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(tempInstance);
             }
+        }
+
+        private static float Percentile(List<float> sorted, float t)
+        {
+            if (sorted == null || sorted.Count == 0) return 0f;
+            int idx = Mathf.Clamp(Mathf.RoundToInt((sorted.Count - 1) * t), 0, sorted.Count - 1);
+            return sorted[idx];
         }
 
         private static void ConfigureFighterPrefabAccessory(string prefabPath, GameObject santaHatPrefab, FighterData data)

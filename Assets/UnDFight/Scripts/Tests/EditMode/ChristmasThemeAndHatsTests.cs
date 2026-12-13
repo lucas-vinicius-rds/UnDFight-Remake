@@ -195,7 +195,8 @@ namespace UnDFight.Tests
                 FighterData data = AssetDatabase.LoadAssetAtPath<FighterData>($"Assets/UnDFight/Data/FighterData_{fighterName}.asset");
                 Assert.IsNotNull(data, $"Missing FighterData_{fighterName}");
                 Assert.IsNotNull(data.prefab, $"Missing prefab on {fighterName}");
-                Assert.That(data.santaHatLocalScale, Is.InRange(0.80f, 1.35f), $"Out-of-range santaHatLocalScale on {fighterName}");
+                Assert.That(data.santaHatLocalScale, Is.InRange(0.88f, 1.08f), $"Out-of-range santaHatLocalScale on {fighterName}");
+                Assert.AreEqual(0f, data.santaHatLocalEuler.x, 0.01f, $"SantaHat on {fighterName} should stay upright (0 deg X tilt)");
 
                 // Prefab asset itself must remain clean without baked hat instances
                 Transform visualAsset = data.prefab.transform.Find("Visual");

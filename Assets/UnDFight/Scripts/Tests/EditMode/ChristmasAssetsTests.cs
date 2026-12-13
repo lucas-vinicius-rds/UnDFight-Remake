@@ -56,10 +56,11 @@ namespace UnDFight.Tests
             Assert.That(giftMesh.bounds.size.x, Is.InRange(0.40f, 0.48f), "Prop_ChristmasGift width should be ~0.44 m.");
             Assert.That(giftMesh.bounds.size.z, Is.InRange(0.40f, 0.48f), "Prop_ChristmasGift depth should be ~0.44 m.");
 
-            Mesh hatMesh = AssetDatabase.LoadAssetAtPath<GameObject>(ChristmasAssetsSetupEditor.SantaHatFbxPath)
-                .GetComponentInChildren<MeshFilter>(true).sharedMesh;
-            Assert.That(hatMesh.bounds.size.y, Is.InRange(0.22f, 0.36f), "Prop_SantaHat Y height should be reasonable.");
-            Assert.That(hatMesh.bounds.size.z, Is.InRange(0.22f, 0.34f), "Prop_SantaHat head-fit width should be ~0.22-0.30 m.");
+            Bounds hatBounds = ComputeCombinedMeshBounds(
+                AssetDatabase.LoadAssetAtPath<GameObject>(ChristmasAssetsSetupEditor.SantaHatFbxPath));
+            Assert.That(hatBounds.size.y, Is.InRange(0.20f, 0.28f), "Prop_SantaHat Y height should be compact (~0.24 m).");
+            Assert.That(hatBounds.size.x, Is.InRange(0.21f, 0.28f), "Prop_SantaHat head-fit X width should be ~0.25 m.");
+            Assert.That(hatBounds.size.z, Is.InRange(0.21f, 0.28f), "Prop_SantaHat head-fit Z width should be ~0.25 m.");
         }
 
         [Test]
@@ -125,13 +126,26 @@ namespace UnDFight.Tests
         [Test]
         public void Phase23_1_VisualChristmasPrefabs_HavePersistedMaterialsAndZeroPhysics()
         {
-            VerifyVisualOnlyPrefab(
-                ChristmasAssetsSetupEditor.SantaHatPrefabPath,
-                new[]
-                {
-                    ChristmasAssetsSetupEditor.MatSantaHatRedPath,
-                    ChristmasAssetsSetupEditor.MatSantaHatWhitePath
-                });
+            GameObject santaHatPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ChristmasAssetsSetupEditor.SantaHatPrefabPath);
+            Assert.IsNotNull(santaHatPrefab);
+            Assert.AreEqual(0, santaHatPrefab.GetComponentsInChildren<Collider>(true).Length,
+                "Prefab_Christmas_SantaHat must have ZERO Colliders.");
+            Assert.AreEqual(0, santaHatPrefab.GetComponentsInChildren<Rigidbody>(true).Length,
+                "Prefab_Christmas_SantaHat must have ZERO Rigidbodies.");
+
+            Material expectedRed = AssetDatabase.LoadAssetAtPath<Material>(ChristmasAssetsSetupEditor.MatSantaHatRedPath);
+            Material expectedWhite = AssetDatabase.LoadAssetAtPath<Material>(ChristmasAssetsSetupEditor.MatSantaHatWhitePath);
+            Transform coneTr = santaHatPrefab.transform.Find("SantaHat_Cone");
+            Transform trimTr = santaHatPrefab.transform.Find("SantaHat_Trim");
+            Assert.IsNotNull(coneTr, "Prefab_Christmas_SantaHat must contain child 'SantaHat_Cone'.");
+            Assert.IsNotNull(trimTr, "Prefab_Christmas_SantaHat must contain child 'SantaHat_Trim'.");
+
+            MeshRenderer coneMr = coneTr.GetComponent<MeshRenderer>();
+            MeshRenderer trimMr = trimTr.GetComponent<MeshRenderer>();
+            Assert.IsNotNull(coneMr);
+            Assert.IsNotNull(trimMr);
+            Assert.AreSame(expectedRed, coneMr.sharedMaterial, "SantaHat_Cone must use Mat_SantaHat_Red.");
+            Assert.AreSame(expectedWhite, trimMr.sharedMaterial, "SantaHat_Trim (brim + pompom) must use Mat_SantaHat_White.");
 
             VerifyVisualOnlyPrefab(
                 ChristmasAssetsSetupEditor.ChristmasTreePrefabPath,
@@ -193,16 +207,35 @@ namespace UnDFight.Tests
             GameObject fbxGo = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
             Assert.IsNotNull(fbxGo, $"Failed to load FBX GameObject: {fbxPath}");
 
-            MeshFilter mf = fbxGo.GetComponentInChildren<MeshFilter>(true);
-            Assert.IsNotNull(mf, $"Missing MeshFilter in {fbxPath}");
-            Assert.IsNotNull(mf.sharedMesh, $"Missing sharedMesh in {fbxPath}");
-            Assert.AreEqual(expectedSubmeshes, mf.sharedMesh.subMeshCount, $"Unexpected submesh count in {fbxPath}");
+            MeshFilter[] filters = fbxGo.GetComponentsInChildren<MeshFilter>(true);
+            Assert.GreaterOrEqual(filters.Length, 1, $"Missing MeshFilter in {fbxPath}");
 
-            int tris = mf.sharedMesh.triangles.Length / 3;
-            Assert.Greater(tris, 0, $"Empty mesh in {fbxPath}");
-            Assert.LessOrEqual(tris, maxTris, $"Triangle budget exceeded in {fbxPath}: {tris} > {maxTris}");
-            Assert.Greater(mf.sharedMesh.uv.Length, 0, $"Missing UVs in {fbxPath}");
-            Assert.Greater(mf.sharedMesh.normals.Length, 0, $"Missing normals in {fbxPath}");
+            int totalTris = 0;
+            int totalSubmeshes = 0;
+            foreach (MeshFilter mf in filters)
+            {
+                Assert.IsNotNull(mf.sharedMesh, $"Missing sharedMesh in {fbxPath}");
+                totalSubmeshes += mf.sharedMesh.subMeshCount;
+                int tris = mf.sharedMesh.triangles.Length / 3;
+                Assert.Greater(tris, 0, $"Empty mesh in {fbxPath}");
+                totalTris += tris;
+                Assert.Greater(mf.sharedMesh.uv.Length, 0, $"Missing UVs in {fbxPath}");
+                Assert.Greater(mf.sharedMesh.normals.Length, 0, $"Missing normals in {fbxPath}");
+            }
+
+            Assert.AreEqual(expectedSubmeshes, totalSubmeshes, $"Unexpected total submesh count in {fbxPath}");
+            Assert.LessOrEqual(totalTris, maxTris, $"Triangle budget exceeded in {fbxPath}: {totalTris} > {maxTris}");
+        }
+
+        private static Bounds ComputeCombinedMeshBounds(GameObject root)
+        {
+            MeshFilter[] filters = root.GetComponentsInChildren<MeshFilter>(true);
+            Bounds combined = filters[0].sharedMesh.bounds;
+            for (int i = 1; i < filters.Length; i++)
+            {
+                combined.Encapsulate(filters[i].sharedMesh.bounds);
+            }
+            return combined;
         }
 
         private static void VerifyVisualOnlyPrefab(string prefabPath, string[] expectedMaterialPaths)

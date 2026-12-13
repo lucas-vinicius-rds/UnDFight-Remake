@@ -82,14 +82,14 @@ namespace UnDFight.Editor
             // 2. Create/update all persisted URP/Lit materials on disk
             Material hatRedMat = CreateOrUpdateUrpLitMaterial(
                 MatSantaHatRedPath,
-                new Color(0.78f, 0.09f, 0.11f, 1f),
+                new Color(214f / 255f, 30f / 255f, 36f / 255f, 1f), // #D61E24
                 metallic: 0.0f,
-                smoothness: 0.22f);
+                smoothness: 0.14f);
             Material hatWhiteMat = CreateOrUpdateUrpLitMaterial(
                 MatSantaHatWhitePath,
-                new Color(0.95f, 0.95f, 0.97f, 1f),
+                new Color(245f / 255f, 245f / 255f, 247f / 255f, 1f), // #F5F5F7
                 metallic: 0.0f,
-                smoothness: 0.16f);
+                smoothness: 0.14f);
 
             Material treeTrunkMat = CreateOrUpdateUrpLitMaterial(
                 MatTreeTrunkPath,
@@ -193,11 +193,7 @@ namespace UnDFight.Editor
                 smoothness: 0.14f);
 
             // 3. Build visual-only prefabs (no Colliders, no Rigidbodies)
-            BuildVisualOnlyPropPrefab(
-                SantaHatFbxPath,
-                SantaHatPrefabPath,
-                new[] { hatRedMat, hatWhiteMat },
-                ShadowCastingMode.On);
+            BuildSantaHatPrefab(hatRedMat, hatWhiteMat);
 
             BuildVisualOnlyPropPrefab(
                 ChristmasTreeFbxPath,
@@ -345,6 +341,79 @@ namespace UnDFight.Editor
 
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static GameObject BuildSantaHatPrefab(Material hatRedMat, Material hatWhiteMat)
+        {
+            GameObject fbxAsset = AssetDatabase.LoadAssetAtPath<GameObject>(SantaHatFbxPath);
+            if (fbxAsset == null)
+            {
+                throw new InvalidOperationException($"Could not load SantaHat FBX at '{SantaHatFbxPath}'.");
+            }
+
+            GameObject tempRoot = (GameObject)PrefabUtility.InstantiatePrefab(fbxAsset);
+            try
+            {
+                PrefabUtility.UnpackPrefabInstance(tempRoot, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                tempRoot.name = Path.GetFileNameWithoutExtension(SantaHatPrefabPath);
+                tempRoot.transform.position = Vector3.zero;
+                tempRoot.transform.rotation = Quaternion.identity;
+                tempRoot.transform.localScale = Vector3.one;
+
+                StripNonVisualComponents(tempRoot);
+
+                MeshRenderer coneMr = null;
+                MeshRenderer trimMr = null;
+                foreach (MeshRenderer mr in tempRoot.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    mr.shadowCastingMode = ShadowCastingMode.On;
+                    mr.receiveShadows = true;
+
+                    MeshFilter mf = mr.GetComponent<MeshFilter>();
+                    if (mf == null || mf.sharedMesh == null)
+                    {
+                        throw new InvalidOperationException($"SantaHat mesh child '{mr.name}' is missing MeshFilter/sharedMesh.");
+                    }
+
+                    if (string.Equals(mr.name, "SantaHat_Cone", StringComparison.Ordinal))
+                    {
+                        coneMr = mr;
+                        mr.sharedMaterials = new[] { hatRedMat };
+                    }
+                    else if (string.Equals(mr.name, "SantaHat_Trim", StringComparison.Ordinal))
+                    {
+                        trimMr = mr;
+                        mr.sharedMaterials = new[] { hatWhiteMat };
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException(
+                            $"Unexpected mesh child '{mr.name}' in '{SantaHatFbxPath}'. Expected 'SantaHat_Cone' and 'SantaHat_Trim'.");
+                    }
+                }
+
+                if (coneMr == null || trimMr == null)
+                {
+                    throw new InvalidOperationException(
+                        $"SantaHat FBX '{SantaHatFbxPath}' must contain both 'SantaHat_Cone' and 'SantaHat_Trim' child meshes.");
+                }
+
+                if (coneMr.sharedMaterial != hatRedMat || trimMr.sharedMaterial != hatWhiteMat)
+                {
+                    throw new InvalidOperationException("SantaHat material validation failed: Cone must be Red and Trim must be White.");
+                }
+
+                GameObject saved = PrefabUtility.SaveAsPrefabAsset(tempRoot, SantaHatPrefabPath);
+                if (saved == null)
+                {
+                    throw new InvalidOperationException($"Failed to save prefab at '{SantaHatPrefabPath}'.");
+                }
+                return saved;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tempRoot);
+            }
         }
 
         private static GameObject BuildVisualOnlyPropPrefab(

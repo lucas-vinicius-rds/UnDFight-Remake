@@ -164,18 +164,23 @@ def get_bounds_summary(obj):
     }
 
 
-def export_fbx(obj, filename):
+def export_fbx(obj, filename, include_children=False):
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     out_path = os.path.join(OUTPUT_DIR, filename)
 
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
+    object_types = {"MESH"}
+    if include_children:
+        object_types = {"EMPTY", "MESH"}
+        for child in obj.children_recursive:
+            child.select_set(True)
     bpy.context.view_layer.objects.active = obj
 
     bpy.ops.export_scene.fbx(
         filepath=out_path,
         use_selection=True,
-        object_types={"MESH"},
+        object_types=object_types,
         apply_unit_scale=True,
         apply_scale_options="FBX_SCALE_ALL",
         bake_space_transform=True,
@@ -190,35 +195,87 @@ def export_fbx(obj, filename):
 
 
 # ---------------------------------------------------------------------------
-# 1. Prop_SantaHat.fbx (<= 1500 tris)
+# 1. Prop_SantaHat.fbx (<= 1500 tris, classic upright cone, 2 separate child meshes)
 # ---------------------------------------------------------------------------
 def build_santa_hat():
     clear_scene()
-    mat_red = get_or_create_material("Mat_SantaHat_Red", (0.76, 0.05, 0.06, 1.0), roughness=0.78)
-    mat_white = get_or_create_material("Mat_SantaHat_White", (0.94, 0.94, 0.96, 1.0), roughness=0.90)
+    mat_red = get_or_create_material("Mat_SantaHat_Red", (0.84, 0.12, 0.14, 1.0), roughness=0.86)
+    mat_white = get_or_create_material("Mat_SantaHat_White", (0.96, 0.96, 0.97, 1.0), roughness=0.86)
 
-    parts = []
+    # A) Classic red upright cone (SantaHat_Cone, Mat_SantaHat_Red only)
+    # Virtually straight symmetrical cone rising from base z=0.018 to tip z=0.198
+    # with only a subtle 2-3 deg organic curve near the very tip.
+    bm_cone = bmesh.new()
+    cone_radial = 20
+    cone_spine = [
+        (Vector((0.000, 0.000, 0.018)), 0.112),
+        (Vector((0.000, 0.000, 0.064)), 0.090),
+        (Vector((0.000, 0.000, 0.112)), 0.065),
+        (Vector((0.001, 0.000, 0.158)), 0.039),
+        (Vector((0.005, 0.000, 0.198)), 0.014),
+    ]
 
-    # A) White fluffy brim around head-fit base center (0, 0, 0)
-    # Inner radius ~0.110 m (diameter ~0.22 m), outer radius ~0.138 m, z from -0.022 to +0.056
+    cone_rings = []
+    for idx, (c_pos, rad) in enumerate(cone_spine):
+        if idx == 0:
+            tangent = Vector((0.0, 0.0, 1.0))
+        elif idx == len(cone_spine) - 1:
+            tangent = (cone_spine[idx][0] - cone_spine[idx - 1][0]).normalized()
+        else:
+            tangent = (cone_spine[idx + 1][0] - cone_spine[idx - 1][0]).normalized()
+
+        ref = Vector((0.0, 1.0, 0.0))
+        binorm = tangent.cross(ref).normalized()
+        norm = binorm.cross(tangent).normalized()
+
+        ring = []
+        for ir in range(cone_radial):
+            ang = 2.0 * math.pi * ir / cone_radial
+            offset = (norm * math.cos(ang) + binorm * math.sin(ang)) * rad
+            ring.append(bm_cone.verts.new(c_pos + offset))
+        cone_rings.append(ring)
+
+    for ir_idx in range(len(cone_rings) - 1):
+        r0 = cone_rings[ir_idx]
+        r1 = cone_rings[ir_idx + 1]
+        for ir in range(cone_radial):
+            ir_next = (ir + 1) % cone_radial
+            bm_cone.faces.new((r0[ir], r0[ir_next], r1[ir_next], r1[ir]))
+
+    # Recessed inner bottom cap and tip cap inside pompom
+    bottom_center = bm_cone.verts.new((0.0, 0.0, 0.042))
+    for ir in range(cone_radial):
+        ir_next = (ir + 1) % cone_radial
+        bm_cone.faces.new((cone_rings[0][ir_next], cone_rings[0][ir], bottom_center))
+
+    tip_center = bm_cone.verts.new((0.006, 0.0, 0.205))
+    last_ring = cone_rings[-1]
+    for ir in range(cone_radial):
+        ir_next = (ir + 1) % cone_radial
+        bm_cone.faces.new((last_ring[ir], last_ring[ir_next], tip_center))
+
+    cone_raw = create_mesh_object("SantaHat_Cone_Raw", bm_cone, mat_red, smooth=True)
+    cone_obj = join_and_finalize_object("SantaHat_Cone", [cone_raw], ["Mat_SantaHat_Red"])
+
+    # B) White fluffy brim + pompom (SantaHat_Trim, Mat_SantaHat_White only)
+    # Brim: inner diameter ~0.21 m (r_inner=0.105 m), radial thickness ~0.022 m (r_outer=0.127 m), height ~0.045 m
     bm_brim = bmesh.new()
-    seg_u = 20
+    seg_u = 22
     seg_v = 8
-    major_r = 0.123
-    minor_rx = 0.015  # inner radius ~0.123 - 0.015 = 0.108 -> ~0.216-0.22 m inner diameter
-    minor_rz = 0.036
+    major_r = 0.116
+    minor_rx = 0.011
+    minor_rz = 0.0225
     brim_rings = []
     for iu in range(seg_u):
         theta = 2.0 * math.pi * iu / seg_u
-        fluff = 1.0 + 0.045 * math.sin(6.0 * theta) + 0.025 * math.cos(10.0 * theta)
+        fluff = 1.0 + 0.032 * math.sin(8.0 * theta) + 0.018 * math.cos(12.0 * theta)
         cos_t = math.cos(theta)
         sin_t = math.sin(theta)
         ring = []
         for iv in range(seg_v):
             phi = 2.0 * math.pi * iv / seg_v
-            # Keep inner equator close to r=0.110 at z=0
             r_local = major_r + minor_rx * fluff * math.cos(phi)
-            z_local = 0.015 + minor_rz * fluff * math.sin(phi)
+            z_local = 0.018 + minor_rz * fluff * math.sin(phi)
             ring.append(bm_brim.verts.new((r_local * cos_t, r_local * sin_t, z_local)))
         brim_rings.append(ring)
 
@@ -232,91 +289,52 @@ def build_santa_hat():
             v01 = brim_rings[iu][iv_next]
             bm_brim.faces.new((v00, v10, v11, v01))
 
-    parts.append(create_mesh_object("SantaHat_Brim", bm_brim, mat_white, smooth=True))
+    brim_raw = create_mesh_object("SantaHat_Brim_Raw", bm_brim, mat_white, smooth=True)
 
-    # B) Red drooping cone rising from z=0.032 and drooping gracefully to +X / +Y
-    bm_cone = bmesh.new()
-    cone_radial = 18
-    # (center_xyz, radius)
-    spine = [
-        (Vector((0.000, 0.000, 0.022)), 0.116),
-        (Vector((0.005, 0.003, 0.075)), 0.105),
-        (Vector((0.020, 0.010, 0.135)), 0.089),
-        (Vector((0.048, 0.018, 0.190)), 0.070),
-        (Vector((0.088, 0.026, 0.224)), 0.050),
-        (Vector((0.134, 0.034, 0.228)), 0.034),
-        (Vector((0.174, 0.040, 0.200)), 0.022),
-        (Vector((0.200, 0.045, 0.158)), 0.012),
-    ]
-
-    cone_rings = []
-    for idx, (c_pos, rad) in enumerate(spine):
-        if idx == 0:
-            tangent = Vector((0.0, 0.0, 1.0))
-        elif idx == len(spine) - 1:
-            tangent = (spine[idx][0] - spine[idx - 1][0]).normalized()
-        else:
-            tangent = (spine[idx + 1][0] - spine[idx - 1][0]).normalized()
-
-        # Build orthonormal frame around tangent
-        ref = Vector((0.0, 1.0, 0.0)) if abs(tangent.y) < 0.9 else Vector((1.0, 0.0, 0.0))
-        binorm = tangent.cross(ref).normalized()
-        norm = binorm.cross(tangent).normalized()
-
-        ring = []
-        for ir in range(cone_radial):
-            ang = 2.0 * math.pi * ir / cone_radial
-            # Subtle fabric crease near the bend (idx 3..5)
-            crease = 1.0
-            if 2 <= idx <= 5:
-                crease += 0.06 * math.sin(2.0 * ang + idx * 0.4)
-            offset = (norm * math.cos(ang) + binorm * math.sin(ang)) * (rad * crease)
-            ring.append(bm_cone.verts.new(c_pos + offset))
-        cone_rings.append(ring)
-
-    for ir_idx in range(len(cone_rings) - 1):
-        r0 = cone_rings[ir_idx]
-        r1 = cone_rings[ir_idx + 1]
-        for ir in range(cone_radial):
-            ir_next = (ir + 1) % cone_radial
-            bm_cone.faces.new((r0[ir], r0[ir_next], r1[ir_next], r1[ir]))
-
-    # Cap bottom slightly recessed (inside hat cavity) & tip inside pompom
-    bottom_center = bm_cone.verts.new((0.0, 0.0, 0.055))
-    for ir in range(cone_radial):
-        ir_next = (ir + 1) % cone_radial
-        bm_cone.faces.new((cone_rings[0][ir_next], cone_rings[0][ir], bottom_center))
-
-    tip_center = bm_cone.verts.new((0.208, 0.047, 0.145))
-    last_ring = cone_rings[-1]
-    for ir in range(cone_radial):
-        ir_next = (ir + 1) % cone_radial
-        bm_cone.faces.new((last_ring[ir], last_ring[ir_next], tip_center))
-
-    parts.append(create_mesh_object("SantaHat_Cone", bm_cone, mat_red, smooth=True))
-
-    # C) White fluffy pompom at the cone tip
+    # Pompom: ~0.030 m radius centered on top of cone tip -> total hat height ~0.24 m
     bm_pom = bmesh.new()
-    bmesh.ops.create_icosphere(bm_pom, subdivisions=2, radius=0.036)
+    bmesh.ops.create_icosphere(bm_pom, subdivisions=2, radius=0.030)
     for v in bm_pom.verts:
-        fluff_s = 1.0 + 0.08 * math.sin(v.co.x * 95.0) * math.cos(v.co.y * 95.0)
+        fluff_s = 1.0 + 0.07 * math.sin(v.co.x * 110.0) * math.cos(v.co.y * 110.0)
         v.co *= fluff_s
-        v.co += Vector((0.212, 0.048, 0.142))
-    parts.append(create_mesh_object("SantaHat_Pompom", bm_pom, mat_white, smooth=True))
+        v.co += Vector((0.006, 0.0, 0.206))
+    pom_raw = create_mesh_object("SantaHat_Pompom_Raw", bm_pom, mat_white, smooth=True)
 
-    hat_obj = join_and_finalize_object("Prop_SantaHat", parts, ["Mat_SantaHat_Red", "Mat_SantaHat_White"])
-    tris = count_tris(hat_obj)
-    if tris > 1500:
-        raise RuntimeError(f"Prop_SantaHat exceeded 1500 tris: {tris}")
+    trim_obj = join_and_finalize_object("SantaHat_Trim", [brim_raw, pom_raw], ["Mat_SantaHat_White"])
 
-    fbx_path = export_fbx(hat_obj, "Prop_SantaHat.fbx")
+    # Parent both clean single-material meshes under Empty root Prop_SantaHat at (0, 0, 0)
+    root_empty = bpy.data.objects.new("Prop_SantaHat", None)
+    bpy.context.scene.collection.objects.link(root_empty)
+    root_empty.location = (0.0, 0.0, 0.0)
+    root_empty.rotation_euler = (0.0, 0.0, 0.0)
+    root_empty.scale = (1.0, 1.0, 1.0)
+
+    cone_obj.parent = root_empty
+    trim_obj.parent = root_empty
+
+    total_tris = count_tris(cone_obj) + count_tris(trim_obj)
+    if total_tris > 1500:
+        raise RuntimeError(f"Prop_SantaHat exceeded 1500 tris: {total_tris}")
+
+    all_verts = [v.co for o in (cone_obj, trim_obj) for v in o.data.vertices]
+    xs = [p.x for p in all_verts]
+    ys = [p.y for p in all_verts]
+    zs = [p.z for p in all_verts]
+    bounds = {
+        "min": [round(min(xs), 4), round(min(ys), 4), round(min(zs), 4)],
+        "max": [round(max(xs), 4), round(max(ys), 4), round(max(zs), 4)],
+        "size": [round(max(xs) - min(xs), 4), round(max(ys) - min(ys), 4), round(max(zs) - min(zs), 4)],
+    }
+
+    fbx_path = export_fbx(root_empty, "Prop_SantaHat.fbx", include_children=True)
     return {
         "name": "Prop_SantaHat",
         "fbx": fbx_path,
-        "tris": tris,
-        "materials": [m.name for m in hat_obj.data.materials],
-        "bounds": get_bounds_summary(hat_obj),
-        "hasUVs": len(hat_obj.data.uv_layers) > 0,
+        "tris": total_tris,
+        "children": ["SantaHat_Cone", "SantaHat_Trim"],
+        "materials": ["Mat_SantaHat_Red", "Mat_SantaHat_White"],
+        "bounds": bounds,
+        "hasUVs": len(cone_obj.data.uv_layers) > 0 and len(trim_obj.data.uv_layers) > 0,
     }
 
 
