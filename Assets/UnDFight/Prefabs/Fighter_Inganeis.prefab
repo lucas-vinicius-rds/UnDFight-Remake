@@ -119,6 +119,7 @@ GameObject:
   - component: {fileID: 7043487064596085672}
   - component: {fileID: 7555024739669416385}
   - component: {fileID: 8042557489002693260}
+  - component: {fileID: 3986379097764161091}
   m_Layer: 10
   m_Name: Fighter_Inganeis
   m_TagString: Untagged
@@ -226,6 +227,21 @@ MonoBehaviour:
   hurtboxCollider: {fileID: 6461557574909437805}
   fighterAnimator: {fileID: 5141981706953488408}
   squashVisualOnCrouch: 0
+--- !u!114 &3986379097764161091
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7818955416480813946}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e54a3807435da24bbf3f18a731a953b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnDFight.Runtime::UnDFight.FighterSeasonalAccessory
+  santaHatPrefab: {fileID: 9175478766842248954, guid: 3bd96b381a5116841b7f584039039591, type: 3}
+  fighterData: {fileID: 11400000, guid: 5c4ebaeded6033e4ba2ed726f6b62c72, type: 2}
+  targetAnimator: {fileID: 5141981706953488408}
 --- !u!1001 &1599174480150939017
 PrefabInstance:
   m_ObjectHideFlags: 0

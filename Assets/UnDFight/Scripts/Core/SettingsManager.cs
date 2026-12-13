@@ -135,6 +135,7 @@ namespace UnDFight
         public InputAssignmentMode p2DeviceMode = InputAssignmentMode.Auto;
         public PlayerKeyBindings p1Bindings = PlayerKeyBindings.CreateDefaultP1();
         public PlayerKeyBindings p2Bindings = PlayerKeyBindings.CreateDefaultP2();
+        public ChristmasThemeMode christmasThemeMode = ChristmasThemeMode.Enabled;
 
         public static GameSettingsData CreateDefaults()
         {
@@ -154,7 +155,8 @@ namespace UnDFight
                 p1DeviceMode = p1DeviceMode,
                 p2DeviceMode = p2DeviceMode,
                 p1Bindings = p1Bindings != null ? p1Bindings.Clone() : PlayerKeyBindings.CreateDefaultP1(),
-                p2Bindings = p2Bindings != null ? p2Bindings.Clone() : PlayerKeyBindings.CreateDefaultP2()
+                p2Bindings = p2Bindings != null ? p2Bindings.Clone() : PlayerKeyBindings.CreateDefaultP2(),
+                christmasThemeMode = christmasThemeMode
             };
         }
 
@@ -174,6 +176,10 @@ namespace UnDFight
             if (p2Bindings == null) p2Bindings = PlayerKeyBindings.CreateDefaultP2();
             if (string.IsNullOrEmpty(p1Bindings.special)) p1Bindings.special = Key.O.ToString();
             if (string.IsNullOrEmpty(p2Bindings.special)) p2Bindings.special = Key.Numpad3.ToString();
+            if (!Enum.IsDefined(typeof(ChristmasThemeMode), christmasThemeMode))
+            {
+                christmasThemeMode = ChristmasThemeMode.Enabled;
+            }
         }
 
         public PlayerKeyBindings GetBindingsForPlayer(int playerIndex)
@@ -256,6 +262,7 @@ namespace UnDFight
             if (string.IsNullOrEmpty(customPath) || customPath == DefaultFilePath)
             {
                 _current = loaded;
+                SeasonalThemeManager.SyncFromSettings(loaded);
             }
             return loaded;
         }
@@ -278,6 +285,7 @@ namespace UnDFight
             if (string.IsNullOrEmpty(customPath) || customPath == DefaultFilePath)
             {
                 _current = target;
+                SeasonalThemeManager.SyncFromSettings(target);
             }
         }
 
@@ -322,6 +330,7 @@ namespace UnDFight
             }
 
             OnSettingsApplied?.Invoke(target);
+            SeasonalThemeManager.NotifySettingsApplied(target);
         }
 
         public static int FindResolutionIndex(int width, int height)

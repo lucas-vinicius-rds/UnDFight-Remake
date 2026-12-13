@@ -181,3 +181,6 @@ MonoBehaviour:
       attackType: 12
       stepMoveOverride: {fileID: 0}
     allowSpecialOrExCancelOnEnd: 1
+  santaHatLocalOffset: {x: -0.0057006553, y: 0.1460111, z: 0.0030702706}
+  santaHatLocalEuler: {x: -8, y: 180, z: 0}
+  santaHatLocalScale: 0.96983784

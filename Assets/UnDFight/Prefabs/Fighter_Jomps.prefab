@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 8159356696393389078}
   - component: {fileID: 6696045123298917951}
   - component: {fileID: 179191098960794699}
+  - component: {fileID: 2775300755193951590}
   m_Layer: 10
   m_Name: Fighter_Jomps
   m_TagString: Untagged
@@ -120,6 +121,21 @@ MonoBehaviour:
   hurtboxCollider: {fileID: 1795963631374299001}
   fighterAnimator: {fileID: 5506004829001673780}
   squashVisualOnCrouch: 0
+--- !u!114 &2775300755193951590
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4469884727020104671}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e54a3807435da24bbf3f18a731a953b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnDFight.Runtime::UnDFight.FighterSeasonalAccessory
+  santaHatPrefab: {fileID: 9175478766842248954, guid: 3bd96b381a5116841b7f584039039591, type: 3}
+  fighterData: {fileID: 11400000, guid: 40a588bf2012d2148a49acfe5e3fa9aa, type: 2}
+  targetAnimator: {fileID: 5506004829001673780}
 --- !u!1 &6362694980523361523
 GameObject:
   m_ObjectHideFlags: 0

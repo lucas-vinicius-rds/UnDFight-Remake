@@ -39,6 +39,7 @@ namespace UnDFight
         private TextMeshProUGUI _fullscreenVal;
         private TextMeshProUGUI _p1DeviceVal;
         private TextMeshProUGUI _p2DeviceVal;
+        private TextMeshProUGUI _christmasThemeVal;
         private TextMeshProUGUI _hintFooterText;
 
         private readonly List<KeyBindRow> _bindRows = new List<KeyBindRow>();
@@ -135,6 +136,8 @@ namespace UnDFight
                 _working.sfxVolume = v;
                 _sfxVal.text = $"{Mathf.RoundToInt(v * 100f)}%";
             });
+
+            CreateCyclerRow(modal, whiteSprite, "Tema Natalino", 44f, -300f, 670f, out _christmasThemeVal, CycleChristmasTheme);
 
             // Top Right: Video & Devices
             TextMeshProUGUI videoHdr = MenuUiFactory.CreateText("VideoHeader", modal, "VÍDEO E DISPOSITIVOS", 22f, FontStyles.Bold, TextAlignmentOptions.MidlineLeft, MenuUiFactory.UnDFSky, characterSpacing: 5f);
@@ -407,6 +410,17 @@ namespace UnDFight
             RefreshWidgets();
         }
 
+        private void CycleChristmasTheme(int step)
+        {
+            int enumCount = Enum.GetValues(typeof(ChristmasThemeMode)).Length;
+            int current = (int)_working.christmasThemeMode;
+            int next = ((current + step) % enumCount + enumCount) % enumCount;
+            _working.christmasThemeMode = (ChristmasThemeMode)next;
+            RefreshWidgets();
+            SettingsManager.Save(_working);
+            SettingsManager.ApplySettings(_working, applyResolution: false);
+        }
+
         private void RefreshWidgets()
         {
             if (_working == null) return;
@@ -442,6 +456,10 @@ namespace UnDFight
             if (_p2DeviceVal != null)
             {
                 _p2DeviceVal.text = $"<  {SettingsManager.FormatDeviceModeLabel(_working.p2DeviceMode)}  >";
+            }
+            if (_christmasThemeVal != null)
+            {
+                _christmasThemeVal.text = $"<  {SeasonalThemeManager.FormatModeLabel(_working.christmasThemeMode)}  >";
             }
 
             for (int i = 0; i < _bindRows.Count; i++)

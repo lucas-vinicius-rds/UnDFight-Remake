@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6601508184676374991}
   - component: {fileID: 8063731210585111442}
   - component: {fileID: 3616038372715363926}
+  - component: {fileID: 3199889113668215332}
   m_Layer: 10
   m_Name: Fighter_Enomoto
   m_TagString: Untagged
@@ -120,6 +121,21 @@ MonoBehaviour:
   hurtboxCollider: {fileID: 6305084389273974106}
   fighterAnimator: {fileID: 4398991244468067449}
   squashVisualOnCrouch: 0
+--- !u!114 &3199889113668215332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6192894442121141406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e54a3807435da24bbf3f18a731a953b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnDFight.Runtime::UnDFight.FighterSeasonalAccessory
+  santaHatPrefab: {fileID: 9175478766842248954, guid: 3bd96b381a5116841b7f584039039591, type: 3}
+  fighterData: {fileID: 11400000, guid: 1d148c31f85b18544a6ce38143246cd4, type: 2}
+  targetAnimator: {fileID: 4398991244468067449}
 --- !u!1 &6988833278071693386
 GameObject:
   m_ObjectHideFlags: 0

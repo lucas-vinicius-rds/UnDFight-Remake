@@ -119,6 +119,7 @@ MonoBehaviour:
       shockwaveRadius: 5.8
       shockwaveImpulse: 8.2
       isFinisher: 1
+  rangedSpecialMove: {fileID: 0}
   comboStrings:
   - stringName: GOLPE CELESTE
     steps:
@@ -180,3 +181,6 @@ MonoBehaviour:
       attackType: 11
       stepMoveOverride: {fileID: 0}
     allowSpecialOrExCancelOnEnd: 1
+  santaHatLocalOffset: {x: -0.009768471, y: 0.1491448, z: -0.00068547763}
+  santaHatLocalEuler: {x: -8, y: 180, z: 0}
+  santaHatLocalScale: 0.9021265

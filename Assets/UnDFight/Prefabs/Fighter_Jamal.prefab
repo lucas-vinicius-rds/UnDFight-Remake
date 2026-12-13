@@ -119,6 +119,7 @@ GameObject:
   - component: {fileID: 3132993066650118835}
   - component: {fileID: 7207157870675071955}
   - component: {fileID: 1412576956564876623}
+  - component: {fileID: 1996885594870812601}
   m_Layer: 10
   m_Name: Fighter_Jamal
   m_TagString: Untagged
@@ -226,6 +227,21 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 3
+--- !u!114 &1996885594870812601
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6331032762305335928}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e54a3807435da24bbf3f18a731a953b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnDFight.Runtime::UnDFight.FighterSeasonalAccessory
+  santaHatPrefab: {fileID: 9175478766842248954, guid: 3bd96b381a5116841b7f584039039591, type: 3}
+  fighterData: {fileID: 11400000, guid: d70218e88c804ef458addf992710b8d6, type: 2}
+  targetAnimator: {fileID: 235636703830371299}
 --- !u!1001 &5922149932346300018
 PrefabInstance:
   m_ObjectHideFlags: 0

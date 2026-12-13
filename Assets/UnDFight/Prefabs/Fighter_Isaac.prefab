@@ -119,6 +119,7 @@ GameObject:
   - component: {fileID: 9010409232603325457}
   - component: {fileID: 5355449550342931564}
   - component: {fileID: 8836520140771855145}
+  - component: {fileID: 2674209099889789915}
   m_Layer: 10
   m_Name: Fighter_Isaac
   m_TagString: Untagged
@@ -226,6 +227,21 @@ MonoBehaviour:
   hurtboxCollider: {fileID: 8462594651449685637}
   fighterAnimator: {fileID: 4259658346072314310}
   squashVisualOnCrouch: 0
+--- !u!114 &2674209099889789915
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6879001395869866622}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e54a3807435da24bbf3f18a731a953b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnDFight.Runtime::UnDFight.FighterSeasonalAccessory
+  santaHatPrefab: {fileID: 9175478766842248954, guid: 3bd96b381a5116841b7f584039039591, type: 3}
+  fighterData: {fileID: 11400000, guid: c278cf709849e51468e121de94a61eaf, type: 2}
+  targetAnimator: {fileID: 4259658346072314310}
 --- !u!1001 &7671826008477772887
 PrefabInstance:
   m_ObjectHideFlags: 0

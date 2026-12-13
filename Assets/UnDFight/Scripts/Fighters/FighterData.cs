@@ -72,6 +72,11 @@ namespace UnDFight
         [Header("Combo Strings (MK-Style Dial-a-Combo)")]
         public ComboStringDefinition[] comboStrings;
 
+        [Header("Seasonal Cosmetics (Christmas)")]
+        public Vector3 santaHatLocalOffset = new Vector3(0f, 0.14f, -0.01f);
+        public Vector3 santaHatLocalEuler = new Vector3(-8f, 0f, 0f);
+        [Min(0.1f)] public float santaHatLocalScale = 1.0f;
+
         public bool HasRangedSpecial => rangedSpecialMove != null;
         public WeightClass WeightCategory => FighterScaling.GetWeightClass(weightKg);
         public float ModelScale => FighterScaling.ComputeModelScale(heightMeters);

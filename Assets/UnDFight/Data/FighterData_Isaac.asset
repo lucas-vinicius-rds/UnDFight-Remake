@@ -119,6 +119,7 @@ MonoBehaviour:
       shockwaveRadius: 5.8
       shockwaveImpulse: 8
       isFinisher: 1
+  rangedSpecialMove: {fileID: 0}
   comboStrings:
   - stringName: IMPACTO VELOZ
     steps:
@@ -180,3 +181,6 @@ MonoBehaviour:
       attackType: 11
       stepMoveOverride: {fileID: 0}
     allowSpecialOrExCancelOnEnd: 1
+  santaHatLocalOffset: {x: 0.006092593, y: 0.21070899, z: 0.00030920468}
+  santaHatLocalEuler: {x: -8, y: 180, z: 0}
+  santaHatLocalScale: 1.0633518
