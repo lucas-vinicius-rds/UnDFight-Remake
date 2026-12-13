@@ -1,0 +1,90 @@
+{
+  "repoRoot": "D:\\Programas SSD\\Unity\\Unity Projects\\UnDFight Remake",
+  "assets": [
+    {
+      "name": "Prop_SantaHat",
+      "fbx": "D:\\Programas SSD\\Unity\\Unity Projects\\UnDFight Remake\\Assets\\UnDFight\\Art\\Props\\Christmas\\Prop_SantaHat.fbx",
+      "tris": 688,
+      "materials": [
+        "Mat_SantaHat_Red",
+        "Mat_SantaHat_White"
+      ],
+      "bounds": {
+        "min": [
+          -0.1384,
+          -0.1376,
+          -0.0234
+        ],
+        "max": [
+          0.2461,
+          0.1376,
+          0.2671
+        ],
+        "size": [
+          0.3845,
+          0.2752,
+          0.2905
+        ]
+      },
+      "hasUVs": true
+    },
+    {
+      "name": "Prop_ChristmasTree",
+      "fbx": "D:\\Programas SSD\\Unity\\Unity Projects\\UnDFight Remake\\Assets\\UnDFight\\Art\\Props\\Christmas\\Prop_ChristmasTree.fbx",
+      "tris": 3356,
+      "materials": [
+        "Mat_Tree_Trunk",
+        "Mat_Tree_Foliage",
+        "Mat_Tree_OrnamentRed",
+        "Mat_Tree_OrnamentGold",
+        "Mat_Tree_OrnamentBlue",
+        "Mat_Tree_StarGlow"
+      ],
+      "bounds": {
+        "min": [
+          -1.0538,
+          -1.1461,
+          0.0
+        ],
+        "max": [
+          1.1024,
+          1.1044,
+          3.42
+        ],
+        "size": [
+          2.1562,
+          2.2505,
+          3.42
+        ]
+      },
+      "hasUVs": true
+    },
+    {
+      "name": "Prop_ChristmasGift",
+      "fbx": "D:\\Programas SSD\\Unity\\Unity Projects\\UnDFight Remake\\Assets\\UnDFight\\Art\\Props\\Christmas\\Prop_ChristmasGift.fbx",
+      "tris": 716,
+      "materials": [
+        "Mat_Gift_Wrap",
+        "Mat_Gift_Ribbon"
+      ],
+      "bounds": {
+        "min": [
+          -0.227,
+          -0.227,
+          0.0
+        ],
+        "max": [
+          0.227,
+          0.227,
+          0.4882
+        ],
+        "size": [
+          0.454,
+          0.454,
+          0.4882
+        ]
+      },
+      "hasUVs": true
+    }
+  ]
+}
