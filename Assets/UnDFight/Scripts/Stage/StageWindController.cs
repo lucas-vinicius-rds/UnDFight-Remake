@@ -71,6 +71,11 @@ namespace UnDFight
                     gustAmplitude = 4.5f;
                     gustFrequency = 0.65f;
                     break;
+                case StageWeatherVariant.SnowyNight:
+                    baseWindSpeed = 1.6f;
+                    gustAmplitude = 1.2f;
+                    gustFrequency = 0.28f;
+                    break;
                 default:
                     baseWindSpeed = 0.55f;
                     gustAmplitude = 0.45f;

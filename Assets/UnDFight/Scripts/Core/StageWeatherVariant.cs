@@ -7,6 +7,7 @@ namespace UnDFight
     {
         Day = 0,
         Night = 1,
-        RainyNight = 2
+        RainyNight = 2,
+        SnowyNight = 3
     }
 }

@@ -2421,6 +2421,7 @@ namespace UnDFight
             {
                 StageWeatherVariant.Night => new Color(baseColor.r * 0.50f, baseColor.g * 0.58f, baseColor.b * 0.92f, baseColor.a),
                 StageWeatherVariant.RainyNight => new Color(baseColor.r * 0.38f, baseColor.g * 0.48f, baseColor.b * 0.80f, baseColor.a),
+                StageWeatherVariant.SnowyNight => new Color(baseColor.r * 0.64f, baseColor.g * 0.80f, Mathf.Min(1f, baseColor.b * 1.06f), baseColor.a),
                 _ => baseColor
             };
         }
@@ -2444,6 +2445,7 @@ namespace UnDFight
                     {
                         StageWeatherVariant.Night => MenuUiFactory.UnDFSky,
                         StageWeatherVariant.RainyNight => MenuUiFactory.UnDFBlue,
+                        StageWeatherVariant.SnowyNight => new Color(0.84f, 0.95f, 1.00f, 1f),
                         _ => MenuUiFactory.TextActive
                     };
                 }
@@ -2490,7 +2492,7 @@ namespace UnDFight
                 }
                 else if (!_weatherManuallyChosenInStageSelect)
                 {
-                    GameSessionState.SelectWeather((StageWeatherVariant)Random.Range(0, 3));
+                    GameSessionState.SelectWeather((StageWeatherVariant)Random.Range(0, 4));
                 }
                 sceneToLoad = GameSessionState.ResolveStageSceneName(stageRoster, fallbackFightSceneName);
             }

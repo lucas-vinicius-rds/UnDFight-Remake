@@ -64,6 +64,7 @@ namespace UnDFight
         private BgmMusicCatalog _bgmMusicCatalog;
         private AudioClip _rainAmbientClip;
         private AudioClip _nightWindAmbientClip;
+        private AudioClip _snowWindAmbientClip;
 
         private FightSimulation _boundSimulation;
         private MatchManager _boundMatchManager;
@@ -312,26 +313,43 @@ namespace UnDFight
             EnsureSources();
             GenerateClipsIfNeeded();
 
-            // Only RainyNight plays continuous weather ambience audio; clean Day and Night stay silent.
-            if (!enabled || weatherAmbientSource == null || variant != StageWeatherVariant.RainyNight)
+            if (!enabled || weatherAmbientSource == null)
             {
                 StopWeatherAmbience();
                 return;
             }
 
-            _weatherAmbientGain = 0.42f;
+            AudioClip targetClip;
+            float targetGain;
+            switch (variant)
+            {
+                case StageWeatherVariant.RainyNight:
+                    targetClip = _rainAmbientClip;
+                    targetGain = 0.42f;
+                    break;
+                case StageWeatherVariant.SnowyNight:
+                    targetClip = _snowWindAmbientClip;
+                    targetGain = 0.24f;
+                    break;
+                default:
+                    // Clean Day and Night stay 100% silent to preserve ambient audio contracts.
+                    StopWeatherAmbience();
+                    return;
+            }
+
+            _weatherAmbientGain = targetGain;
             weatherAmbientSource.volume = Mathf.Clamp01(_sfxVolume * _weatherAmbientGain);
 
-            if (weatherAmbientSource.clip != _rainAmbientClip)
+            if (weatherAmbientSource.clip != targetClip)
             {
-                weatherAmbientSource.clip = _rainAmbientClip;
+                weatherAmbientSource.clip = targetClip;
                 weatherAmbientSource.loop = true;
-                if (Application.isPlaying && _rainAmbientClip != null)
+                if (Application.isPlaying && targetClip != null)
                 {
                     weatherAmbientSource.Play();
                 }
             }
-            else if (Application.isPlaying && !weatherAmbientSource.isPlaying && _rainAmbientClip != null)
+            else if (Application.isPlaying && !weatherAmbientSource.isPlaying && targetClip != null)
             {
                 weatherAmbientSource.loop = true;
                 weatherAmbientSource.Play();
@@ -587,6 +605,7 @@ namespace UnDFight
 
             _rainAmbientClip = ProceduralAudioFactory.CreateRainLoopClip();
             _nightWindAmbientClip = ProceduralAudioFactory.CreateNightWindLoopClip();
+            _snowWindAmbientClip = ProceduralAudioFactory.CreateSnowWindAmbientClip();
             _clipsGenerated = true;
         }
 

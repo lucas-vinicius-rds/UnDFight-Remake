@@ -52,7 +52,7 @@ namespace UnDFight
 
         public static void CycleWeather(int direction = 1)
         {
-            const int count = 3;
+            const int count = 4;
             int step = direction >= 0 ? 1 : -1;
             int next = (((int)SelectedWeather + step) % count + count) % count;
             SelectedWeather = (StageWeatherVariant)next;
@@ -64,6 +64,7 @@ namespace UnDFight
             {
                 StageWeatherVariant.Night => "NOITE",
                 StageWeatherVariant.RainyNight => "NOITE CHUVOSA",
+                StageWeatherVariant.SnowyNight => "NOITE DE NEVE",
                 _ => (stage != null && !string.IsNullOrWhiteSpace(stage.dayVariantLabel))
                     ? stage.dayVariantLabel.ToUpperInvariant()
                     : "DIA"

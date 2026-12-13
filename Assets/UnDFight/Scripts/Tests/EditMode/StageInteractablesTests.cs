@@ -815,6 +815,11 @@ namespace UnDFight.Tests
             GameSessionState.CycleWeather(1);
             Assert.AreEqual(StageWeatherVariant.RainyNight, GameSessionState.SelectedWeather);
             Assert.AreEqual("NOITE CHUVOSA", GameSessionState.GetWeatherLabel(StageWeatherVariant.RainyNight, favelaData));
+            GameSessionState.CycleWeather(1);
+            Assert.AreEqual(StageWeatherVariant.SnowyNight, GameSessionState.SelectedWeather);
+            Assert.AreEqual("NOITE DE NEVE", GameSessionState.GetWeatherLabel(StageWeatherVariant.SnowyNight, favelaData));
+            GameSessionState.CycleWeather(1);
+            Assert.AreEqual(StageWeatherVariant.Day, GameSessionState.SelectedWeather);
 
             // Controller switching on weather-enabled stage
             var root = Track(new GameObject("Test_WeatherRig"));
@@ -890,6 +895,14 @@ namespace UnDFight.Tests
                 ctrl.StepWeatherSelection(1);
                 Assert.AreEqual(StageWeatherVariant.RainyNight, GameSessionState.SelectedWeather);
                 StringAssert.Contains("NOITE CHUVOSA", ctrl.WeatherLabelText.text);
+
+                ctrl.StepWeatherSelection(1);
+                Assert.AreEqual(StageWeatherVariant.SnowyNight, GameSessionState.SelectedWeather);
+                StringAssert.Contains("NOITE DE NEVE", ctrl.WeatherLabelText.text);
+
+                ctrl.StepWeatherSelection(1);
+                Assert.AreEqual(StageWeatherVariant.Day, GameSessionState.SelectedWeather);
+                StringAssert.Contains("PÔR DO SOL", ctrl.WeatherLabelText.text);
             }
         }
 
@@ -912,6 +925,131 @@ namespace UnDFight.Tests
 
             audioMgr.SetWeatherAmbience(StageWeatherVariant.Night, enabled: true);
             Assert.IsNull(audioMgr.WeatherAmbientSource.clip, "Switching back from RainyNight to clean Night must stop weather ambience.");
+        }
+
+        [Test]
+        public void SnowyNight_ActivatesSnow3DAndNightAndSnowObjects_FrostsSurfacesCleanly_AndPlaysWinterBreeze()
+        {
+            var favelaData = AssetDatabase.LoadAssetAtPath<StageData>("Assets/UnDFight/Data/StageData_FavelaCarioca.asset");
+            var cadeiaData = AssetDatabase.LoadAssetAtPath<StageData>("Assets/UnDFight/Data/StageData_Cadeia.asset");
+            Assert.IsNotNull(favelaData);
+            Assert.IsNotNull(cadeiaData);
+            Assert.IsFalse(cadeiaData.supportsWeatherVariants);
+
+            var root = Track(new GameObject("Test_SnowWeatherRig"));
+            var lightGo = Track(new GameObject("Test_SnowDirLight"));
+            var dirLight = lightGo.AddComponent<Light>();
+            dirLight.type = LightType.Directional;
+
+            var daySun = Track(new GameObject("Test_DaySun"));
+            var nightLamp = Track(new GameObject("Test_NightLamp"));
+            var clearNightMoon = Track(new GameObject("Test_ClearNightMoon"));
+            var rainPuddle = Track(new GameObject("Test_RainPuddle"));
+            var snowPile = Track(new GameObject("Test_SnowPile"));
+
+            var floor = Track(GameObject.CreatePrimitive(PrimitiveType.Cube));
+            var floorRenderer = floor.GetComponent<MeshRenderer>();
+            Shader litShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var floorMat = Track(new Material(litShader));
+            Color originalMatColor = new Color(0.24f, 0.22f, 0.20f, 1f);
+            float originalSmoothness = 0.55f;
+            if (floorMat.HasProperty("_BaseColor")) floorMat.SetColor("_BaseColor", originalMatColor);
+            if (floorMat.HasProperty("_Color")) floorMat.SetColor("_Color", originalMatColor);
+            if (floorMat.HasProperty("_Smoothness")) floorMat.SetFloat("_Smoothness", originalSmoothness);
+            floorRenderer.sharedMaterial = floorMat;
+
+            var wind = root.AddComponent<StageWindController>();
+            wind.ApplyWeatherPreset(StageWeatherVariant.SnowyNight);
+            Assert.AreEqual(1.6f, wind.BaseWindSpeed, 0.01f);
+            Assert.AreEqual(1.2f, wind.GustAmplitude, 0.01f);
+            Assert.AreEqual(0.28f, wind.GustFrequency, 0.01f);
+
+            var weather = root.AddComponent<StageWeatherController>();
+            weather.ConfigureReferences(
+                favelaData,
+                dirLight,
+                wind,
+                nightObjs: new[] { nightLamp },
+                wetRenderers: new Renderer[] { floorRenderer },
+                dayObjs: new[] { daySun },
+                clearNightObjs: new[] { clearNightMoon },
+                rainObjs: new[] { rainPuddle },
+                snowObjs: new[] { snowPile });
+
+            weather.ApplyWeather(StageWeatherVariant.SnowyNight);
+
+            Assert.AreEqual(StageWeatherVariant.SnowyNight, weather.CurrentWeather);
+            Assert.IsFalse(daySun.activeSelf, "Day-only objects must stay off in SnowyNight.");
+            Assert.IsTrue(nightLamp.activeSelf, "Night-only objects (lamps/windows) must activate during SnowyNight.");
+            Assert.IsFalse(clearNightMoon.activeSelf, "ClearNight-only objects must stay off during SnowyNight.");
+            Assert.IsFalse(rainPuddle.activeSelf, "Rain-only objects must stay off during SnowyNight.");
+            Assert.IsTrue(snowPile.activeSelf, "Snow-only objects must activate during SnowyNight.");
+
+            // 3D Snow particle checks
+            Assert.IsNotNull(weather.SnowParticleSystem, "SnowyNight must create and activate 3D snow ParticleSystem.");
+            Assert.IsTrue(weather.SnowParticleSystem.gameObject.activeSelf);
+            Assert.IsTrue(weather.RainParticleSystem == null || !weather.RainParticleSystem.gameObject.activeSelf);
+            Assert.IsTrue(weather.SnowParticleSystem.noise.enabled, "Snow particles must enable Noise module for organic flutter.");
+            var psRenderer = weather.SnowParticleSystem.GetComponent<ParticleSystemRenderer>();
+            Assert.IsNotNull(psRenderer);
+            Assert.AreEqual(ParticleSystemRenderMode.Billboard, psRenderer.renderMode);
+            Assert.IsNotNull(psRenderer.sharedMaterial);
+            Texture tex = psRenderer.sharedMaterial.HasProperty("_BaseMap")
+                ? psRenderer.sharedMaterial.GetTexture("_BaseMap")
+                : psRenderer.sharedMaterial.mainTexture;
+            Assert.IsNotNull(tex, "Snow particle material must use runtime soft circular texture.");
+
+            int expectedMask = (1 << StagePhysicsLayers.StagePhysicsLayer) | (1 << StagePhysicsLayers.StageDebrisLayer);
+            var collision = weather.SnowParticleSystem.collision;
+            Assert.IsTrue(collision.enabled);
+            Assert.AreEqual(ParticleSystemCollisionType.World, collision.type);
+            Assert.AreEqual(ParticleSystemCollisionMode.Collision3D, collision.mode);
+            Assert.AreEqual(0.85f, collision.lifetimeLossMultiplier, 0.02f);
+            Assert.AreEqual(expectedMask, collision.collidesWith.value);
+
+            // Snowy surface MaterialPropertyBlock check (does not mutate underlying Material)
+            Assert.IsTrue(weather.IsSnowSurfaceActive);
+            Assert.IsFalse(weather.IsWetSurfaceActive);
+            var readBlock = new MaterialPropertyBlock();
+            floorRenderer.GetPropertyBlock(readBlock);
+            Color appliedSnowCol = readBlock.GetColor("_BaseColor");
+            float appliedSnowSmooth = readBlock.GetFloat("_Smoothness");
+            Assert.Greater(appliedSnowCol.b, originalMatColor.b, "Snowy surface MPB must shift albedo cooler/brighter.");
+            Assert.Less(appliedSnowSmooth, originalSmoothness, "Snowy surface MPB must reduce smoothness vs dry/wet surfaces.");
+            Assert.AreEqual(originalMatColor.r, floorMat.GetColor("_BaseColor").r, 0.0001f, "Source Material asset must NEVER be mutated.");
+            Assert.AreEqual(originalSmoothness, floorMat.GetFloat("_Smoothness"), 0.0001f, "Source Material smoothness must NEVER be mutated.");
+
+            // Returning to Day cleanly disables snow objects, snow particles, and restores MaterialPropertyBlock
+            weather.ApplyWeather(StageWeatherVariant.Day);
+            Assert.AreEqual(StageWeatherVariant.Day, weather.CurrentWeather);
+            Assert.IsFalse(weather.IsSnowSurfaceActive);
+            Assert.IsFalse(snowPile.activeSelf);
+            Assert.IsFalse(nightLamp.activeSelf);
+            Assert.IsFalse(weather.SnowParticleSystem.gameObject.activeSelf);
+            Assert.IsFalse(floorRenderer.HasPropertyBlock(), "Returning to Day must clear snowy MaterialPropertyBlock cleanly.");
+
+            // Fixed-weather stage ignores SnowyNight
+            weather.StageData = cadeiaData;
+            weather.ApplyWeather(StageWeatherVariant.SnowyNight);
+            Assert.AreEqual(StageWeatherVariant.Day, weather.CurrentWeather, "Fixed-weather Arena_Cadeia must ignore SnowyNight.");
+            Assert.IsFalse(snowPile.activeSelf);
+            Assert.IsFalse(weather.SnowParticleSystem.gameObject.activeSelf);
+
+            // Procedural winter breeze audio checks
+            var audioGo = Track(new GameObject("Test_SnowAudioMgr"));
+            var audioMgr = audioGo.AddComponent<FightAudioManager>();
+            audioMgr.EnsureAudioReady();
+
+            audioMgr.SetWeatherAmbience(StageWeatherVariant.RainyNight, enabled: true);
+            float rainVol = audioMgr.WeatherAmbientSource.volume;
+
+            audioMgr.SetWeatherAmbience(StageWeatherVariant.SnowyNight, enabled: true);
+            Assert.IsNotNull(audioMgr.WeatherAmbientSource.clip, "SnowyNight must activate winter breeze ambience loop.");
+            Assert.AreEqual("AMB_Weather_SnowWind_Loop", audioMgr.WeatherAmbientSource.clip.name);
+            Assert.Less(audioMgr.WeatherAmbientSource.volume, rainVol, "SnowyNight breeze volume must be softer than RainyNight.");
+
+            audioMgr.SetWeatherAmbience(StageWeatherVariant.Day, enabled: true);
+            Assert.IsNull(audioMgr.WeatherAmbientSource.clip, "Returning to Day must stop winter breeze ambience.");
         }
 
         [Test]
@@ -1611,11 +1749,15 @@ namespace UnDFight.Tests
                     }
                 }
 
-                // Fixed indoor weather enforcement: attempting RainyNight forces Day, keeps 3D rain off & no rain audio
+                // Fixed indoor weather enforcement: attempting RainyNight or SnowyNight forces Day, keeps 3D rain/snow off & no weather audio
                 weather.ApplyWeather(StageWeatherVariant.RainyNight);
                 Assert.AreEqual(StageWeatherVariant.Day, weather.CurrentWeather, "Fixed-weather Arena_Cadeia must force defaultWeather (Day) when RainyNight is requested.");
                 Assert.IsFalse(weather.IsWetSurfaceActive, "Fixed-weather Arena_Cadeia must not enable RainyNight wet override.");
                 Assert.IsTrue(weather.RainParticleSystem == null || !weather.RainParticleSystem.gameObject.activeSelf, "3D rain must stay disabled inside Arena_Cadeia.");
+                weather.ApplyWeather(StageWeatherVariant.SnowyNight);
+                Assert.AreEqual(StageWeatherVariant.Day, weather.CurrentWeather, "Fixed-weather Arena_Cadeia must force defaultWeather (Day) when SnowyNight is requested.");
+                Assert.IsFalse(weather.IsSnowSurfaceActive, "Fixed-weather Arena_Cadeia must not enable SnowyNight frost override.");
+                Assert.IsTrue(weather.SnowParticleSystem == null || !weather.SnowParticleSystem.gameObject.activeSelf, "3D snow must stay disabled inside Arena_Cadeia.");
                 Assert.LessOrEqual(wind.BaseWindSpeed + wind.GustAmplitude, 0.70f, "Indoor prison draft must stay gentle so resting floor props do not slide.");
 
                 var audioGo = Track(new GameObject("Test_CadeiaAudioCheck"));

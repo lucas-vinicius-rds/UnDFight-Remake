@@ -779,6 +779,42 @@ namespace UnDFight
             return clip;
         }
 
+        public static AudioClip CreateSnowWindAmbientClip()
+        {
+            const float durationSec = 6.0f;
+            int samples = Mathf.RoundToInt(durationSec * SampleRate);
+            float[] data = new float[samples];
+            var rng = new System.Random("Weather_SnowWind_Loop".GetHashCode());
+
+            float lp = 0f;
+            float hp = 0f;
+            float prev = 0f;
+            float dt = 1f / SampleRate;
+
+            for (int i = 0; i < samples; i++)
+            {
+                float t = i / (float)SampleRate;
+                float white = (float)rng.NextDouble() * 2f - 1f;
+
+                // Soft crystalline winter breeze with integer gust cycles over 6s for seamless looping
+                float gustLfo = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * (2f / 6f) * t);
+                float cutoff = Mathf.Lerp(320f, 760f, gustLfo);
+                float rc = 1f / (2f * Mathf.PI * cutoff);
+                float alpha = dt / (rc + dt);
+                lp += alpha * (white - lp);
+                hp = 0.990f * (hp + lp - prev);
+                prev = lp;
+
+                float shimmer = 0.86f + 0.14f * Mathf.Sin(2f * Mathf.PI * (5f / 6f) * t);
+                float edgeFade = Mathf.Clamp01(t / 0.08f) * Mathf.Clamp01((durationSec - t) / 0.08f);
+                data[i] = Mathf.Clamp(hp * shimmer * (0.20f + 0.14f * gustLfo) * edgeFade, -0.95f, 0.95f);
+            }
+
+            AudioClip clip = AudioClip.Create("AMB_Weather_SnowWind_Loop", samples, 1, SampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         private delegate float SampleFormula(float timeSec, float durationSec, System.Random rng);
 
         private static AudioClip BuildClip(string clipName, float durationSec, SampleFormula formula)
