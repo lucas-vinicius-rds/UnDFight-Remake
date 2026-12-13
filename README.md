@@ -47,10 +47,19 @@ Todos os personagens possuem rig Humanoid de 52 ossos, animações a 60 fps, atr
 
 | Arena | Cena Unity | Climas / Destaques |
 |---|---|---|
-| **Favela Carioca** | `Assets/UnDFight/Scenes/Arena_Favela.unity` | Pôr do Sol (`Dia`), `Noite`, `Noite Chuvosa` • Objetos quebráveis e arremessáveis |
-| **Frente da UnDF** | `Assets/UnDFight/Scenes/Arena_UnDF.unity` | `Dia`, `Noite`, `Noite Chuvosa` • Barreiras, cavaletes e lixeiras interativas |
+| **Favela Carioca** | `Assets/UnDFight/Scenes/Arena_Favela.unity` | Pôr do Sol (`Dia`), `Noite`, `Noite Chuvosa`, `Noite de Neve` • Objetos quebráveis e arremessáveis |
+| **Frente da UnDF** | `Assets/UnDFight/Scenes/Arena_UnDF.unity` | `Dia`, `Noite`, `Noite Chuvosa`, `Noite de Neve` • Barreiras, cavaletes e lixeiras interativas |
 | **Bloco de Celas** | `Assets/UnDFight/Scenes/Arena_Cadeia.unity` | Pavilhão penitenciário • Arena do Chefe Final **Inganeis** |
 | **Sala de Treino** | `Assets/UnDFight/Scenes/Training.unity` | Arena tática para prática de combos e inspeção de *hitboxes* |
+
+---
+
+## Atualização de Natal
+
+- **Gorros de Natal nos 8 Lutadores:** Acoplados ao esqueleto *Humanoid* em combate, na seleção de personagens e em todas as danças de vitória sem afetar o determinismo de 60 Hz ou *hitboxes*.
+- **Novo Clima `Noite de Neve`:** Disponível em *Favela Carioca* e *Frente da UnDF* (`Q / E` na seleção de mapas ou `F6` no Treino), com neve 3D com colisão física, superfícies nevadas, acúmulo de neve nos cenários e áudio procedural de brisa invernal.
+- **Decoração Temática e Presentes Arremessáveis:** Árvores de Natal, cordões animados de pisca-pisca e 2 presentes arremessáveis extras por arena (que quebram em fragmentos coloridos com o prompt `PRESENTE!`), além de nevasca leve nos menus.
+- **Tema Configurável nas Opções:** Em **Opções -> Tema Natalino**, é possível alternar em tempo real entre `ATIVADO`, `DESATIVADO` *(visual clássico)* ou `AUTO (DEZ)`.
 
 ---
 
@@ -96,8 +105,8 @@ Todos os personagens possuem rig Humanoid de 52 ossos, animações a 60 fps, atr
 - **Engine:** Unity `6000.5.9f1` (URP, New Input System, TextMeshPro, Cinemachine, Unity Test Framework)
 - **Cena Inicial:** `Assets/UnDFight/Scenes/MainMenu.unity`
 - **Scripts Principais:** `Assets/UnDFight/Scripts/` (`Core`, `Fighters`, `AI`, `Audio`, `Camera`, `StagePhysics`, `UI`, `Editor`)
-- **Pipeline 3D (Blender):** `Tools/blender/character_pipeline.py` e `Tools/blender/prop_pipeline.py`
-- **Testes Automatizados:** `127` testes **Edit Mode** (11 suítes em `Assets/UnDFight/Scripts/Tests/EditMode/`) e `2` testes **Play Mode** (`Assets/UnDFight/Scripts/Tests/PlayMode/StageThrowablePlayModeTests.cs`)
+- **Pipeline 3D (Blender):** `Tools/blender/character_pipeline.py`, `Tools/blender/prop_pipeline.py` e `Tools/blender/christmas_assets_generator.py`
+- **Testes Automatizados:** `138` testes **Edit Mode** (14 suítes em `Assets/UnDFight/Scripts/Tests/EditMode/`) e `2` testes **Play Mode** (`Assets/UnDFight/Scripts/Tests/PlayMode/StageThrowablePlayModeTests.cs`)
 
 ### Documentação Adicional
 
